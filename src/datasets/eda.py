@@ -189,16 +189,16 @@ def run_eda(
         fig_paths.append(str(p1))
         plt.close(fig)
 
-        # 2. ACF & PACF Analysis
+        # 2. ACF & PACF Analysis (Full-width horizontal stacked plots, no cramped 2-column grid)
         autocorr = acf_pacf_report(diff1_series, nlags=40)
-        fig, axes = plt.subplots(1, 2, figsize=(14, 5))
+        fig, axes = plt.subplots(2, 1, figsize=(14, 8))
         ci = 1.96 / np.sqrt(len(diff1_series))
 
         markerline, stemlines, baseline = axes[0].stem(autocorr.lags, autocorr.acf_values, linefmt="b-", markerfmt="bo", basefmt="k-")
         plt.setp(stemlines, color="#2563eb", linewidth=1.2)
         plt.setp(markerline, color="#2563eb", markersize=4)
         axes[0].axhspan(-ci, ci, alpha=0.2, color="#3b82f6", label="95% Confidence Band")
-        axes[0].set_title(f"ACF of 1st Differenced {target_col}", fontsize=11, fontweight="bold")
+        axes[0].set_title(f"ACF of 1st Differenced {target_col} (Full Width)", fontsize=11, fontweight="bold")
         axes[0].set_xlabel("Lag (Days)")
         axes[0].set_ylabel("Autocorrelation")
         axes[0].legend(loc="upper right")
@@ -208,7 +208,7 @@ def run_eda(
         plt.setp(stemlines, color="#059669", linewidth=1.2)
         plt.setp(markerline, color="#059669", markersize=4)
         axes[1].axhspan(-ci, ci, alpha=0.2, color="#10b981", label="95% Confidence Band")
-        axes[1].set_title(f"PACF of 1st Differenced {target_col}", fontsize=11, fontweight="bold")
+        axes[1].set_title(f"PACF of 1st Differenced {target_col} (Full Width)", fontsize=11, fontweight="bold")
         axes[1].set_xlabel("Lag (Days)")
         axes[1].set_ylabel("Partial Autocorrelation")
         axes[1].legend(loc="upper right")
@@ -220,13 +220,13 @@ def run_eda(
         fig_paths.append(str(p2))
         plt.close(fig)
 
-        # 3. Distribution and Boxplot
-        fig, axes = plt.subplots(1, 2, figsize=(14, 5))
+        # 3. Distribution and Boxplot (Full-width horizontal stacked plots, no cramped 2-column grid)
+        fig, axes = plt.subplots(2, 1, figsize=(14, 8))
         axes[0].hist(train_series.values, bins=40, density=True, color="#3b82f6", alpha=0.6, edgecolor="white", label="Histogram")
         kde_x = np.linspace(train_series.min(), train_series.max(), 200)
         kde = stats.gaussian_kde(train_series.values)
         axes[0].plot(kde_x, kde(kde_x), color="#1d4ed8", lw=2, label="KDE")
-        axes[0].set_title(f"Train {target_col} Price Distribution", fontsize=11, fontweight="bold")
+        axes[0].set_title(f"Train {target_col} Price Distribution (Full Width)", fontsize=11, fontweight="bold")
         axes[0].set_xlabel("Price (USD)")
         axes[0].set_ylabel("Density")
         axes[0].legend()
@@ -236,7 +236,7 @@ def run_eda(
         kde_diff_x = np.linspace(diff1_series.min(), diff1_series.max(), 200)
         kde_diff = stats.gaussian_kde(diff1_series.values)
         axes[1].plot(kde_diff_x, kde_diff(kde_diff_x), color="#047857", lw=2, label="KDE")
-        axes[1].set_title(f"1st Differenced Δ{target_col} Distribution", fontsize=11, fontweight="bold")
+        axes[1].set_title(f"1st Differenced Δ{target_col} Distribution (Full Width)", fontsize=11, fontweight="bold")
         axes[1].set_xlabel("Δ Price (USD)")
         axes[1].set_ylabel("Density")
         axes[1].legend()
@@ -311,8 +311,8 @@ def run_eda(
         fig_paths.append(str(p5))
         plt.close(fig)
 
-        # 6. Multi-Lag Scatter Correlations (t vs t-1, t-5, t-10, t-20)
-        fig, axes = plt.subplots(2, 2, figsize=(14, 10))
+        # 6. Multi-Lag Scatter Correlations (t vs t-1, t-5, t-10, t-20) - Full-width horizontal stacked
+        fig, axes = plt.subplots(4, 1, figsize=(14, 14))
         lags = [1, 5, 10, 20]
         axes_flat = axes.ravel()
 

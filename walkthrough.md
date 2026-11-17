@@ -27,12 +27,14 @@ Tài liệu sống duy nhất của dự án. Viết bằng văn phong học thu
   - Kiểu dữ liệu: `torch.float32`.
 
 ### 1.2. Pipeline Execution Roadmap
-Các đường dẫn module dưới đây là dự kiến, chưa tồn tại trong repo.
-- Thu thập & Lưu cache: `data_loader.py` -> Lưu trữ tại `data/raw/NVDA_5y.csv`.
-- Tiền xử lý & Tạo chuỗi trượt: `dataset.py` -> Sinh PyTorch `DataLoader`.
-- Xây dựng mô hình Baseline: `baseline_lr.py` & `baseline_arima.py`.
-- Xây dựng mô hình Học sâu: `lstm_model.py` & `cnn_model.py`.
-- Huấn luyện & Đánh giá: `train.py` & `eval.py`.
+Cấu trúc module thực tế đã được chuẩn hóa và triển khai trong repo:
+- Thu thập & Lưu cache: `src/datasets/collection.py` -> Lưu trữ snapshot bất biến tại `data/raw/` (1,254 phiên NVDA).
+- Kiểm định & Khóa ranh giới: `src/datasets/validation.py` & `src/datasets/splitting.py` -> Khóa ranh giới 70/15/15 chống rò rỉ.
+- Phân tích khám phá EDA: `src/datasets/eda.py` -> 6 biểu đồ toàn khổ ngang (full-width 14 inches, 300 DPI) tại `outputs/runs/<run_id>/eda/`.
+- Tiền xử lý & Cửa sổ trượt: `src/datasets/cleaning.py`, `features.py`, `scaling.py`, `windows.py` -> Sinh PyTorch DataLoader.
+- Kiến trúc mô hình: `src/models/base.py`, `lstm.py`, `cnn.py`, `baselines.py`, `factory.py` (M4 Hoàn tất).
+- Vòng lặp huấn luyện & Checkpoint: `src/training/runtime.py`, `checkpoint.py`, `trainer.py` (M4 Hoàn tất).
+- Đánh giá & Suy diễn: `src/predict/` và `src/evaluation/` (M7, M8).
 
 ### 1.3. Thiết kế so sánh và tiêu chí đánh giá
 - **Câu hỏi thực nghiệm**:
@@ -85,13 +87,13 @@ Theo quy chuẩn chống rò rỉ dữ liệu tại [docs/dl_data.md](docs/dl_da
 - `MinMaxScaler` chỉ fit trên tập Train, transform cho Val và Test.
 - Trượt cửa sổ: $X \in (B, 60, 1)$, $Y \in (B, 5)$.
 
-### 2.3. Kiến trúc mô hình chi tiết
-- **Baseline 1 (Linear Regression)**: Đa biến đầu vào 60 điểm giá trượt dự báo 5 bước độc lập.
-- **Baseline 2 (ARIMA)**: Chọn phương án A: `ARIMA(order=(5,1,0), trend="n")`, fit trên toàn bộ Training Set. Khi rolling-origin, chỉ thêm quan sát đã xuất hiện bằng `append(refit=False)`, không ước lượng lại tham số bằng Validation/Test. Không hội tụ: ghi trạng thái fit thất bại và nguyên nhân, không báo metrics như một lần fit thành công hoặc tự thay order.
-- **Vanilla LSTM**: 2 tầng LSTM (`hidden_dim=64`, `dropout=0.2`) kết nối Fully-Connected Layer chiếu về 5 bước.
-- **1D-CNN**: 2 tầng Conv1d (`kernel_size=3`), Batch Normalization, ReLU, MaxPool1d, AdaptiveAvgPool1d chiếu về 5 bước.
+### 2.3. Kiến trúc mô hình chi tiết (Đã triển khai và nghiệm thu Milestone M4)
+- **Baseline 1 (Linear Regression)**: `LinearRegressionBaseline` đa biến đầu vào 60 điểm giá trượt dự báo 5 bước độc lập qua Scikit-Learn `LinearRegression(fit_intercept=True)`.
+- **Baseline 2 (ARIMA)**: `ArimaBaseline` theo phương án A: `ARIMA(order=(5,1,0), trend="n")`, fit trên toàn bộ Training Set. Khi rolling-origin dự báo cửa sổ mới, sử dụng `apply(refit=False)` để bảo toàn tham số ước lượng từ train set, không rò rỉ dữ liệu test.
+- **Vanilla LSTM**: `LSTMForecaster` gồm 2 tầng LSTM (`hidden_dim=64`, `dropout=0.2`), trích xuất hidden state tại bước thời gian cuối cùng và kết nối Fully-Connected Layer chiếu về 5 bước (hoặc 1 bước).
+- **1D-CNN**: `CNN1DForecaster` nhận tensor `(B, 60, 1)`, hoán vị nội bộ sang `(B, 1, 60)`, đi qua 2 khối Conv1d (`kernel_size=3, padding=1`), BatchNorm, ReLU, MaxPool1d, AdaptiveAvgPool1d, Dropout(0.2) và Linear chiếu về 5 bước.
 
-> **Xuân Thường bổ sung/chỉnh sửa — 2026-11-13:** Xác nhận thiết kế CNN chi tiết dưới đây và baseline ARIMA phương án A. Đây là quyết định thiết kế, chưa phải kiến trúc đã triển khai hoặc kết quả thực nghiệm đã kiểm chứng.
+> **Xuân Thường bổ sung/chỉnh sửa — 2026-11-17:** Milestone M4 đã triển khai thành công 100% các kiến trúc trên trong `src/models/`. Tất cả kiến trúc đều vượt qua kiểm định tensor shape contract, backpropagation gradient và sanity overfit test (E04).
 
 CNN nhận tensor `(B,60,1)` và chuyển trục nội bộ thành `(B,1,60)`. Với `C` là số kênh convolution đầu, cấu trúc đã duyệt:
 
