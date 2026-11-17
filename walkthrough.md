@@ -125,7 +125,19 @@ Theo quy chuẩn tại [docs/dl_training.md](docs/dl_training.md):
 
 ## 3. Kết quả, thảo luận và kết luận
 
-### 3.1. Bảng so sánh tổng hợp (Master Results Table)
+### 3.0. Ngưỡng đối chứng Thực nghiệm trên tập Validation (Baseline Benchmarking — Milestone M5)
+Theo nguyên tắc chống rò rỉ dữ liệu (DD-11), tập Test vẫn được khóa tuyệt đối. Dưới đây là kết quả đánh giá 2 mô hình đối chứng thống kê trên 184 cửa sổ trượt của tập Validation (giá trị thực USD sau khi inverse scaling):
+
+| Mô hình Đối chứng | Val RMSE (USD) | Val MAE (USD) | Val MAPE (%) | Val $R^2$ Score | Directional Acc (%) |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Linear Regression Baseline** | $6.529 | $5.007 | 2.86% | 0.8369 | 55.43% |
+| **ARIMA(5,1,0) Baseline** | **$5.920** | **$4.387** | **2.47%** | **0.8659** | **55.98%** |
+
+*Nhận xét sơ bộ*:
+- ARIMA(5,1,0) với cơ chế frozen parameters `apply(refit=False)` kiểm soát sai số tốt hơn Linear Regression đa biến trên cả 5 chỉ số (RMSE thấp hơn ~$0.61, MAE thấp hơn ~$0.62).
+- Cả hai mô hình đạt $R^2 > 0.83$ trên tập Validation, thiết lập ngưỡng sàn vững chắc để các mô hình học sâu (LSTM, 1D-CNN) cạnh tranh ở các milestone kế tiếp.
+
+### 3.1. Bảng so sánh tổng hợp trên tập Test (Master Results Table)
 *(Sẽ được cập nhật từ outputs thực nghiệm)*
 
 | Mô hình | Input Dim | Params | Test RMSE (USD) | Test MAE (USD) | Test MAPE (%) | Test $R^2$ | Directional Acc (%) | Train Time (s) |

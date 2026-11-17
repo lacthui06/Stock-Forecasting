@@ -18,6 +18,10 @@ from src.datasets.schema import EDAReport, ReviewPolicy, Snapshot, SplitManifest
 from src.datasets.splitting import assert_no_leak, lock_split
 from src.datasets.validation import validate_prices
 from src.datasets.windows import WindowSet, make_windows
+from src.evaluation.metrics import metrics_to_dataframe
+from src.models.baselines import ArimaBaseline, LinearRegressionBaseline
+from src.predict.alignment import assert_common_cohort
+from src.predict.forecaster import ForecastResult, evaluate_model
 from src.utils.config import AppConfig, load_config
 from src.utils.io import relpath_str, write_json
 from src.utils.logging_utils import get_logger
@@ -123,3 +127,57 @@ def run_preprocess(
 
     logger.info("Preprocessing complete: Train=%d, Val=%d, Test=%d windows", len(train_ws), len(val_ws), len(test_ws))
     return train_ws, val_ws, test_ws, scaler
+
+
+def run_baseline_validation(
+    cfg: AppConfig,
+    train_ws: WindowSet,
+    val_ws: WindowSet,
+    scaler: ScalerState,
+    ctx: RunContext,
+) -> Tuple[ForecastResult, ForecastResult]:
+    """Stage 5: Train and evaluate baseline models (Linear Regression & ARIMA) on Validation set.
+    
+    Adheres strictly to DD-11: Test partition is never accessed during baseline benchmarking.
+    """
+    logger.info("Stage 5: Benchmarking baselines (Linear Regression & ARIMA) on Validation partition...")
+    pred_dir = ctx.predictions_dir
+    rep_dir = ctx.metrics_dir
+
+    # 1. Fit & Evaluate Linear Regression
+    lr = LinearRegressionBaseline(lookback=cfg.data.lookback, horizon=cfg.data.horizon)
+    lr.fit(train_ws.X, train_ws.Y)
+    lr_result = evaluate_model(lr, val_ws, scaler, model_name="LinearRegression")
+
+    # 2. Fit & Evaluate ARIMA(5,1,0)
+    # Extract 1D train series in scaled domain from train window origins
+    train_1d_scaled = train_ws.X[:, -1, 0]
+    arima = ArimaBaseline(order=tuple(cfg.models.arima.order), horizon=cfg.data.horizon)
+    arima.fit(train_1d_scaled)
+    arima_result = evaluate_model(arima, val_ws, scaler, model_name="ARIMA(5,1,0)")
+
+    # 3. Assert common evaluation cohort
+    assert_common_cohort([lr_result.predictions_df, arima_result.predictions_df])
+
+    # 4. Save prediction tables and metrics
+    lr_csv = pred_dir / "val_predictions_linear_regression.csv"
+    arima_csv = pred_dir / "val_predictions_arima.csv"
+    lr_result.predictions_df.to_csv(lr_csv, index=False)
+    arima_result.predictions_df.to_csv(arima_csv, index=False)
+
+    summary = {
+        "split": "val",
+        "cohort_samples": len(val_ws),
+        "horizon": cfg.data.horizon,
+        "models": {
+            "LinearRegression": lr_result.to_dict()["metrics"],
+            "ARIMA(5,1,0)": arima_result.to_dict()["metrics"],
+        }
+    }
+    write_json(rep_dir / "baseline_validation_metrics.json", summary)
+
+    logger.info("Saved baseline validation predictions to %s and %s", relpath_str(lr_csv), relpath_str(arima_csv))
+    logger.info("Saved baseline metrics summary to %s", relpath_str(rep_dir / "baseline_validation_metrics.json"))
+
+    return lr_result, arima_result
+
