@@ -244,6 +244,97 @@ def run_eda(
         fig_paths.append(str(p3))
         plt.close(fig)
 
+        # 4. Timeline Split Visualization (Train / Val / Test)
+        fig, ax = plt.subplots(figsize=(14, 3.5))
+        dates = df.index
+        t_start, t_end = manifest.train_indices
+        v_start, v_end = manifest.val_indices
+        te_start, te_end = manifest.test_indices
+
+        ax.barh(0, t_end - t_start, left=t_start, height=0.5, color="#2563eb", label=f"Train 70% ({t_end - t_start} sessions: {manifest.train_dates[0]} → {manifest.train_dates[1]})")
+        ax.barh(0, v_end - v_start, left=v_start, height=0.5, color="#f59e0b", label=f"Val 15% ({v_end - v_start} sessions: {manifest.val_dates[0]} → {manifest.val_dates[1]})")
+        ax.barh(0, te_end - te_start, left=te_start, height=0.5, color="#10b981", label=f"Test 15% ({te_end - te_start} sessions: {manifest.test_dates[0]} → {manifest.test_dates[1]})")
+
+        ax.axvline(v_start, color="#d97706", linestyle="--", lw=1.5)
+        ax.axvline(te_start, color="#059669", linestyle="--", lw=1.5)
+
+        ax.set_yticks([])
+        ax.set_xlim(0, len(df))
+        ax.set_xlabel("Trading Session Index (Strict Chronological Time-based Split - No Shuffle)", fontsize=11, fontweight="bold")
+        ax.set_title("NVDA Time-Series Partition Timeline (Zero Data Leakage Boundary Lock)", fontsize=12, fontweight="bold")
+        ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.25), ncol=3, frameon=True)
+
+        fig.tight_layout()
+        p4 = out_p / "eda_split_timeline.png"
+        save_figure(fig, p4)
+        fig_paths.append(str(p4))
+        plt.close(fig)
+
+        # 5. Price Trend with Moving Averages (MA20, MA50, MA200) & Volume
+        fig, (ax_p, ax_v) = plt.subplots(2, 1, figsize=(14, 8), sharex=True, gridspec_kw={"height_ratios": [3, 1]})
+        full_close = df[target_col]
+        ma20 = full_close.rolling(20).mean()
+        ma50 = full_close.rolling(50).mean()
+        ma200 = full_close.rolling(200).mean()
+
+        # Shading regions
+        val_start_dt = pd.to_datetime(manifest.val_dates[0])
+        test_start_dt = pd.to_datetime(manifest.test_dates[0])
+        ax_p.axvspan(df.index[0], val_start_dt, color="#3b82f6", alpha=0.08, label="Train Partition")
+        ax_p.axvspan(val_start_dt, test_start_dt, color="#f59e0b", alpha=0.10, label="Validation Partition")
+        ax_p.axvspan(test_start_dt, df.index[-1], color="#10b981", alpha=0.10, label="Test Partition")
+
+        ax_p.plot(df.index, full_close, color="#1e293b", lw=1.2, label=f"NVDA {target_col}")
+        ax_p.plot(df.index, ma20, color="#f59e0b", lw=1.2, label="MA-20 (Fast Trend)")
+        ax_p.plot(df.index, ma50, color="#8b5cf6", lw=1.4, label="MA-50 (Medium Trend)")
+        ax_p.plot(df.index, ma200, color="#ef4444", lw=1.6, label="MA-200 (Long Trend)")
+
+        ax_p.set_title("NVDA Historical Stock Price with Moving Averages across Splits", fontsize=12, fontweight="bold")
+        ax_p.set_ylabel("Price (USD)")
+        ax_p.legend(loc="upper left")
+        ax_p.grid(True, alpha=0.3)
+
+        if "Volume" in df.columns:
+            vol = df["Volume"]
+            ax_v.bar(df.index, vol / 1e6, color="#64748b", width=1.0, alpha=0.7)
+            ax_v.set_ylabel("Vol (M shares)")
+            ax_v.grid(True, alpha=0.3)
+        ax_v.set_xlabel("Date")
+
+        fig.tight_layout()
+        p5 = out_p / "eda_price_volume_ma.png"
+        save_figure(fig, p5)
+        fig_paths.append(str(p5))
+        plt.close(fig)
+
+        # 6. Multi-Lag Scatter Correlations (t vs t-1, t-5, t-10, t-20)
+        fig, axes = plt.subplots(2, 2, figsize=(14, 10))
+        lags = [1, 5, 10, 20]
+        axes_flat = axes.ravel()
+
+        for idx, lag in enumerate(lags):
+            ax = axes_flat[idx]
+            y_orig = train_series.iloc[lag:].values
+            x_lag = train_series.iloc[:-lag].values
+            corr_val = np.corrcoef(x_lag, y_orig)[0, 1]
+
+            ax.scatter(x_lag, y_orig, alpha=0.4, color="#2563eb", s=18, edgecolors="none")
+            m, b_intercept = np.polyfit(x_lag, y_orig, 1)
+            x_line = np.linspace(x_lag.min(), x_lag.max(), 100)
+            ax.plot(x_line, m * x_line + b_intercept, color="#ef4444", lw=1.8, label=f"Trend (r = {corr_val:.4f})")
+
+            ax.set_title(f"Train: Close(t) vs Close(t - {lag}) [Lag {lag} day{'s' if lag > 1 else ''}]", fontsize=11, fontweight="bold")
+            ax.set_xlabel(f"Close(t - {lag}) [USD]")
+            ax.set_ylabel("Close(t) [USD]")
+            ax.legend(loc="upper left")
+            ax.grid(True, alpha=0.3)
+
+        fig.tight_layout()
+        p6 = out_p / "eda_lag_scatter.png"
+        save_figure(fig, p6)
+        fig_paths.append(str(p6))
+        plt.close(fig)
+
     report = EDAReport(
         original_adf=orig_adf,
         diff1_adf=diff_adf,
