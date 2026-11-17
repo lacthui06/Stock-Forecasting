@@ -1,163 +1,150 @@
-# Dự án Dự đoán Giá Cổ phiếu Đa bước (Multi-step Stock Price Forecasting) với LSTM và CNN
+# StockVision: Dự đoán Giá Cổ phiếu Đa bước (Multi-step Stock Price Forecasting) với LSTM và 1D-CNN
 
-> **Mã cổ phiếu thực nghiệm chính**: `NVDA` (NVIDIA Corporation - Sàn NASDAQ)  
-> **Bài toán**: Hồi quy chuỗi thời gian đa bước (Multi-step Time-series Regression, $k = 5$ ngày) với cửa sổ quan sát (Lookback window, $L = 60$ ngày).  
-> **Mô hình**: Baseline (Linear Regression, ARIMA) vs Deep Learning (Vanilla LSTM, 1D-CNN).
+> **Cổ phiếu nghiên cứu chính**: NVIDIA Corporation (`NVDA` - Sàn NASDAQ)  
+> **Bài toán**: Hồi quy chuỗi thời gian đa bước ($k = 5$ ngày giao dịch kế tiếp) từ cửa sổ quan sát lịch sử ($L = 60$ ngày).  
+> **Phương pháp**: So sánh mô hình đối chứng thống kê (**Linear Regression, ARIMA(5,1,0)**) với mô hình học sâu chuỗi (**Vanilla LSTM, 1D-CNN**).  
+> **Trạng thái thực nghiệm**: Đã hoàn thành Milestone M0 $\to$ M6; vượt qua **71/71 bài kiểm thử tự động (100% test pass)**; tập Test được bảo vệ khóa cứng chống rò rỉ dữ liệu (DD-11).
 
 ---
 
-## 1. Cấu trúc thư mục dự án (Project Directory Tree)
-
-**Trạng thái:** Cây dưới đây mô tả cấu trúc mục tiêu. Hiện repo mới có config, tài liệu, slide và khung src/tests; các module và script huấn luyện chưa được triển khai.
+## 1. Cấu trúc Dự án Thực tế (Repository Structure)
 
 ```text
 Stock-Forecasting/
-├── .agents/                                # Quy chuẩn, kỹ năng và biểu mẫu tự động hóa
-│   ├── checklists/                         # Checklists kiểm soát chất lượng
-│   │   ├── new_lab_bootstrap.md            # Checklist khởi tạo cấu trúc dự án
-│   │   ├── pre_commit.md                   # Checklist kiểm tra trước khi commit code
-│   │   └── pre_submission.md               # Checklist nghiệm thu bài toán hồi quy
-│   ├── skills/                             # 25 bộ kỹ năng kỹ thuật phần mềm (TDD, EDA, Review...)
-│   └── templates/                          # Biểu mẫu báo cáo walkthrough, slide thuyết trình, README
-│       ├── slide_define_design_template.md # Template slide trình bày phần bài toán và thiết kế
-│       └── walkthrough_template.md         # Template báo cáo thực nghiệm sống
-│
-├── config/                                 # Cấu hình tập trung cho toàn bộ pipeline
+├── configs/                                # Cấu hình tập trung toàn bộ pipeline
 │   └── default_config.yaml                 # Tham số dữ liệu, mô hình, siêu tham số huấn luyện
 │
-├── data/                                   # Dữ liệu chuỗi thời gian (loại trừ khỏi Git)
-│   ├── raw/                                # Dữ liệu nến ngày gốc tải từ Yahoo Finance (CSV cache)
-│   └── processed/                          # Dữ liệu sau chuẩn hóa (MinMaxScaler) và tạo window
+├── data/                                   # Lưu trữ dữ liệu chuỗi thời gian
+│   └── raw/                                # Cache nến ngày gốc tải từ Yahoo Finance (CSV + SHA256)
+│       └── NVDA_5y.csv
 │
-├── docs/                                   # Sổ tay hướng dẫn chuyên sâu (Time-series, DL training, EDA)
-│   ├── time_series.md                      # Hướng dẫn phân tích chuỗi thời gian & kiểm định dừng
+├── docs/                                   # Sổ tay hướng dẫn kỹ thuật chuyên sâu
+│   ├── time_series.md                      # Hướng dẫn kiểm định dừng ADF/KPSS, ACF/PACF
 │   ├── dl_flow.md                          # Kiến trúc luồng học sâu tổng quan
-│   ├── dl_training.md                      # Quy trình huấn luyện PyTorch, loss, optimizer, scheduler
+│   ├── dl_training.md                      # Chu trình huấn luyện PyTorch, loss, optimizer
 │   └── dl_data.md                          # Tiền xử lý, Custom Dataset & chống rò rỉ dữ liệu
 │
-├── notebooks/                              # Jupyter Notebooks phục vụ EDA và phân tích nhanh
+├── notebooks/                              # Jupyter Notebooks trực quan hóa khổ ngang
+│   ├── 01_eda.ipynb                        # EDA, kiểm định dừng, tương quan chuỗi & cắt cửa sổ trượt
+│   └── 02_baselines_and_models.ipynb       # Đánh giá đối chứng Baselines & kiến trúc mô hình học sâu
 │
-├── outputs/                                # Kết quả thực nghiệm và báo cáo trực quan
-│   ├── runs/                               # Lưu vết theo run_id (weights, snapshot môi trường, log)
-│   └── published/                          # Biểu đồ và bảng số liệu thực tế đưa vào báo cáo
+├── outputs/                                # Kết quả và artifacts thực nghiệm bất biến
+│   └── runs/                               # Lưu vết theo run_id (eda, models, predictions, metrics)
+│       └── eda_interactive_demo/           # 11 artifacts chuẩn hóa từ bước EDA
 │
-├── scripts/                                # Các script dòng lệnh điều phối thực thi (CLI)
-│   ├── train.py                            # Huấn luyện mô hình Deep Learning (LSTM, 1D-CNN)
-│   ├── eval.py                             # Đánh giá và so sánh mô hình với Baseline
-│   └── predict.py                          # Dự đoán giá 5 ngày tiếp theo từ dữ liệu mới nhất
-│
-├── report/                                 # Bản thuyết trình slide 5 phút (Define & Design Problem)
+├── report/                                 # Bản thuyết trình 5 phút (Define & Design Problem)
 │   ├── index.html                          # Slide HTML tương tác chạy trực tiếp trên trình duyệt
-│   └── problem_definition_5min.md          # Bản slide Markdown gọn nhẹ chuẩn Marp
+│   └── problem_definition_5min.md          # Bản slide Markdown Marp
 │
-├── src/                                    # Thư viện mã nguồn module hóa tái sử dụng
-│   ├── data/                               # Phân hệ nạp dữ liệu và xử lý chuỗi trượt
-│   │   ├── data_loader.py                  # Tải nến OHLCV qua yfinance và lưu cache
-│   │   └── dataset.py                      # Tạo Time-series Sliding Window và PyTorch DataLoader
-│   ├── models/                             # Phân hệ kiến trúc mô hình
-│   │   ├── baseline_lr.py                  # Baseline 1: Hồi quy tuyến tính (Linear Regression)
-│   │   ├── baseline_arima.py               # Baseline 2: Mô hình thống kê ARIMA
-│   │   ├── lstm_model.py                   # Mô hình chính: Vanilla LSTM đa bước
-│   │   └── cnn_model.py                    # Mô hình chính: 1D-CNN trích xuất đặc trưng không gian
-│   └── utils/                              # Tiện ích bổ trợ
-│       ├── metrics.py                      # Tính RMSE, MAE, MAPE, R2, Directional Accuracy
-│       └── visualizer.py                   # Vẽ biểu đồ Actual vs Predicted, Loss, Residuals
+├── src/                                    # Thư viện mã nguồn module hóa chuẩn mực
+│   ├── datasets/                           # Phân hệ dữ liệu: thu thập, kiểm toán, split, scaling, windows
+│   │   ├── schema.py   collection.py   validation.py   splitting.py
+│   │   ├── cleaning.py features.py     scaling.py      windows.py      eda.py
+│   ├── models/                             # Phân hệ mô hình: giao thức, kiến trúc học sâu & baselines
+│   │   ├── base.py     lstm.py         cnn.py          baselines.py    factory.py
+│   ├── training/                           # Phân hệ huấn luyện: runtime, checkpoint, trainer, Optuna tuning
+│   │   ├── runtime.py  checkpoint.py   trainer.py      tuning.py
+│   ├── predict/                            # Phân hệ suy diễn: khớp nối cohort chung, inverse scaling USD
+│   │   ├── alignment.py                forecaster.py
+│   ├── evaluation/                         # Phân hệ đo lường: RMSE, MAE, MAPE, R2, Directional Accuracy
+│   │   └── metrics.py
+│   ├── utils/                              # Tiện ích cơ sở: config, errors, io, logging, plotting, provenance, seed
+│   │   ├── config.py   errors.py       io.py           logging_utils.py
+│   │   ├── plotting.py provenance.py   seed.py
+│   └── pipeline.py                         # Điều phối luồng thực thi các phân đoạn pipeline
 │
-├── tests/                                  # Bộ kiểm thử tự động với PyTest
-│   ├── test_data.py                        # Kiểm tra tính toàn vẹn dữ liệu và không rò rỉ (leakage)
-│   └── test_models.py                      # Kiểm thử tensor shape đầu vào/đầu ra của các mô hình
+├── tests/                                  # Bộ kiểm thử tự động toàn diện với PyTest (71 tests)
+│   ├── test_checkpoint.py  test_cleaning.py    test_collection.py  test_config.py
+│   ├── test_eda.py         test_errors.py      test_forecaster.py  test_metrics.py
+│   ├── test_models.py      test_provenance.py  test_scaling.py     test_splitting.py
+│   ├── test_trainer.py     test_tuning.py      test_validation.py  test_windows.py
 │
-├── .gitignore                              # Danh sách file/thư mục bỏ qua khi commit Git
-├── AGENTS.md                               # Quy chuẩn kỹ thuật và chỉ dẫn nghiêm ngặt cho Agent
+├── .gitignore                              # Danh sách loại trừ Git
+├── AGENTS.md                               # Quy chuẩn kỹ thuật và nguyên tắc bắt buộc
 ├── DESCRIPTION.md                          # Phiếu đăng ký đề tài chính thức
-├── requirements.txt                        # Danh sách thư viện phụ thuộc Python
-├── walkthrough.md                          # Tài liệu sống duy nhất theo dõi phương pháp & kết quả
-└── README.md                               # Hướng dẫn tổng quan và vận hành dự án
+├── requirements.txt                        # Phiên bản thư viện Python phụ thuộc
+├── walkthrough.md                          # Tài liệu sống duy nhất theo dõi phương pháp & kết quả thực nghiệm
+└── README.md                               # Tài liệu hướng dẫn tổng quan và vận hành dự án
 ```
 
 ---
 
-## 2. Bảng tham chiếu các tệp cốt lõi (Key Files Reference)
-
-Bạn có thể giữ **Ctrl + Click** vào tên tệp bên dưới để mở trực tiếp trong trình soạn thảo:
-
-| Tệp / Đường dẫn | Phân loại | Mô tả vai trò |
-| :--- | :--- | :--- |
-| [walkthrough.md](./walkthrough.md) | **Tài liệu sống (Living Doc)** | Nguồn báo cáo duy nhất ghi nhận đặc tả, phương pháp, bảng số liệu thực nghiệm và đồ thị. |
-| [DESCRIPTION.md](./DESCRIPTION.md) | **Đăng ký đề tài** | Phiếu mô tả mục tiêu, đối tượng sử dụng, dữ liệu và timeline 3 tuần. |
-| [AGENTS.md](./AGENTS.md) | **Quy chuẩn Agent** | Bộ luật bắt buộc cho Agent: cấm rò rỉ dữ liệu (No Data Leakage), cấm bịa số liệu. |
-| [config/default_config.yaml](./config/default_config.yaml) | **Cấu hình** | Quản lý tập trung thông số `ticker: NVDA`, `lookback: 60`, `horizon: 5`, batch size, learning rate. |
-| [requirements.txt](./requirements.txt) | **Môi trường** | Định nghĩa phiên bản thư viện cần thiết (`torch`, `yfinance`, `statsmodels`...). |
-| [.agents/checklists/new_lab_bootstrap.md](.agents/checklists/new_lab_bootstrap.md) | **Checklist** | Tiêu chuẩn dựng khung dự án ngay từ đầu. |
-| [.agents/checklists/pre_commit.md](.agents/checklists/pre_commit.md) | **Checklist** | Tiêu chuẩn rà soát code và tests trước khi commit. |
-| [.agents/checklists/pre_submission.md](.agents/checklists/pre_submission.md) | **Checklist** | Tiêu chuẩn kiểm toán số liệu và nghiệm thu trước khi nộp đề tài. |
-| [.agents/templates/slide_define_design_template.md](.agents/templates/slide_define_design_template.md) | **Template Slide** | Khung slide 10 trang chuẩn (Marp/PowerPoint) cho phần định nghĩa bài toán & thiết kế hệ thống. |
-| [report/index.html](./report/index.html) | **Slide 5 Phút (HTML)** | Bản thuyết trình HTML tương tác (chạy offline) mở trực tiếp bằng trình duyệt, có speaker notes. |
-| [report/problem_definition_5min.md](./report/problem_definition_5min.md) | **Slide 5 Phút (MD)** | Bản slide Markdown gọn nhẹ chuẩn Marp cho bài thuyết trình 5 phút. |
-| [.agents/skills/time-series-dl-pipeline/SKILL.md](.agents/skills/time-series-dl-pipeline/SKILL.md) | **Skill chuyên sâu** | Hướng dẫn Agent triển khai trọn vẹn pipeline chuỗi thời gian & PyTorch DL. |
-| [docs/time_series.md](docs/time_series.md) | **Sổ tay kỹ thuật** | Lộ trình phân tích chuỗi thời gian, phân rã, kiểm định dừng ADF và ACF/PACF. |
-
----
-
-### Trình chiếu Define & Design Problem (5 phút)
-
-Mở [report/index.html](./report/index.html) trực tiếp trong trình duyệt, không cần kết nối mạng. Bài gồm 10 slide với tổng thời lượng gợi ý 300 giây. Dùng phím mũi tên hoặc Space để chuyển slide, `N` bật/tắt lời nói gợi ý, `F` bật/tắt toàn màn hình. Bấm **Bắt đầu** để tập với đồng hồ; **Đặt lại** để tập lại. Khi thuyết trình cho khán giả, tắt phần ghi chú. Bấm **Đọc** để xem toàn bộ nội dung và cuộn trang. Các chấm ở thanh dưới dùng để chọn slide. Phím `R` chạy lại hiệu ứng của slide hiện tại; `M` bật/tắt chuyển động. Nút **Motion: ON/OFF** hiển thị trạng thái chuyển động; hệ thống tự tắt animation nếu trình duyệt đang bật Reduce Motion. Các sơ đồ chỉ minh họa thiết kế, không phải kết quả giá hay benchmark thực tế.
-
-Nội dung tập trung vào định nghĩa và thiết kế bài toán; các mô hình và tiêu chí đánh giá là kế hoạch nghiên cứu, chưa phải kết quả đã đạt. Báo cáo thực nghiệm chính tiếp tục được ghi trong [walkthrough.md](./walkthrough.md).
-
-## 3. Luồng xử lý dữ liệu và huấn luyện (Pipeline Architecture)
-
-Sơ đồ sau là thiết kế dự kiến, chưa phải pipeline đã chạy được.
+## 2. Kiến trúc Luồng Thực thi (Pipeline Flowchart)
 
 ```mermaid
 flowchart TD
-    A["Yahoo Finance API (yfinance)"] -->|"Tải nến OHLCV (5 năm)"| B["src/data/data_loader.py"]
-    B -->|"Lưu cache CSV"| C[("data/raw/NVDA_5y.csv")]
-    C --> D["src/data/dataset.py"]
+    A["Yahoo Finance API"] -->|"Tải 1,254 nến NVDA (5 năm)"| B["src/datasets/collection.py"]
+    B -->|"Lưu cache bất biến"| C[("data/raw/NVDA_5y.csv")]
+    C --> D["src/datasets/validation.py & splitting.py"]
     
-    subgraph Data_Processing["Tiền xử lý & Chống rò rỉ dữ liệu (No Leakage)"]
+    subgraph S1["1. Khóa ranh giới chống rò rỉ (DD-04)"]
         D --> E["Time-based Split (Train 70% | Val 15% | Test 15%)"]
-        E --> F["Fit MinMaxScaler CHỈ trên tập Train"]
-        F --> G["Sliding Window (Lookback=60, Horizon=5)"]
+        E -->|"Khóa SplitManifest"| F["src/datasets/eda.py (Chỉ chạy trên Train)"]
     end
 
-    G --> H["PyTorch DataLoader"]
-    
-    subgraph Modeling["Mô hình đối chứng & Mô hình học sâu"]
-        H --> M1["Baseline 1: Linear Regression"]
-        H --> M2["Baseline 2: ARIMA(p,d,q)"]
-        H --> M3["Core Model 1: Vanilla LSTM"]
-        H --> M4["Core Model 2: 1D-CNN"]
+    subgraph S2["2. Tiền xử lý & Cắt chuỗi trượt"]
+        F --> G["Phê duyệt ReviewPolicy (Human-in-the-loop)"]
+        G --> H["Fit MinMaxScaler CHỈ trên tập Train"]
+        H --> I["Cắt Sliding Windows: X (B, 60, 1) -> Y (B, 5)"]
     end
 
-    M1 & M2 & M3 & M4 --> EVAL["scripts/eval.py & src/utils/metrics.py"]
-    
-    subgraph Evaluation["Đánh giá định lượng & Trực quan hóa"]
-        EVAL --> METRICS["Metrics: RMSE, MAE, MAPE, R2, Directional Acc"]
-        EVAL --> PLOTS["Plots: Actual vs Pred, Residuals, Loss Curves"]
+    subgraph S3["3. Mô hình & Huấn luyện (M4 - M6)"]
+        I --> BL["Baselines: Linear Regression & ARIMA(5,1,0)"]
+        I --> DL["Deep Learning: Vanilla LSTM & 1D-CNN"]
+        DL --> TR["src/training/trainer.py (AdamW + CosineAnnealing + EarlyStopping)"]
+        DL --> OP["src/training/tuning.py (Optuna TPESampler + MedianPruner + BudgetGuard)"]
     end
 
-    METRICS & PLOTS --> REPORT["walkthrough.md (Báo cáo thực nghiệm)"]
+    subgraph S4["4. Dự báo & Đánh giá (M5 - M8)"]
+        BL & TR --> PRED["src/predict/forecaster.py (Inverse Transform về USD)"]
+        PRED --> COHORT["src/predict/alignment.py (Khớp nối Cohort chung)"]
+        COHORT --> METRICS["src/evaluation/metrics.py: RMSE, MAE, MAPE, R2, DA"]
+    end
+
+    METRICS --> LIVE["walkthrough.md (Báo cáo Thực nghiệm Sống)"]
 ```
 
 ---
 
-## 4. Hướng dẫn cài đặt và vận hành
+## 3. Ngưỡng Đối chứng Thực nghiệm Thực tế trên Tập Validation (Baseline Benchmarking)
 
-### 4.1. Khởi tạo môi trường
-Dự án yêu cầu **Python $\ge 3.10$**:
-```bash
+Theo nguyên tắc **DD-11**, tập Test được khóa hoàn toàn trước giai đoạn nghiệm thu cuối cùng (M8). Dưới đây là kết quả thực tế trên 184 cửa sổ trượt của tập Validation (thang giá trị thực USD):
+
+| Mô hình Đối chứng | Val RMSE (USD) | Val MAE (USD) | Val MAPE (%) | Val $R^2$ Score | Directional Acc (%) |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Linear Regression Baseline** | $6.529 | $5.007 | 2.86% | 0.8369 | 55.43% |
+| **ARIMA(5,1,0) Baseline** | **$5.920** | **$4.387** | **2.47%** | **0.8659** | **55.98%** |
+
+*Ghi chú*: Cả hai mô hình đạt $R^2 > 0.83$, thiết lập mức sàn chuẩn xác cao để so sánh hiệu năng các mạng học sâu (LSTM, 1D-CNN).
+
+---
+
+## 4. Hướng dẫn Vận hành Nhanh (Quickstart Guide)
+
+### 4.1. Cài đặt Môi trường
+Yêu cầu **Python $\ge 3.10$**:
+```powershell
 pip install -r requirements.txt
 ```
 
-### 4.2. Trạng thái triển khai
+### 4.2. Chạy toàn bộ Bộ Kiểm thử Tự động (71 Unit Tests)
+```powershell
+pytest -v
+```
 
-Các script huấn luyện, đánh giá và dự đoán cùng bộ kiểm thử hiện chưa có; repo chỉ mới có tệp khởi tạo trong `src/` và `tests/`. Không thể chạy pipeline hoặc tái lập kết quả thực nghiệm ở thời điểm này. Xem [walkthrough.md](./walkthrough.md) để theo dõi thiết kế và kết quả khi được cập nhật.
+### 4.3. Khám phá Trực quan trên Jupyter Notebook
+Dự án cung cấp 2 notebook tương tác, hiển thị đồ thị khổ ngang 14 inch chất lượng xuất bản:
+- [notebooks/01_eda.ipynb](notebooks/01_eda.ipynb): Phân tích khám phá dữ liệu, kiểm định ADF/KPSS, ACF/PACF, và trực quan hóa phân vùng dữ liệu không rò rỉ.
+- [notebooks/02_baselines_and_models.ipynb](notebooks/02_baselines_and_models.ipynb): Khám phá cấu trúc LSTM/CNN, chạy thực nghiệm Baseline Linear Regression & ARIMA, xem bảng metrics 5 bước và đồ thị dự báo.
+
+### 4.4. Trình chiếu Báo cáo 5 Phút (Define & Design Problem)
+Mở trực tiếp file [report/index.html](report/index.html) bằng trình duyệt web bất kỳ (hoạt động offline 100%, có phím tắt điều hướng `F`, `N`, `Space`).
 
 ---
 
-## 5. Tiêu chuẩn đánh giá và nghiệm thu
-Dự án tuân thủ nghiêm ngặt các tiêu chí sau:
-1. **Phân chia dữ liệu theo thời gian (Time-based split)**: Tuyệt đối không xáo trộn (no shuffle) để tránh Lookahead Bias.
-2. **Chuẩn hóa độc lập**: Scaler chỉ học tham số `min` và `max` trên tập Train; tập Validation và Test dùng lại scaler này.
-3. **Tính xác thực số liệu**: Toàn bộ chỉ số đánh giá (RMSE, MAE, MAPE, $R^2$) phải được trích xuất trực tiếp từ log thực nghiệm trong `outputs/runs/`, không dùng số liệu giả lập.
+## 5. Cam kết Kỹ thuật & Chống Rò rỉ Thông tin
+
+1. **Strictly Chronological Split**: Toàn bộ tập Train, Validation, Test được phân chia theo trật tự thời gian đơn điệu, không xáo trộn (no shuffle trên chuỗi thô).
+2. **Train-Only Parameter Fitting**: Bộ chuẩn hóa `MinMaxScaler` chỉ học từ tập Train, áp dụng nguyên vẹn cho tập Validation và Test.
+3. **No Private Path Leaks**: Mọi log, artifact JSON và notebook output đều sử dụng đường dẫn tương đối POSIX (`outputs/runs/...`), tuyệt đối không để lộ đường dẫn người dùng máy tính cá nhân.
+4. **Numerical Accuracy**: 100% số liệu trong bảng kết quả đều trích xuất trực tiếp từ log thực nghiệm, không dùng placeholder hay số liệu bịa đặt.

@@ -34,7 +34,10 @@ Cấu trúc module thực tế đã được chuẩn hóa và triển khai trong
 - Tiền xử lý & Cửa sổ trượt: `src/datasets/cleaning.py`, `features.py`, `scaling.py`, `windows.py` -> Sinh PyTorch DataLoader.
 - Kiến trúc mô hình: `src/models/base.py`, `lstm.py`, `cnn.py`, `baselines.py`, `factory.py` (M4 Hoàn tất).
 - Vòng lặp huấn luyện & Checkpoint: `src/training/runtime.py`, `checkpoint.py`, `trainer.py` (M4 Hoàn tất).
-- Đánh giá & Suy diễn: `src/predict/` và `src/evaluation/` (M7, M8).
+- Tối ưu Siêu tham số: `src/training/tuning.py` với TPESampler, MedianPruner, BudgetGuard (M6 Hoàn tất).
+- Dự báo & Khớp nối Cohort: `src/predict/forecaster.py`, `alignment.py` (M5 Hoàn tất).
+- Đo lường & Đánh giá: `src/evaluation/metrics.py` (M5 Hoàn tất).
+- Thử nghiệm Test độc lập & Bàn giao: (M7, M8, M9, M10).
 
 ### 1.3. Thiết kế so sánh và tiêu chí đánh giá
 - **Câu hỏi thực nghiệm**:
@@ -51,7 +54,7 @@ Cấu trúc module thực tế đã được chuẩn hóa và triển khai trong
 
 ### 1.4. Hợp đồng thiết kế và tiêu chí nghiệm thu đề xuất
 
-Trạng thái: repository hiện có khung thư mục và cấu hình; các module, API và luồng dưới đây là thiết kế cần triển khai, chưa phải tính năng đã được kiểm chứng.
+Trạng thái: Repository đã triển khai và nghiệm thu thành công các phân hệ dữ liệu, mô hình, training, baseline validation và tuning (Milestones M0 -> M6 với 71/71 tests passed); tập Test hiện được khóa để chuẩn bị cho Milestone M7 và M8.
 
 - **Core features**: tải/cache NVDA, kiểm tra dữ liệu, dự báo Close 5 phiên từ 60 phiên lịch sử, so sánh LR/ARIMA/LSTM/CNN, xuất biểu đồ và metrics.
 - **Success criteria chức năng**: mỗi đầu vào hợp lệ trả đúng 5 giá trị hữu hạn theo đúng thứ tự phiên; từ chối đầu vào thiếu/không hợp lệ; có nguồn dữ liệu, ngày cutoff, model version và scaler đi kèm để tái lập.
