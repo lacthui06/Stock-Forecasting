@@ -1,5 +1,21 @@
 # Plan Progress Tracking
 
+## Milestone M3 (L1 EDA, Cleaning Policy, Train-only Scaling & Sliding Windows) hoàn thành — 2026-11-17
+
+- **M3 Triển khai Tiền xử lý, Khảo sát & Chuỗi cửa sổ trượt:**
+  - `src/datasets/schema.py`: Bổ sung các dataclass `ADFResult`, `KPSSResult`, `AutocorrResult`, `EDAReport`, `ReviewPolicy`.
+  - `src/datasets/cleaning.py`: `create_default_policy()`, `save_policy()`, `load_approved_policy()`, và `apply_policy()`. Ngăn chặn can thiệp dữ liệu khi chưa có chính sách duyệt (chống `ReviewRequiredError`), tính toán ngưỡng (IQR) chỉ lấy từ Train partition.
+  - `src/datasets/features.py`: `build_features()` trích xuất các đặc trưng nhân quả (Close float32) bảo toàn DatetimeIndex, không rò rỉ tương lai.
+  - `src/datasets/scaling.py`: `fit_scaler()` và `ScalerState` cài đặt `MinMaxScaler` chỉ fit trên tập Train (`train_indices`), kiểm tra và báo lỗi `LeakageError` nếu ngày vượt mốc Train, không clip giá trị để cho phép test phá đỉnh; lưu/nạp tham số JSON nguyên tử.
+  - `src/datasets/windows.py`: `make_windows()` cắt chuỗi $(B, 60, 1) \to (B, 5)$, căn chỉnh ngày origin và target chặt chẽ; `WindowDataset` và `create_dataloaders()` (Train: `shuffle=True` trên windows, Val/Test: `shuffle=False`).
+  - `src/datasets/eda.py`: Kiểm định tính dừng (ADF, KPSS), tự tương quan (ACF, PACF), xuất biểu đồ ngang độ phân giải cao (`eda_train_series_and_diff.png`, `eda_acf_pacf.png`, `eda_distribution.png`) và `eda_summary.json` chỉ dựa trên Train.
+  - Kiểm thử: Toàn bộ **38/38 unit tests** trong `tests/` đều vượt qua (`pytest` passed 100%).
+  - Kiểm nghiệm thực tế trên 1,254 phiên NVDA:
+    - Train (877 phiên): Chuỗi Close gốc không dừng ($p = 0.9563$), chuỗi sai phân bậc 1 $\Delta Close$ dừng mạnh ($p = 2.55 \times 10^{-7}$).
+    - Scaler Train bounds: $\min = \$11.23$, $\max = \$149.43$ trên 877 phiên.
+    - Cửa sổ trượt tạo thành công: Train = 813 windows, Val = 184 windows, Test = 185 windows (không có target nào bị rò rỉ vượt biên split).
+    - Batch DataLoader: $X = (32, 60, 1)$, $Y = (32, 5)$ `torch.float32`.
+
 ## Milestone M2 (L1 Data Collection & Fixed Splitting) hoàn thành — 2026-11-17
 
 - **M2 Triển khai L1 Data Pipeline:**

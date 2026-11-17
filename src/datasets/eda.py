@@ -1,0 +1,261 @@
+"""Exploratory Data Analysis (EDA) & Stationarity Testing for StockVision.
+
+Strictly follows DD-04 and E03:
+- Statistical testing (ADF, KPSS, ACF, PACF) runs EXCLUSIVELY on the Train split.
+- Test and validation statistics are NEVER computed during the modeling setup.
+- Produces full-width, publication-quality visualizations and reproducible JSON reports.
+"""
+
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple, Union
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from scipy import stats
+from statsmodels.tsa.stattools import acf, adfuller, kpss, pacf
+
+from src.datasets.schema import ADFResult, AutocorrResult, EDAReport, KPSSResult, SplitManifest
+from src.utils.errors import DataQualityError, LeakageError
+from src.utils.io import write_json
+from src.utils.logging_utils import get_logger
+from src.utils.plotting import apply_style, save_figure
+
+logger = get_logger(__name__)
+
+
+def adf_report(series: Union[np.ndarray, pd.Series]) -> ADFResult:
+    """Run Augmented Dickey-Fuller stationarity test.
+
+    Null Hypothesis (H0): Series has a unit root (non-stationary).
+    Alternative (H1): Series is stationary.
+    Significance level: alpha = 0.05.
+    """
+    clean_series = pd.Series(series).dropna()
+    if len(clean_series) < 10:
+        raise DataQualityError("Insufficient observations for ADF test.")
+
+    res = adfuller(clean_series, autolag="AIC")
+    stat = float(res[0])
+    p_val = float(res[1])
+    used_lag = int(res[2])
+    n_obs = int(res[3])
+    crit = {k: float(v) for k, v in res[4].items()}
+    is_stationary = bool(p_val < 0.05)
+
+    return ADFResult(
+        test_statistic=stat,
+        p_value=p_val,
+        used_lag=used_lag,
+        n_obs=n_obs,
+        critical_values=crit,
+        is_stationary=is_stationary
+    )
+
+
+def kpss_report(series: Union[np.ndarray, pd.Series]) -> KPSSResult:
+    """Run KPSS stationarity test.
+
+    Null Hypothesis (H0): Series is trend-stationary / stationary around a deterministic trend.
+    Alternative (H1): Series has a unit root (non-stationary).
+    Significance level: alpha = 0.05.
+    """
+    clean_series = pd.Series(series).dropna()
+    if len(clean_series) < 10:
+        raise DataQualityError("Insufficient observations for KPSS test.")
+
+    # nlags='auto' is standard in statsmodels
+    res = kpss(clean_series, regression="c", nlags="auto")
+    stat = float(res[0])
+    p_val = float(res[1])
+    lags = int(res[2])
+    crit = {k: float(v) for k, v in res[3].items()}
+    is_stationary = bool(p_val >= 0.05)
+
+    return KPSSResult(
+        test_statistic=stat,
+        p_value=p_val,
+        lags=lags,
+        critical_values=crit,
+        is_stationary=is_stationary
+    )
+
+
+def acf_pacf_report(series: Union[np.ndarray, pd.Series], nlags: int = 40) -> AutocorrResult:
+    """Compute Autocorrelation Function (ACF) and Partial Autocorrelation Function (PACF)."""
+    clean_series = pd.Series(series).dropna()
+    effective_lags = min(nlags, len(clean_series) // 2 - 1)
+
+    acf_vals = acf(clean_series, nlags=effective_lags, fft=True)
+    pacf_vals = pacf(clean_series, nlags=effective_lags, method="ywm")
+
+    return AutocorrResult(
+        lags=list(range(len(acf_vals))),
+        acf_values=[float(v) for v in acf_vals],
+        pacf_values=[float(v) for v in pacf_vals]
+    )
+
+
+def run_eda(
+    df: pd.DataFrame,
+    manifest: SplitManifest,
+    output_dir: Optional[Union[str, Path]] = None,
+    target_col: str = "Close"
+) -> EDAReport:
+    """Execute complete exploratory data analysis strictly on the Train partition.
+
+    Args:
+        df: Clean price DataFrame with DatetimeIndex.
+        manifest: Locked SplitManifest.
+        output_dir: Optional directory path to save high-resolution figures and json summary.
+        target_col: Target column name (default: "Close").
+
+    Returns:
+        EDAReport containing stationarity tests, descriptive stats, and figure paths.
+    """
+    if target_col not in df.columns:
+        raise DataQualityError(f"Target column '{target_col}' not found in DataFrame.")
+
+    # Strict isolation: Train slice ONLY
+    t_start, t_end = manifest.train_indices
+    train_df = df.iloc[t_start:t_end]
+    train_series = train_df[target_col].astype(np.float64)
+
+    logger.info(
+        "Running EDA strictly on Train partition: %d rows from %s to %s",
+        len(train_series), manifest.train_dates[0], manifest.train_dates[1]
+    )
+
+    # First difference
+    diff1_series = train_series.diff().dropna()
+
+    # Stationarity tests
+    orig_adf = adf_report(train_series)
+    diff_adf = adf_report(diff1_series)
+
+    # Descriptive statistics
+    desc = {
+        "count": int(train_series.count()),
+        "mean": float(train_series.mean()),
+        "std": float(train_series.std()),
+        "min": float(train_series.min()),
+        "q25": float(train_series.quantile(0.25)),
+        "median": float(train_series.median()),
+        "q75": float(train_series.quantile(0.75)),
+        "max": float(train_series.max()),
+        "skewness": float(stats.skew(train_series)),
+        "kurtosis": float(stats.kurtosis(train_series)),
+        "diff1_mean": float(diff1_series.mean()),
+        "diff1_std": float(diff1_series.std()),
+        "diff1_skewness": float(stats.skew(diff1_series)),
+        "diff1_kurtosis": float(stats.kurtosis(diff1_series)),
+    }
+
+    fig_paths = []
+
+    # Visualizations if output_dir specified
+    if output_dir:
+        out_p = Path(output_dir)
+        out_p.mkdir(parents=True, exist_ok=True)
+        apply_style()
+
+        # 1. Full-width Price Series and Difference
+        fig, axes = plt.subplots(2, 1, figsize=(14, 8), sharex=False)
+        roll_mean = train_series.rolling(window=20).mean()
+        roll_std = train_series.rolling(window=20).std()
+
+        axes[0].plot(train_series.index, train_series.values, label=f"Train {target_col} Price (USD)", color="#1e40af", lw=1.6)
+        axes[0].plot(roll_mean.index, roll_mean.values, label="20-day Rolling Mean", color="#f59e0b", lw=1.4)
+        axes[0].fill_between(roll_mean.index, roll_mean - 2 * roll_std, roll_mean + 2 * roll_std, color="#f59e0b", alpha=0.15, label="20-day ±2σ Band")
+        axes[0].set_title(f"Train Partition: Historical {target_col} Price (ADF p-value: {orig_adf.p_value:.4f})", fontsize=12, fontweight="bold")
+        axes[0].set_ylabel("Price (USD)")
+        axes[0].legend(loc="upper left")
+        axes[0].grid(True, alpha=0.3)
+
+        axes[1].plot(diff1_series.index, diff1_series.values, label=f"1st Difference Δ{target_col}", color="#059669", lw=1.2)
+        axes[1].axhline(0, color="#6b7280", linestyle="--", alpha=0.7)
+        axes[1].set_title(f"Train Partition: 1st Differenced Series Δ{target_col} (ADF p-value: {diff_adf.p_value:.4e})", fontsize=12, fontweight="bold")
+        axes[1].set_ylabel("Δ Price (USD)")
+        axes[1].set_xlabel("Date")
+        axes[1].legend(loc="upper left")
+        axes[1].grid(True, alpha=0.3)
+
+        fig.tight_layout()
+        p1 = out_p / "eda_train_series_and_diff.png"
+        save_figure(fig, p1)
+        fig_paths.append(str(p1))
+        plt.close(fig)
+
+        # 2. ACF & PACF Analysis
+        autocorr = acf_pacf_report(diff1_series, nlags=40)
+        fig, axes = plt.subplots(1, 2, figsize=(14, 5))
+        ci = 1.96 / np.sqrt(len(diff1_series))
+
+        markerline, stemlines, baseline = axes[0].stem(autocorr.lags, autocorr.acf_values, linefmt="b-", markerfmt="bo", basefmt="k-")
+        plt.setp(stemlines, color="#2563eb", linewidth=1.2)
+        plt.setp(markerline, color="#2563eb", markersize=4)
+        axes[0].axhspan(-ci, ci, alpha=0.2, color="#3b82f6", label="95% Confidence Band")
+        axes[0].set_title(f"ACF of 1st Differenced {target_col}", fontsize=11, fontweight="bold")
+        axes[0].set_xlabel("Lag (Days)")
+        axes[0].set_ylabel("Autocorrelation")
+        axes[0].legend(loc="upper right")
+        axes[0].grid(True, alpha=0.3)
+
+        markerline, stemlines, baseline = axes[1].stem(autocorr.lags, autocorr.pacf_values, linefmt="g-", markerfmt="go", basefmt="k-")
+        plt.setp(stemlines, color="#059669", linewidth=1.2)
+        plt.setp(markerline, color="#059669", markersize=4)
+        axes[1].axhspan(-ci, ci, alpha=0.2, color="#10b981", label="95% Confidence Band")
+        axes[1].set_title(f"PACF of 1st Differenced {target_col}", fontsize=11, fontweight="bold")
+        axes[1].set_xlabel("Lag (Days)")
+        axes[1].set_ylabel("Partial Autocorrelation")
+        axes[1].legend(loc="upper right")
+        axes[1].grid(True, alpha=0.3)
+
+        fig.tight_layout()
+        p2 = out_p / "eda_acf_pacf.png"
+        save_figure(fig, p2)
+        fig_paths.append(str(p2))
+        plt.close(fig)
+
+        # 3. Distribution and Boxplot
+        fig, axes = plt.subplots(1, 2, figsize=(14, 5))
+        axes[0].hist(train_series.values, bins=40, density=True, color="#3b82f6", alpha=0.6, edgecolor="white", label="Histogram")
+        kde_x = np.linspace(train_series.min(), train_series.max(), 200)
+        kde = stats.gaussian_kde(train_series.values)
+        axes[0].plot(kde_x, kde(kde_x), color="#1d4ed8", lw=2, label="KDE")
+        axes[0].set_title(f"Train {target_col} Price Distribution", fontsize=11, fontweight="bold")
+        axes[0].set_xlabel("Price (USD)")
+        axes[0].set_ylabel("Density")
+        axes[0].legend()
+        axes[0].grid(True, alpha=0.3)
+
+        axes[1].hist(diff1_series.values, bins=40, density=True, color="#10b981", alpha=0.6, edgecolor="white", label="Histogram")
+        kde_diff_x = np.linspace(diff1_series.min(), diff1_series.max(), 200)
+        kde_diff = stats.gaussian_kde(diff1_series.values)
+        axes[1].plot(kde_diff_x, kde_diff(kde_diff_x), color="#047857", lw=2, label="KDE")
+        axes[1].set_title(f"1st Differenced Δ{target_col} Distribution", fontsize=11, fontweight="bold")
+        axes[1].set_xlabel("Δ Price (USD)")
+        axes[1].set_ylabel("Density")
+        axes[1].legend()
+        axes[1].grid(True, alpha=0.3)
+
+        fig.tight_layout()
+        p3 = out_p / "eda_distribution.png"
+        save_figure(fig, p3)
+        fig_paths.append(str(p3))
+        plt.close(fig)
+
+    report = EDAReport(
+        original_adf=orig_adf,
+        diff1_adf=diff_adf,
+        train_dates=manifest.train_dates,
+        n_train=len(train_series),
+        descriptive_stats=desc,
+        figures_generated=fig_paths
+    )
+
+    if output_dir:
+        json_path = Path(output_dir) / "eda_summary.json"
+        write_json(json_path, report.to_dict())
+        logger.info("Saved EDA report summary to %s", json_path)
+
+    return report

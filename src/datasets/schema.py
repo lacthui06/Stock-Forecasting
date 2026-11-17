@@ -94,3 +94,80 @@ class SplitManifest:
             ratios=tuple(d["ratios"]),                # type: ignore
             manifest_hash=d["manifest_hash"]
         )
+
+
+@dataclass(frozen=True)
+class ADFResult:
+    """Result of Augmented Dickey-Fuller stationarity test."""
+    test_statistic: float
+    p_value: float
+    used_lag: int
+    n_obs: int
+    critical_values: Dict[str, float]
+    is_stationary: bool  # True if p_value < 0.05
+
+    def to_dict(self) -> Dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass(frozen=True)
+class KPSSResult:
+    """Result of KPSS stationarity test."""
+    test_statistic: float
+    p_value: float
+    lags: int
+    critical_values: Dict[str, float]
+    is_stationary: bool  # True if p_value >= 0.05
+
+    def to_dict(self) -> Dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass(frozen=True)
+class AutocorrResult:
+    """Autocorrelation and Partial Autocorrelation analysis result."""
+    lags: List[int]
+    acf_values: List[float]
+    pacf_values: List[float]
+
+    def to_dict(self) -> Dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass
+class EDAReport:
+    """Comprehensive Exploratory Data Analysis report executed on Train split only."""
+    original_adf: ADFResult
+    diff1_adf: ADFResult
+    train_dates: Tuple[str, str]
+    n_train: int
+    descriptive_stats: Dict[str, Any]
+    figures_generated: List[str] = field(default_factory=list)
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "original_adf": self.original_adf.to_dict(),
+            "diff1_adf": self.diff1_adf.to_dict(),
+            "train_dates": list(self.train_dates),
+            "n_train": self.n_train,
+            "descriptive_stats": self.descriptive_stats,
+            "figures_generated": self.figures_generated,
+        }
+
+
+@dataclass(frozen=True)
+class ReviewPolicy:
+    """Human-approved cleaning policy for raw data findings (DD-04, E02)."""
+    findings_hash: str
+    approved: bool
+    approved_by: str
+    action: str  # e.g., 'no_op', 'drop_invalid', 'clip_outliers'
+    rules: Dict[str, Any] = field(default_factory=dict)
+
+    def to_dict(self) -> Dict[str, Any]:
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, d: Dict[str, Any]) -> "ReviewPolicy":
+        return cls(**d)
+
