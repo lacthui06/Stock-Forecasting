@@ -1,5 +1,19 @@
 # Plan Progress Tracking
 
+## Milestone M2 (L1 Data Collection & Fixed Splitting) hoàn thành — 2026-11-17
+
+- **M2 Triển khai L1 Data Pipeline:**
+  - `src/datasets/schema.py`: Định nghĩa đầy đủ dataclasses bất biến `Snapshot`, `QualityIssue`, `QualityReport`, `SplitManifest`.
+  - `src/datasets/collection.py`: `collect_snapshot()` và `load_snapshot()` với cơ chế cache theo SHA256 request parameters, lọc unclosed candle chống lookahead bias.
+  - `src/datasets/validation.py`: `validate_prices()` kiểm tra nghiêm ngặt tính toàn vẹn (tính đơn điệu thời gian, không trùng lặp, không NaN/Inf, kiểm tra tính hợp lệ OHLC, Close > 0, phát hiện ngoại lai IQR).
+  - `src/datasets/splitting.py`: `lock_split()` phân chia theo thứ tự thời gian Train/Val/Test (70/15/15) và cố định mốc ngày trước EDA; `recount_split()` giữ nguyên mốc ngày khi làm sạch; `assert_no_leak()` kiểm tra triệt để không có target $y_{t:t+5}$ nào vượt ranh giới split.
+  - Kiểm thử: Đạt 20/20 unit tests trong bộ `tests/test_collection.py`, `tests/test_validation.py`, `tests/test_splitting.py` cùng toàn bộ test suite M1.
+  - Kiểm tra thực nghiệm trên dữ liệu thật NVDA 5 năm: Tải thành công 1,254 phiên giao dịch, phân chia chuẩn xác:
+    - Train: 877 phiên (2021-11-17 -> 2025-05-16)
+    - Val: 188 phiên (2025-05-19 -> 2026-02-17)
+    - Test: 189 phiên (2026-02-18 -> 2026-11-16)
+    - Kiểm định chất lượng đạt chuẩn `is_clean: True` với 0 lỗi.
+
 ## Milestone M0 (Môi trường) & Milestone M1 (L0 Foundation) hoàn thành — 2026-11-17
 
 - **M0 Đồng bộ môi trường & Thư viện:**
