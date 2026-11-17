@@ -8,6 +8,7 @@ Strictly follows DD-04 and E03:
 
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple, Union
+import warnings
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -34,7 +35,7 @@ def adf_report(series: Union[np.ndarray, pd.Series]) -> ADFResult:
     if len(clean_series) < 10:
         raise DataQualityError("Insufficient observations for ADF test.")
 
-    res = adfuller(clean_series, autolag="AIC")
+    res = adfuller(clean_series, autolag="AIC", result_object=False)
     stat = float(res[0])
     p_val = float(res[1])
     used_lag = int(res[2])
@@ -63,8 +64,11 @@ def kpss_report(series: Union[np.ndarray, pd.Series]) -> KPSSResult:
     if len(clean_series) < 10:
         raise DataQualityError("Insufficient observations for KPSS test.")
 
-    # nlags='auto' is standard in statsmodels
-    res = kpss(clean_series, regression="c", nlags="auto")
+    # nlags='auto' is standard in statsmodels; suppress interpolation warning outside lookup table
+    with warnings.catch_warnings():
+        warnings.filterwarnings("ignore")
+        res = kpss(clean_series, regression="c", nlags="auto", result_object=False)
+
     stat = float(res[0])
     p_val = float(res[1])
     lags = int(res[2])
