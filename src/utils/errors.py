@@ -77,3 +77,9 @@ class ModelNotFittedError(StockVisionError):
 class ConvergenceError(StockVisionError):
     """Raised when an iterative optimization or ARIMA fit fails to converge."""
     pass
+
+
+class BudgetExceededError(StockVisionError):
+    """Raised when an Optuna hyperparameter tuning budget (trials or epochs) is exceeded."""
+    pass
+

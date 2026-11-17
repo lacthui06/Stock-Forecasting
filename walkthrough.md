@@ -110,7 +110,7 @@ Input (B,1,60)
 
 `H=1` cho model single-step, `H=5` cho model Direct multi-output. Recursive dùng model `H=1` lặp 5 lần. Cấu hình cơ sở `C=64` tương ứng filters `[64,32]`; Optuna chọn `C` trong `{32,64,128}`, tương ứng `[32,16]`, `[64,32]`, `[128,64]`. Không diễn giải các lựa chọn này là cấu hình tối ưu trước thực nghiệm.
 
-### 2.4. Quy trình huấn luyện & Tối ưu
+### 2.4. Quy trình huấn luyện & Tối ưu (Đã triển khai và nghiệm thu Milestone M6)
 Theo quy chuẩn tại [docs/dl_training.md](docs/dl_training.md):
 - **Sanity Overfit Test**: Overfit 1 batch duy nhất trước khi huấn luyện toàn bộ.
 - **Loss Function / objective đã chốt**: `MSELoss` và validation MSE trên thang MinMax-scaled; không mặc định thay bằng HuberLoss.
@@ -118,8 +118,11 @@ Theo quy chuẩn tại [docs/dl_training.md](docs/dl_training.md):
 - **LR Scheduler**: `CosineAnnealingLR`.
 - **Gradient Clipping**: `max_norm=1.0`.
 - **Early Stopping**: Giám sát validation MSE scaled, `patience=10`, tối đa 50 epoch/trial.
-- **Ngân sách đã chốt**: 4 study × 10 trial: LSTM/CNN single-step và LSTM/CNN Direct-5, tổng tối đa 40 trial; Recursive dùng lại model single-step. Không dùng giới hạn 4 cấu hình/họ của prompt presentation trước khi được human sửa lại.
-- **Phân vai metrics — Xuân Thường xác nhận 2026-11-13**: MAE/RMSE USD là chỉ số chính trên slide; báo cáo đủ MAE/RMSE/MAPE/R²/DA. Lưu thêm MSE USD² sau inverse scaling trong bảng/artifact chi tiết từng bước và gộp. MSE scaled không phải sai số USD. Chưa có kết quả thực nghiệm.
+- **Cắt tỉa & Quản lý ngân sách (BudgetGuard & StudyStore)**:
+  - Tích hợp `MedianPruner(n_startup_trials=5, n_warmup_steps=10, interval_steps=1, n_min_trials=1)` và `TPESampler(n_startup_trials=3, seed=42)`.
+  - Ngân sách khóa chặt: tối đa 10 trial/study, 40 trial tổng, 2000 total trial-epoch (kiểm soát bởi `BudgetGuard`).
+  - Ghi nhận đầy đủ thông tin từng trial bất biến vào `<study>_trials.jsonl` qua `StudyStore`. Mỗi trial có checkpoint riêng, các trial bị pruned/failed không sinh trial bù.
+- **Phân vai metrics — Xuân Thường xác nhận 2026-11-13**: MAE/RMSE USD là chỉ số chính trên slide; báo cáo đủ MAE/RMSE/MAPE/R²/DA. Lưu thêm MSE USD² sau inverse scaling trong bảng/artifact chi tiết từng bước và gộp. MSE scaled không phải sai số USD.
 
 ---
 
