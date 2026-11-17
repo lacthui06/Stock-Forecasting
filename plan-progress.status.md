@@ -1,5 +1,20 @@
 # Plan Progress Tracking
 
+## Milestone M0 (Môi trường) & Milestone M1 (L0 Foundation) hoàn thành — 2026-11-17
+
+- **M0 Đồng bộ môi trường & Thư viện:**
+  - Bổ sung `optuna>=3.6.0` vào `requirements.txt`.
+  - Cài đặt thành công `yfinance` (1.8.0) và `statsmodels` (0.15.0).
+  - Kiểm tra toàn bộ 12 thư viện theo DEFINE §6.1 (`torch`, `sklearn`, `scipy`, `statsmodels`, `numpy`, `pandas`, `yfinance`, `yaml`, `matplotlib`, `seaborn`, `pytest`, `optuna`), tất cả đều import thành công.
+- **M1 L0 Foundation Utilities:**
+  - Triển khai `src/utils/errors.py`: Hệ phân cấp ngoại lệ với gốc `StockVisionError` (`ConfigError`, `DataSourceError`, `SchemaMismatchError`, `DataQualityError`, `LeakageError`, `ShapeError`, `ArtifactMissingError`, `ModelNotFittedError`, `ConvergenceError`).
+  - Triển khai `src/utils/config.py`: Dataclasses `AppConfig`, `DataConfig`, `TrainingConfig`, `ModelConfig`, `OutputConfig`; hàm `load_config()` và `validate_config()` kiểm tra tỉ lệ chia, lookback/horizon, ticker/target invariants.
+  - Triển khai `src/utils/seed.py`: `set_global_seed()` cho Python, NumPy, PyTorch (với `warn_only=True` determinism).
+  - Triển khai `src/utils/io.py`: Ghi file nguyên tử (`atomic_write` với `newline="\n"` chống lệch hash Windows/Linux), `sha256_file`, `sha256_text`, `write_json`, `read_json`, `write_yaml`, `read_yaml`.
+  - Triển khai `src/utils/provenance.py`: `capture_environment()`, `RunContext`, `create_run()` tạo thư mục thử nghiệm bất biến (chống ghi đè run cũ, E12).
+  - Triển khai `src/utils/logging_utils.py` và `src/utils/plotting.py` (`apply_style`, `save_figure`).
+  - Kiểm thử: 10/10 unit tests đạt trong `tests/test_config.py`, `tests/test_errors.py`, `tests/test_provenance.py`.
+
 ## Redesign visual10 slide / Be Vietnam Pro / LaTeX — 2026-11-13
 
 - Human duyệt plan10 slide mới: cover → data → formulation → preparation → model → system architecture → modules → experiment/evaluation → milestones/risks → conclusion. WHAT–WHY–WHO đưa vào cover/lời dẫn. Title: Stock Price Forecasting For Deep Learning; subtitle theo human, bài toán vẫn H5.
