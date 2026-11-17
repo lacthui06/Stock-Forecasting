@@ -17,6 +17,20 @@ def ensure_dir(path: Union[str, Path]) -> Path:
     return p
 
 
+def relpath_str(path: Union[str, Path]) -> str:
+    """Format path as clean relative posix path to prevent leaking local OS user paths."""
+    try:
+        path_obj = Path(path).resolve()
+        cwd = Path.cwd().resolve()
+        rel = path_obj.relative_to(cwd)
+        return rel.as_posix()
+    except Exception:
+        s = str(path).replace("\\", "/")
+        import re
+        s = re.sub(r"^[A-Za-z]:/[^/]+/[^/]+/Documents/Stock-Forecasting/?", "", s)
+        return s
+
+
 def atomic_write(path: Union[str, Path], content: Union[str, bytes], mode: str = "w", encoding: str = "utf-8") -> Path:
     """Write file atomically using a temporary file to avoid partial writes."""
     p = Path(path)

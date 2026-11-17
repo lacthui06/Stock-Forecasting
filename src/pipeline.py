@@ -19,7 +19,7 @@ from src.datasets.splitting import assert_no_leak, lock_split
 from src.datasets.validation import validate_prices
 from src.datasets.windows import WindowSet, make_windows
 from src.utils.config import AppConfig, load_config
-from src.utils.io import write_json
+from src.utils.io import relpath_str, write_json
 from src.utils.logging_utils import get_logger
 from src.utils.provenance import RunContext, create_run
 from src.utils.seed import set_global_seed
@@ -63,7 +63,7 @@ def run_eda(
 ) -> EDAReport:
     """Stage 3: Run EDA strictly on Train partition and save artifacts to run folder."""
     eda_dir = ctx.eda_dir
-    logger.info("Executing EDA strictly on Train partition -> %s", eda_dir)
+    logger.info("Executing EDA strictly on Train partition -> %s", relpath_str(eda_dir))
     report = datasets_run_eda(df, manifest, output_dir=eda_dir, target_col=cfg.data.target_col)
 
     # Save default approved review policy for reproducibility (DD-04)

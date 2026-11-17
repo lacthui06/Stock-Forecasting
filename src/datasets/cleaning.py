@@ -13,7 +13,7 @@ import pandas as pd
 
 from src.datasets.schema import QualityReport, ReviewPolicy, SplitManifest
 from src.utils.errors import DataQualityError, ReviewRequiredError
-from src.utils.io import read_json, read_yaml, write_json, write_yaml
+from src.utils.io import read_json, read_yaml, relpath_str, write_json, write_yaml
 from src.utils.logging_utils import get_logger
 
 logger = get_logger(__name__)
@@ -38,7 +38,7 @@ def save_policy(policy: ReviewPolicy, path: Union[str, Path]) -> None:
         write_yaml(p, data)
     else:
         write_json(p, data)
-    logger.info("Saved review policy to %s (approved=%s, action=%s)", p, policy.approved, policy.action)
+    logger.info("Saved review policy to %s (approved=%s, action=%s)", relpath_str(p), policy.approved, policy.action)
 
 
 def load_approved_policy(path: Union[str, Path], findings_hash: str) -> ReviewPolicy:
@@ -51,7 +51,7 @@ def load_approved_policy(path: Union[str, Path], findings_hash: str) -> ReviewPo
     p = Path(path)
     if not p.exists():
         raise ReviewRequiredError(
-            f"Review policy file not found at '{p}'. Human review is required before preprocessing."
+            f"Review policy file not found at '{relpath_str(p)}'. Human review is required before preprocessing."
         )
 
     if p.suffix in (".yaml", ".yml"):
@@ -63,7 +63,7 @@ def load_approved_policy(path: Union[str, Path], findings_hash: str) -> ReviewPo
 
     if not policy.approved:
         raise ReviewRequiredError(
-            f"Review policy at '{p}' is not approved (approved={policy.approved}). Human approval required."
+            f"Review policy at '{relpath_str(p)}' is not approved (approved={policy.approved}). Human approval required."
         )
 
     if policy.findings_hash != findings_hash:
@@ -72,7 +72,7 @@ def load_approved_policy(path: Union[str, Path], findings_hash: str) -> ReviewPo
             "Data may have changed since review."
         )
 
-    logger.info("Successfully loaded approved policy from %s (action=%s)", p, policy.action)
+    logger.info("Successfully loaded approved policy from %s (action=%s)", relpath_str(p), policy.action)
     return policy
 
 

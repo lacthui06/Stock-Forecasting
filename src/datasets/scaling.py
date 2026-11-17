@@ -16,7 +16,7 @@ from sklearn.preprocessing import MinMaxScaler
 
 from src.datasets.schema import SplitManifest
 from src.utils.errors import DataQualityError, LeakageError, ModelNotFittedError
-from src.utils.io import read_json, write_json
+from src.utils.io import read_json, relpath_str, write_json
 from src.utils.logging_utils import get_logger
 
 logger = get_logger(__name__)
@@ -63,7 +63,7 @@ class ScalerState:
     def to_json(self, path: Union[str, Path]) -> None:
         """Save scaler parameters atomically to JSON."""
         write_json(path, self.to_dict())
-        logger.info("Saved ScalerState to %s", path)
+        logger.info("Saved ScalerState to %s", relpath_str(path))
 
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> "ScalerState":

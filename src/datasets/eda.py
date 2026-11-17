@@ -17,7 +17,7 @@ from statsmodels.tsa.stattools import acf, adfuller, kpss, pacf
 
 from src.datasets.schema import ADFResult, AutocorrResult, EDAReport, KPSSResult, SplitManifest
 from src.utils.errors import DataQualityError, LeakageError
-from src.utils.io import write_json
+from src.utils.io import relpath_str, write_json
 from src.utils.logging_utils import get_logger
 from src.utils.plotting import apply_style, save_figure
 
@@ -351,6 +351,6 @@ def run_eda(
     if output_dir:
         json_path = Path(output_dir) / "eda_summary.json"
         write_json(json_path, report.to_dict())
-        logger.info("Saved EDA report summary to %s", json_path)
+        logger.info("Saved EDA report summary to %s", relpath_str(json_path))
 
     return report
