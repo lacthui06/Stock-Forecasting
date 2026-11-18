@@ -47,7 +47,7 @@ Cấu trúc module thực tế đã được chuẩn hóa và triển khai trong
   - RMSE (Root Mean Squared Error): Phạt nặng các lỗi sai lớn.
   - MAE (Mean Absolute Error): Độ lệch giá trung bình thực tế (USD).
   - MAPE (Mean Absolute Percentage Error): Sai số tỷ lệ phần trăm (%).
-  - $R^2$ Score: Hệ số xác định mức độ giải thích phương sai của mô hình.
+  - R² Score: Hệ số xác định mức độ giải thích phương sai của mô hình.
   - Directional Accuracy (%): Tỷ lệ dự đoán đúng xu hướng giá tăng/giảm so với ngày $t$.
 
 ---
@@ -88,7 +88,7 @@ Theo quy chuẩn chống rò rỉ dữ liệu tại [docs/dl_data.md](docs/dl_da
 - Xử lý ngày nghỉ giao dịch (không nội suy sai lệch giá).
 - Phân chia tập thời gian: 70% Train, 15% Validation, 15% Test.
 - `MinMaxScaler` chỉ fit trên tập Train, transform cho Val và Test.
-- Trượt cửa sổ: $X \in (B, 60, 1)$, $Y \in (B, 5)$.
+- Trượt cửa sổ: X ∈ (B, 60, 1), Y ∈ (B, 5).
 
 ### 2.3. Kiến trúc mô hình chi tiết (Đã triển khai và nghiệm thu Milestone M4)
 - **Baseline 1 (Linear Regression)**: `LinearRegressionBaseline` đa biến đầu vào 60 điểm giá trượt dự báo 5 bước độc lập qua Scikit-Learn `LinearRegression(fit_intercept=True)`.
@@ -134,7 +134,7 @@ Theo quy chuẩn tại [docs/dl_training.md](docs/dl_training.md):
 ### 3.0. Ngưỡng đối chứng Thực nghiệm trên tập Validation (Baseline Benchmarking — Milestone M5)
 Theo nguyên tắc chống rò rỉ dữ liệu (DD-11), tập Test vẫn được khóa tuyệt đối. Dưới đây là kết quả đánh giá 2 mô hình đối chứng thống kê trên 184 cửa sổ trượt của tập Validation (giá trị thực USD sau khi inverse scaling):
 
-| Mô hình Đối chứng | Val RMSE (USD) | Val MAE (USD) | Val MAPE (%) | Val $R^2$ Score | Directional Acc (%) |
+| Mô hình Đối chứng | Val RMSE (USD) | Val MAE (USD) | Val MAPE (%) | Val R² Score | Directional Acc (%) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Linear Regression Baseline** | $6.529 | $5.007 | 2.86% | 0.8369 | 55.43% |
 | **ARIMA(5,1,0) Baseline** | **$5.920** | **$4.387** | **2.47%** | **0.8659** | **55.98%** |
@@ -146,9 +146,9 @@ Theo nguyên tắc chống rò rỉ dữ liệu (DD-11), tập Test vẫn đư�
 ### 3.1. Bảng So sánh Thực nghiệm Đa bước trên Tập Validation (Direct vs. Recursive — Milestone M7 Hoàn tất)
 
 > **Xuân Thường bổ sung — 2026-11-18**: Milestone M6 và M7 đã hoàn tất 100%. 6 Optuna Studies độc lập (`lstm_single`, `cnn_single`, `bilstm_single`, `lstm_direct5`, `cnn_direct5`, `bilstm_direct5`) đã được tối ưu hóa dưới sự giám sát của `BudgetGuard`, lưu vết tại `tuning/` và khóa vĩnh viễn trong `selection_manifest.json`.
-> Đánh giá thực tế trên toàn bộ 184 cửa sổ trượt Validation chung cohort (184 origins $\times$ 5 steps = 920 cặp điểm dự báo):
+> Đánh giá thực tế trên toàn bộ 184 cửa sổ trượt Validation chung cohort (184 origins × 5 steps = 920 cặp điểm dự báo):
 
-| Mô hình | Phương pháp Dự báo | Params | Val RMSE (USD) | Val MAE (USD) | Val MAPE (%) | Val $R^2$ Score | Directional Acc (%) |
+| Mô hình | Phương pháp Dự báo | Params | Val RMSE (USD) | Val MAE (USD) | Val MAPE (%) | Val R² Score | Directional Acc (%) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **ARIMA(5,1,0)** | Baseline Thống kê | 5 | **$5.920** | **$4.387** | **2.47%** | **0.8659** | 55.98% |
 | **Linear Regression** | Baseline Trượt | 305 | $6.529 | $5.007 | 2.86% | 0.8369 | 55.43% |
@@ -179,29 +179,29 @@ Theo nguyên tắc chống rò rỉ dữ liệu (DD-11), tập Test vẫn đư�
    - Ngược lại, cơ chế Recursive cuốn chiếu điểm giá mới nhất vào chuỗi đầu vào giúp mô hình thích nghi nhanh với mặt bằng giá hiện tại, **cắt giảm hơn 82% sai số MAE** (từ $37.24 xuống còn $6.72 USD).
 
 2. **Hiệu quả Đột phá của BiLSTM (Bidirectional LSTM)**:
-   - BiLSTM quét ngữ cảnh 2 chiều (quá khứ $\leftrightarrow$ tương lai trong cửa sổ 60 phiên).
+   - BiLSTM quét ngữ cảnh 2 chiều (quá khứ ↔ tương lai trong cửa sổ 60 phiên).
    - Ở cấu hình Recursive, **BiLSTM_Recursive** đạt **Directional Accuracy 59.02%** — dẫn đầu toàn bộ 8 mô hình. Đặc biệt tại bước thứ 5, tỷ lệ đoán đúng xu hướng đạt đỉnh **64.13%**, mở ra giá trị ứng dụng cao cho chiến lược giao dịch định lượng (Quantitative Trading).
 
 3. **Tính Trung thực Học thuật (Numerical Honesty)**:
-   - ARIMA(5,1,0) vẫn giữ vị trí số 1 về sai số giá tuyệt đối ($MAE = $4.387 USD) nhờ sai phân bậc 1 ($d=1$) hoạt động trên chuỗi dừng và neo trực tiếp vào giá gốc $y_t$.
+   - ARIMA(5,1,0) vẫn giữ vị trí số 1 về sai số giá tuyệt đối (MAE = 4.387 USD) nhờ sai phân bậc 1 (d=1) hoạt động trên chuỗi dừng và neo trực tiếp vào giá gốc y_t.
    - Báo cáo không sửa đổi hay ngụy tạo tiêu chuẩn để ép Deep Learning phải vượt Baseline trên MAE; việc phân định rõ: **Baseline thống kê tối ưu về sai số giá (MAE)**, còn **Deep Learning (BiLSTM) tối ưu về nhận diện xu hướng (Directional Accuracy)** là một phát hiện khoa học khách quan và có giá trị cao.
 
 ---
 
 ### 3.3. Bảng So sánh Tổng hợp trên tập TEST Độc lập (Milestone M8 Master Results)
 
-> **Xuân Thường nghiệm thu — 2026-11-18**: Milestone M8 đã chính thức mở khóa tập Test độc lập (185 cửa sổ trượt từ ngày 2026-02-18 đến 2026-11-16, tổng cộng $185 \times 5 = 925$ cặp điểm dự báo thực tế).
+> **Xuân Thường nghiệm thu — 2026-11-18**: Milestone M8 đã chính thức mở khóa tập Test độc lập (185 cửa sổ trượt từ ngày 2026-02-18 đến 2026-11-16, tổng cộng $185 × 5 = 925$ cặp điểm dự báo thực tế).
 > Toàn bộ 8 mô hình đều được đánh giá trên cùng một cohort chuẩn xác (`assert_common_cohort`). Tất cả các chỉ số sai số được tính trên giá trị thực USD (sau khi `inverse_transform` chuẩn xác từ Scaler fit trên tập Train).
 
-Để làm rõ triệt để bản chất bài toán theo yêu cầu phân tách giữa **Dự báo 1 phiên tức thời ($H=1$)** và **Dự báo Quỹ đạo Đa bước ($H=5$)**, kết quả thực nghiệm được trình bày qua 2 bảng độc lập:
+Để làm rõ triệt để bản chất bài toán theo yêu cầu phân tách giữa **Dự báo 1 phiên tức thời (H=1)** và **Dự báo Quỹ đạo Đa bước (H=5)**, kết quả thực nghiệm được trình bày qua 2 bảng độc lập:
 
-#### Bảng 1: Đánh giá Dự báo Single-Step Thuần túy ($H=1$, Phiên kế tiếp $t+1$)
-*Tại bước 1 ($t+1$), mô hình chỉ dự đoán đúng 1 phiên tiếp theo và dừng lại, tuyệt đối KHÔNG có bất kỳ vòng lặp (rollout) hay sự tích lũy sai số nào:*
+#### Bảng 1: Đánh giá Dự báo Single-Step Thuần túy (H=1, Phiên kế tiếp t+1)
+*Tại bước 1 (t+1), mô hình chỉ dự đoán đúng 1 phiên tiếp theo và dừng lại, tuyệt đối KHÔNG có bất kỳ vòng lặp (rollout) hay sự tích lũy sai số nào:*
 
-| Mô hình | Cơ chế Single-Step | Params | Test RMSE (USD) | Test MAE (USD) | Test MAPE (%) | Test $R^2$ | Directional Acc (%) |
+| Mô hình | Cơ chế Single-Step | Params | Test RMSE (USD) | Test MAE (USD) | Test MAPE (%) | Test R² | Directional Acc (%) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **ARIMA(5,1,0)** | State update to $t$ | 5 | **$5.149** | **$4.007** | **1.96%** | **0.9081** | 47.57% |
-| **Linear Regression** | Lookback 60 $\to$ Step 1 | 305 | $5.432 | $4.211 | 2.06% | 0.8977 | 49.19% |
+| **Linear Regression** | Lookback 60 → Step 1 | 305 | $5.432 | $4.211 | 2.06% | 0.8977 | 49.19% |
 | **BiLSTM (Single)** | Recurrent Top-State | 34,113 | **$6.064** | **$4.718** | **2.26%** | **0.8725** | **55.14%** 🏆 |
 | **BiLSTM (Direct Step 1)** | Multi-Head Slice 1 | 135,429 | $8.631 | $6.990 | 3.31% | 0.7417 | 51.89% |
 | **1D-CNN (Single)** | Conv1d + Head 1 | 1,793 | $17.690 | $14.361 | 7.15% | -0.0850 | 52.43% |
@@ -209,16 +209,16 @@ Theo nguyên tắc chống rò rỉ dữ liệu (DD-11), tập Test vẫn đư�
 | **1D-CNN (Direct Step 1)** | Conv1d Slice 1 | 1,861 | $33.446 | $31.289 | 14.88% | -2.8785 | 49.73% |
 | **Vanilla LSTM (Direct 1)**| LSTM Slice 1 | 13,093 | $67.836 | $65.934 | 31.56% | -14.955 | 49.73% |
 
-*Đúc kết về Single-Step ($H=1$)*:
+*Đúc kết về Single-Step (H=1)*:
 - Ở bài toán dự đoán phiên kế tiếp thuần túy, **BiLSTM Single** bám sát nút các baseline thống kê về mức giá tuyệt đối (MAE chỉ chênh ~$0.71 USD so với ARIMA), giải thích tới **87.25% phương sai biến động giá ($R^2 = 0.8725$)**.
 - Về khả năng nhận diện xu hướng tăng/giảm (Directional Accuracy), **BiLSTM Single xuất sắc đạt 55.14%**, đánh bại hoàn toàn cả ARIMA (47.57%) và Linear Regression (49.19%).
 
 ---
 
 #### Bảng 2: Master Results Table — Đánh giá Toàn diện Đa bước ($H=5$, Quỹ đạo 5 ngày kế tiếp)
-*Đo lường năng lực dự báo xuyên suốt dải 5 ngày ($t+1 \to t+5$) trên 185 cửa sổ trượt độc lập của tập Test:*
+*Đo lường năng lực dự báo xuyên suốt dải 5 ngày (t+1 → t+5) trên 185 cửa sổ trượt độc lập của tập Test:*
 
-| Mô hình | Chiến lược Dự báo | Số tham số | Test RMSE (USD) | Test MAE (USD) | Test MAPE (%) | Test $R^2$ Score | Directional Acc (%) | Inference Time (s) |
+| Mô hình | Chiến lược Dự báo | Số tham số | Test RMSE (USD) | Test MAE (USD) | Test MAPE (%) | Test R² Score | Directional Acc (%) | Inference Time (s) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **ARIMA(5,1,0)** | Thống kê cuốn chiếu | 5 | **$8.839** | **$6.930** | **3.41%** | **0.7409** | 49.73% | 0.6319s |
 | **Linear Regression** | Trượt tuyến tính | 305 | $9.418 | $7.445 | 3.66% | 0.7058 | 49.08% | **0.0249s** |
@@ -231,7 +231,7 @@ Theo nguyên tắc chống rò rỉ dữ liệu (DD-11), tập Test vẫn đư�
 
 ---
 
-#### Bảng 3: Diễn biến Tích lũy Sai số Chi tiết qua Từng Bước Dự báo trên Tập Test (Step 1 $\to$ Step 5)
+#### Bảng 3: Diễn biến Tích lũy Sai số Chi tiết qua Từng Bước Dự báo trên Tập Test (Step 1 → Step 5)
 
 | Mô hình | Step 1 MAE | Step 2 MAE | Step 3 MAE | Step 4 MAE | Step 5 MAE | Step 5 DA (%) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -253,11 +253,11 @@ Theo nguyên tắc chống rò rỉ dữ liệu (DD-11), tập Test vẫn đư�
    ![Test Multi-step Trajectories](outputs/runs/multistep_and_tuning_demo/plots/test_multistep_trajectories.png)
    *Mô tả*: Trực quan hóa dải quạt dự báo 5 phiên tương lai tại các điểm origin đại diện trên tập Test. BiLSTM_Recursive và ARIMA bám sát đường cong giá đóng cửa thực tế, trong khi LSTM_Direct bị trễ pha rõ rệt.
 
-2. **Đồ thị Tăng trưởng Sai số MAE theo Horizon (Step 1 $\to$ Step 5)**:
+2. **Đồ thị Tăng trưởng Sai số MAE theo Horizon (Step 1 → Step 5)**:
    ![Test MAE Growth by Step](outputs/runs/multistep_and_tuning_demo/plots/test_error_progression_mae.png)
    *Mô tả*: Thể hiện tốc độ thoái hóa độ chính xác khi dự báo xa dần. ARIMA và BiLSTM Recursive có độ dốc tăng sai số thấp nhất, trong khi Direct models có sai số khởi điểm cao ngay từ bước 1.
 
-3. **Đồ thị Tăng trưởng Sai số RMSE theo Horizon (Step 1 $\to$ Step 5)**:
+3. **Đồ thị Tăng trưởng Sai số RMSE theo Horizon (Step 1 → Step 5)**:
    ![Test RMSE Growth by Step](outputs/runs/multistep_and_tuning_demo/plots/test_error_progression_rmse.png)
    *Mô tả*: Minh chứng hình phạt sai số bình phương tăng dần khi bước dự báo $k$ tiến từ 1 đến 5 phiên.
 
@@ -273,7 +273,7 @@ Theo nguyên tắc chống rò rỉ dữ liệu (DD-11), tập Test vẫn đư�
    ![Test Residual Distribution](outputs/runs/multistep_and_tuning_demo/plots/test_residual_error_distribution.png)
    *Mô tả*: Đường cong mật độ sai số thặng dư (USD). BiLSTM_Recursive và ARIMA có phân phối chuẩn đối xứng, tập trung cao quanh điểm sai số 0, kurtosis hẹp.
 
-7. **Theo dõi Liên tục Dòng thời gian Tập Test — Bước 1 (Next-Day Close Day $t+1$)**:
+7. **Theo dõi Liên tục Dòng thời gian Tập Test — Bước 1 (Next-Day Close Day t+1)**:
    ![Test Actual vs Predicted Step 1](outputs/runs/multistep_and_tuning_demo/plots/test_actual_vs_predicted_step1.png)
    *Mô tả*: Đường giá thực tế và đường dự báo của tất cả mô hình xuyên suốt 185 phiên giao dịch của tập Test tại Bước 1.
 
@@ -287,11 +287,11 @@ Theo nguyên tắc chống rò rỉ dữ liệu (DD-11), tập Test vẫn đư�
 
 1. **BiLSTM là Mô hình Học Sâu Vượt trội Nhất**:
    - Sau khi được tối ưu hóa siêu tham số độc lập dưới `BudgetGuard`, **BiLSTM (Recursive)** vượt trội hoàn toàn Vanilla LSTM và 1D-CNN trên mọi khía cạnh: giảm hơn **57% MAE** so với Vanilla LSTM ($8.72 USD vs $20.54 USD) và đạt $R^2 = 0.5883$ (trong khi Vanilla LSTM và CNN đều có $R^2 < 0$).
-   - Khả năng trích xuất ngữ cảnh 2 chiều (quá khứ $\leftrightarrow$ tương lai trong cửa sổ trượt 60 ngày) giúp BiLSTM nhận diện các mẫu hình nến và sự đảo chiều động lượng vượt bậc.
+   - Khả năng trích xuất ngữ cảnh 2 chiều (quá khứ ↔ tương lai trong cửa sổ trượt 60 ngày) giúp BiLSTM nhận diện các mẫu hình nến và sự đảo chiều động lượng vượt bậc.
 
-2. **Single-Step ($H=1$) vs. Multi-Step ($H=5$) — Tính Độc Lập và Ứng Dụng**:
-   - Khi đánh giá thuần túy tại phiên kế tiếp ($H=1$), BiLSTM đạt tỷ lệ nhận diện xu hướng vượt trội (**Directional Accuracy 55.14%**), chứng minh tiềm năng lớn trong chiến lược giao dịch lướt sóng T+1 hoặc phát tín hiệu mua/bán (Trading Signals).
-   - Khi mở rộng ra đa bước ($H=5$), chiến lược Recursive Rollout thể hiện sự thích ứng mặt bằng giá tốt hơn nhiều so với Direct Multi-Output.
+2. **Single-Step (H=1) vs. Multi-Step (H=5) — Tính Độc Lập và Ứng Dụng**:
+   - Khi đánh giá thuần túy tại phiên kế tiếp (H=1), BiLSTM đạt tỷ lệ nhận diện xu hướng vượt trội (**Directional Accuracy 55.14%**), chứng minh tiềm năng lớn trong chiến lược giao dịch lướt sóng T+1 hoặc phát tín hiệu mua/bán (Trading Signals).
+   - Khi mở rộng ra đa bước (H=5), chiến lược Recursive Rollout thể hiện sự thích ứng mặt bằng giá tốt hơn nhiều so với Direct Multi-Output.
 
 3. **Tính Khách Quan và Liêm chính Khoa học (Academic Honesty)**:
    - Các mô hình đối chứng thống kê truyền thống (ARIMA, Linear Regression) vẫn duy trì ưu thế về sai số giá tuyệt đối (MAE ~$6.93 - $7.45 USD) nhờ bản chất tính dừng của chuỗi sai phân.

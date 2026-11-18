@@ -4,6 +4,20 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Báo Cáo Nghiệm Thu Kỹ Thuật - Dự Báo Giá Cổ Phiếu Đa Bước (NVDA) với LSTM & 1D-CNN</title>
+
+    <!-- MathJax 3 Configuration: Use \( \) for inline and \[ \] for display math to prevent conflicts with USD $ prices -->
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['\\(', '\\)']],
+                displayMath: [['\\[', '\\]']],
+                processEscapes: true
+            },
+            svg: { fontCache: 'global' }
+        };
+    </script>
+    <script defer src="assets/vendor/tex-svg-3.2.2.js"></script>
+
     <style>
         :root {
             --primary: #1e3a8a;
@@ -418,6 +432,14 @@
             padding-top: 0.75rem;
         }
 
+        /* Formula Containers */
+        .math-display {
+            font-size: 1.05rem;
+            padding: 0.25rem 0;
+            overflow-x: auto;
+            color: #1e3a8a;
+        }
+
         /* Tables */
         .table-responsive {
             overflow-x: auto;
@@ -757,15 +779,15 @@
             <h3 class="card-title">1. Bài Toán và Thiết Kế Tổng Thể</h3>
             <span class="badge badge-info">Problem Formulation & Constraints</span>
         </div>
-        <p>Cổ phiếu công nghệ bán dẫn <strong>NVIDIA (<code>NVDA</code> - Sàn NASDAQ)</strong> là tâm điểm của làn sóng bùng nổ Trí tuệ Nhân tạo với khối lượng giao dịch kỷ lục và biên độ biến động cao. Mục tiêu của đề tài là xây dựng hệ thống học sâu hoàn chỉnh dự đoán giá đóng cửa (<code>Close</code>) đa bước trong <strong>$k = 5$ ngày giao dịch kế tiếp ($H = 5$)</strong> dựa trên chuỗi quan sát lịch sử <strong>$L = 60$ ngày</strong> (Lookback window):</p>
+        <p>Cổ phiếu công nghệ bán dẫn <strong>NVIDIA (<code>NVDA</code> - Sàn NASDAQ)</strong> là tâm điểm của làn sóng bùng nổ Trí tuệ Nhân tạo với khối lượng giao dịch kỷ lục và biên độ biến động cao. Mục tiêu của đề tài là xây dựng hệ thống học sâu hoàn chỉnh dự đoán giá đóng cửa (<code>Close</code>) đa bước trong <strong>k = 5 ngày giao dịch kế tiếp (H = 5)</strong> dựa trên chuỗi quan sát lịch sử <strong>L = 60 ngày</strong> (Lookback window):</p>
         
         <div class="callout success">
             <strong>Ràng Buộc Kỹ Thuật & Chống Rò Rỉ Tuyệt Đối (Anti-Leakage Invariants):</strong>
             <ul style="margin-left: 1.25rem; margin-top: 0.5rem; line-height: 1.65;">
                 <li><strong>Phân chia thời gian nghiêm ngặt (Strict Time-based Split):</strong> 70% Train (877 phiên: 2021-11-17 &rarr; 2025-05-16), 15% Validation (188 phiên: 2025-05-19 &rarr; 2026-02-17), 15% Test (189 phiên: 2026-02-18 &rarr; 2026-11-16). Tuyệt đối không xáo trộn (no shuffle).</li>
-                <li><strong>Chuẩn hóa Train-only:</strong> <code>MinMaxScaler</code> chỉ được fit trên duy nhất tập Train ($\min=\$11.23$, $\max=\$149.43$), transform độc lập cho Validation và Test. Cơ chế kiểm toán <code>LeakageError</code> tự động chặn mọi giá trị vượt mốc thời gian Train.</li>
+                <li><strong>Chuẩn hóa Train-only:</strong> <code>MinMaxScaler</code> chỉ được fit trên duy nhất tập Train (min = $11.23, max = $149.43), transform độc lập cho Validation và Test. Cơ chế kiểm toán <code>LeakageError</code> tự động chặn mọi giá trị vượt mốc thời gian Train.</li>
                 <li><strong>Đông kết tham số Baseline:</strong> <code>ArimaBaseline(5,1,0)</code> fit trên toàn bộ tập Train; khi đánh giá cuốn chiếu (rolling-origin) trên Test, sử dụng <code>apply(refit=False)</code> để bảo toàn tham số ước lượng, cấm dùng dữ liệu tương lai để cập nhật trọng số.</li>
-                <li><strong>Hợp đồng Tensor:</strong> Đầu vào $X \in \mathbb{R}^{B \times 60 \times 1}$, Đầu ra $Y \in \mathbb{R}^{B \times 5}$ (hoặc $\mathbb{R}^{B \times 1}$ cho Single-step), kiểu dữ liệu <code>torch.float32</code>.</li>
+                <li><strong>Hợp đồng Tensor:</strong> Đầu vào X &isin; &reals;<sup>B &times; 60 &times; 1</sup>, Đầu ra Y &isin; &reals;<sup>B &times; 5</sup> (hoặc &reals;<sup>B &times; 1</sup> cho Single-step), kiểu dữ liệu <code>torch.float32</code>.</li>
             </ul>
         </div>
 
@@ -774,42 +796,62 @@
             <table>
                 <thead>
                     <tr>
-                        <th>Chỉ số</th>
-                        <th>Công thức toán học</th>
-                        <th>Đơn vị</th>
+                        <th style="width: 140px;">Chỉ số</th>
+                        <th style="min-width: 300px;">Công thức toán học chuẩn xác</th>
+                        <th style="width: 100px;">Đơn vị</th>
                         <th>Ý nghĩa thực tiễn & Tài chính</th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr>
                         <td><strong>RMSE</strong></td>
-                        <td>$\sqrt{\frac{1}{M}\sum_{j=1}^{M}(y_j - \hat{y}_j)^2}$</td>
+                        <td>
+                            <div class="math-display">
+                                \[\text{RMSE} = \sqrt{\frac{1}{M}\sum_{j=1}^{M}(y_j - \hat{y}_j)^2}\]
+                            </div>
+                        </td>
                         <td>USD ($)</td>
                         <td>Root Mean Squared Error: Phạt nặng các lỗi sai phân kỳ lớn trong các phiên biến động mạnh.</td>
                     </tr>
                     <tr>
                         <td><strong>MAE</strong></td>
-                        <td>$\frac{1}{M}\sum_{j=1}^{M}|y_j - \hat{y}_j|$</td>
+                        <td>
+                            <div class="math-display">
+                                \[\text{MAE} = \frac{1}{M}\sum_{j=1}^{M}|y_j - \hat{y}_j|\]
+                            </div>
+                        </td>
                         <td>USD ($)</td>
                         <td>Mean Absolute Error: Độ lệch giá tuyệt đối trung bình so với thị trường thực tế.</td>
                     </tr>
                     <tr>
                         <td><strong>MAPE</strong></td>
-                        <td>$\frac{100\%}{M}\sum_{j=1}^{M}\left|\frac{y_j - \hat{y}_j}{y_j}\right|$</td>
+                        <td>
+                            <div class="math-display">
+                                \[\text{MAPE} = \frac{100\%}{M}\sum_{j=1}^{M}\left|\frac{y_j - \hat{y}_j}{y_j}\right|\]
+                            </div>
+                        </td>
                         <td>Phần trăm (%)</td>
                         <td>Mean Absolute Percentage Error: Sai số tương đối chuẩn hóa theo thị giá cổ phiếu.</td>
                     </tr>
                     <tr>
-                        <td><strong>$R^2$ Score</strong></td>
-                        <td>$1 - \frac{\sum (y_j - \hat{y}_j)^2}{\sum (y_j - \bar{y})^2}$</td>
+                        <td><strong>R<sup>2</sup> Score</strong></td>
+                        <td>
+                            <div class="math-display">
+                                \[R^2 = 1 - \frac{\sum_{j=1}^{M}(y_j - \hat{y}_j)^2}{\sum_{j=1}^{M}(y_j - \bar{y})^2}\]
+                            </div>
+                        </td>
                         <td>Không thứ nguyên</td>
                         <td>Hệ số xác định: Đo lường tỷ lệ phương sai của biến động giá được giải thích bởi mô hình.</td>
                     </tr>
                     <tr>
-                        <td><strong>DA (%)</strong></td>
-                        <td>$\frac{100\%}{N}\sum_{i=1}^{N}\mathbb{I}\left[\text{sgn}(\hat{y}_{t+k} - y_t) = \text{sgn}(y_{t+k} - y_t)\right]$</td>
+                        <td><strong>Directional Accuracy</strong></td>
+                        <td>
+                            <div class="math-display">
+                                \[\text{DA} = \frac{100\%}{N}\sum_{i=1}^{N}\mathbb{I}\left[\text{sgn}(\hat{y}_{t+k} - y_t) = \text{sgn}(y_{t+k} - y_t)\right]\]
+                            </div>
+                        </td>
                         <td>Phần trăm (%)</td>
-                        <td>Directional Accuracy: Tỷ lệ đoán đúng hướng giá tăng/giảm so với giá tại thời điểm origin $t$. Tối quan trọng trong giao dịch định lượng.</td>
+                        <td>Tỷ lệ đoán đúng hướng giá tăng/giảm so với giá tại thời điểm origin y<sub>t</sub>. Tối quan trọng trong giao dịch định lượng.</td>
                     </tr>
                 </tbody>
             </table>
@@ -908,7 +950,7 @@
                     <tr>
                         <td><strong>L1 Data Pipeline</strong></td>
                         <td><code>src/datasets/collection.py, splitting.py, scaling.py, windows.py</code></td>
-                        <td>Tải dữ liệu Yahoo Finance nến ngày, khóa ranh giới 70/15/15 bất biến, MinMaxScaler train-only, WindowDataset trượt tensor $(B, 60, 1) \to (B, 5)$.</td>
+                        <td>Tải dữ liệu Yahoo Finance nến ngày, khóa ranh giới 70/15/15 bất biến, MinMaxScaler train-only, WindowDataset trượt tensor (B, 60, 1) &rarr; (B, 5).</td>
                         <td><span class="badge badge-success">Passed (28 tests)</span></td>
                     </tr>
                     <tr>
@@ -926,7 +968,7 @@
                     <tr>
                         <td><strong>L4 Predict & Metrics</strong></td>
                         <td><code>src/predict/forecaster.py, alignment.py, src/evaluation/metrics.py</code></td>
-                        <td>Dự báo Direct/Recursive rollout, kiểm định common cohort (185 origins), đo lường RMSE, MAE, MAPE, R2, Directional Accuracy sau inverse scaling.</td>
+                        <td>Dự báo Direct/Recursive rollout, kiểm định common cohort (185 origins), đo lường RMSE, MAE, MAPE, R<sup>2</sup>, Directional Accuracy sau inverse scaling.</td>
                         <td><span class="badge badge-success">Passed (12 tests)</span></td>
                     </tr>
                 </tbody>
@@ -995,20 +1037,20 @@ def fit_scaler(series: pd.Series, split_manifest: SplitManifest) -> ScalerState:
                 </thead>
                 <tbody>
                     <tr>
-                        <td><strong>Giá Đóng Cửa Gốc ($Close$)</strong></td>
+                        <td><strong>Giá Đóng Cửa Gốc (Close)</strong></td>
                         <td>-0.063</td>
-                        <td>0.9563 ($p > 0.05$)</td>
-                        <td>2.451 ($p < 0.01$)</td>
+                        <td>0.9563 (p &gt; 0.05)</td>
+                        <td>2.451 (p &lt; 0.01)</td>
                         <td><span class="badge badge-warning">Không Dừng (Non-Stationary)</span></td>
                         <td>Chứa xu hướng tăng trưởng bùng nổ (Trend Non-stationary); mô hình học sâu cần học biểu diễn qua MinMax scaling hoặc cửa sổ ngữ cảnh đủ lớn.</td>
                     </tr>
                     <tr>
-                        <td><strong>Sai Phân Bậc 1 ($\Delta Close = Close_t - Close_{t-1}$)</strong></td>
+                        <td><strong>Sai Phân Bậc 1 (&Delta;Close = Close<sub>t</sub> - Close<sub>t-1</sub>)</strong></td>
                         <td>-6.115</td>
-                        <td><strong>$2.55 \times 10^{-7}$</strong> ($p \ll 0.01$)</td>
-                        <td>0.082 ($p > 0.10$)</td>
+                        <td><strong>2.55 &times; 10<sup>-7</sup></strong> (p &Lt; 0.01)</td>
+                        <td>0.082 (p &gt; 0.10)</td>
                         <td><span class="badge badge-success">Dừng Mạnh (Strictly Stationary)</span></td>
-                        <td>Bác bỏ hoàn toàn giả thuyết nghiệm đơn vị. Đây là lý do kiến trúc <code>ARIMA(5,1,0)</code> hoạt động rất ổn định với $d=1$.</td>
+                        <td>Bác bỏ hoàn toàn giả thuyết nghiệm đơn vị. Đây là lý do kiến trúc <code>ARIMA(5,1,0)</code> hoạt động rất ổn định với d = 1.</td>
                     </tr>
                 </tbody>
             </table>
@@ -1029,10 +1071,10 @@ def fit_scaler(series: pd.Series, split_manifest: SplitManifest) -> ScalerState:
                 </div>
                 <figcaption>
                     <div class="image-card-title-row">
-                        <span class="image-card-title">Hình 3.1: Chuỗi Giá Đóng Cửa & Chuỗi Sai Phân Bậc 1 ($\Delta Close$)</span>
+                        <span class="image-card-title">Hình 3.1: Chuỗi Giá Đóng Cửa & Chuỗi Sai Phân Bậc 1 (&Delta;Close)</span>
                         <span class="badge badge-info">ADF Test p = 2.55e-7</span>
                     </div>
-                    <div class="image-card-takeaway">Đồ thị minh chứng rõ rệt sự chuyển đổi: chuỗi giá gốc tăng mạnh không dừng theo đà tăng AI, trong khi chuỗi sai phân $\Delta Close$ dao động ổn định quanh mức trung bình 0, xác nhận tính dừng cấp thiết cho mô hình thống kê.</div>
+                    <div class="image-card-takeaway">Đồ thị minh chứng rõ rệt sự chuyển đổi: chuỗi giá gốc tăng mạnh không dừng theo đà tăng AI, trong khi chuỗi sai phân &Delta;Close dao động ổn định quanh mức trung bình 0, xác nhận tính dừng cấp thiết cho mô hình thống kê.</div>
                     <div class="image-card-footer">
                         <span>outputs/published/eda/eda_train_series_and_diff.png</span>
                         <span>Độ phân giải: 300 DPI &bull; Khổ ngang: 14 inches</span>
@@ -1051,7 +1093,7 @@ def fit_scaler(series: pd.Series, split_manifest: SplitManifest) -> ScalerState:
                         <span class="image-card-title">Hình 3.2: Hàm Tự Tương Quan (ACF) & Tự Tương Quan Riêng Phần (PACF)</span>
                         <span class="badge badge-info">Độ trễ tối ưu: Lag 1 &rarr; 5</span>
                     </div>
-                    <div class="image-card-takeaway">ACF của chuỗi gốc suy giảm rất chậm (đặc trưng non-stationary), trong khi PACF của chuỗi sai phân cắt cụt nhanh sau lag 1 và lag 5. Bằng chứng toán học này trực tiếp chứng minh tính hợp lý của cấu hình $ARIMA(5,1,0)$ và horizon $H=5$.</div>
+                    <div class="image-card-takeaway">ACF của chuỗi gốc suy giảm rất chậm (đặc trưng non-stationary), trong khi PACF của chuỗi sai phân cắt cụt nhanh sau lag 1 và lag 5. Bằng chứng toán học này trực tiếp chứng minh tính hợp lý của cấu hình ARIMA(5,1,0) và horizon H = 5.</div>
                     <div class="image-card-footer">
                         <span>outputs/published/eda/eda_acf_pacf.png</span>
                         <span>Khoảng tin cậy: 95% Confidence Interval</span>
@@ -1143,10 +1185,10 @@ def fit_scaler(series: pd.Series, split_manifest: SplitManifest) -> ScalerState:
                 </div>
                 <figcaption>
                     <div class="image-card-title-row">
-                        <span class="image-card-title">Hình 3.7: Sơ Đồ Hình Học Cấu Trúc Cửa Sổ Trượt ($L = 60 \to H = 5$)</span>
+                        <span class="image-card-title">Hình 3.7: Sơ Đồ Hình Học Cấu Trúc Cửa Sổ Trượt (L = 60 &rarr; H = 5)</span>
                         <span class="badge badge-info">Tensor Mapping</span>
                     </div>
-                    <div class="image-card-takeaway">Mô phỏng hình học cơ chế trích xuất tensor: Cửa sổ quan sát quá khứ $L=60$ ngày ánh xạ về $H=5$ ngày mục tiêu tương lai, đảm bảo không có nhãn target nào vượt qua ranh giới phân vùng dữ liệu.</div>
+                    <div class="image-card-takeaway">Mô phỏng hình học cơ chế trích xuất tensor: Cửa sổ quan sát quá khứ L = 60 ngày ánh xạ về H = 5 ngày mục tiêu tương lai, đảm bảo không có nhãn target nào vượt qua ranh giới phân vùng dữ liệu.</div>
                     <div class="image-card-footer">
                         <span>outputs/published/eda/eda_sliding_window_diagram.png</span>
                         <span>Input (B, 60, 1) &rarr; Target (B, 5)</span>
@@ -1203,7 +1245,7 @@ def fit_scaler(series: pd.Series, split_manifest: SplitManifest) -> ScalerState:
                         <span class="image-card-title">Hình 3.10: Ma Trận Tán Xạ Tự Tương Quan Theo Độ Trễ (Lag 1 &rarr; Lag 5)</span>
                         <span class="badge badge-info">Autoregressive Persistence</span>
                     </div>
-                    <div class="image-card-takeaway">Biểu đồ tán xạ giữa giá hôm nay $y_t$ và các ngày trước $y_{t-1} \dots y_{t-5}$, minh chứng mối liên hệ tuyến tính cực mạnh ở bước liền kề và suy giảm dần khi độ trễ tăng lên.</div>
+                    <div class="image-card-takeaway">Biểu đồ tán xạ giữa giá hôm nay y<sub>t</sub> và các ngày trước y<sub>t-1</sub> &dots; y<sub>t-5</sub>, minh chứng mối liên hệ tuyến tính cực mạnh ở bước liền kề và suy giảm dần khi độ trễ tăng lên.</div>
                     <div class="image-card-footer">
                         <span>outputs/published/eda/eda_lag_scatter.png</span>
                         <span>5 Subplots &bull; Lag 1 đến 5</span>
@@ -1238,40 +1280,40 @@ def fit_scaler(series: pd.Series, split_manifest: SplitManifest) -> ScalerState:
                         <td><strong>Linear Regression</strong></td>
                         <td>Tuyến tính trượt đa biến</td>
                         <td>305</td>
-                        <td>$\mathcal{O}(L \cdot H)$</td>
-                        <td>$0.0012$ ($R^2 = 0.992$)</td>
+                        <td>&Omicron;(L &sdot; H)</td>
+                        <td>0.0012 (R<sup>2</sup> = 0.992)</td>
                         <td>Ánh xạ trực tiếp 60 bước giá đầu vào về 5 bước tương lai; học độ trễ bền vững (autoregressive persistence).</td>
                     </tr>
                     <tr>
                         <td><strong>ARIMA(5,1,0)</strong></td>
                         <td>Thống kê sai phân tích hợp</td>
                         <td>5</td>
-                        <td>$\mathcal{O}(p^2)$</td>
+                        <td>&Omicron;(p<sup>2</sup>)</td>
                         <td>Không áp dụng batch</td>
-                        <td>Mô hình sai phân bậc 1 neo trực tiếp vào giá gốc $y_t$; đông kết tham số trên Test qua <code>apply(refit=False)</code>.</td>
+                        <td>Mô hình sai phân bậc 1 neo trực tiếp vào giá gốc y<sub>t</sub>; đông kết tham số trên Test qua <code>apply(refit=False)</code>.</td>
                     </tr>
                     <tr>
                         <td><strong>Vanilla LSTM</strong></td>
                         <td>Mạng nơ-ron hồi quy tuần tự</td>
                         <td>12,961</td>
-                        <td>$\mathcal{O}(T \cdot d^2)$</td>
-                        <td>$0.00032$ (Epoch 25)</td>
+                        <td>&Omicron;(T &sdot; d<sup>2</sup>)</td>
+                        <td>0.00032 (Epoch 25)</td>
                         <td>2 tầng LSTM (hidden=64, dropout=0.2), cổng forget/input/output nắm bắt phụ thuộc dài hạn qua 60 bước thời gian.</td>
                     </tr>
                     <tr>
                         <td><strong>1D-CNN</strong></td>
                         <td>Mạng tích chập 1 chiều không gian</td>
                         <td>1,793</td>
-                        <td>$\mathcal{O}(T \cdot K \cdot C^2)$</td>
-                        <td>$0.00045$ (Epoch 28)</td>
+                        <td>&Omicron;(T &sdot; K &sdot; C<sup>2</sup>)</td>
+                        <td>0.00045 (Epoch 28)</td>
                         <td>2 khối Conv1d (kernel=3, padding=1) + BatchNorm1d + MaxPool + AdaptiveAvgPool; trích xuất mẫu hình nến cục bộ.</td>
                     </tr>
                     <tr>
                         <td><strong>BiLSTM (Bidirectional)</strong></td>
                         <td>Hồi quy tuần tự 2 chiều tương tác</td>
                         <td>34,113</td>
-                        <td>$\mathcal{O}(2 \cdot T \cdot d^2)$</td>
-                        <td><strong>$0.00018$</strong> (Epoch 20)</td>
+                        <td>&Omicron;(2 &sdot; T &sdot; d<sup>2</sup>)</td>
+                        <td><strong>0.00018</strong> (Epoch 20)</td>
                         <td>Quét thông tin 2 chiều (quá khứ &harr; tương lai cục bộ) trong cửa sổ 60 phiên, nối 2 hidden state tạo biểu diễn ngữ cảnh vượt trội.</td>
                     </tr>
                 </tbody>
@@ -1396,7 +1438,7 @@ def fit_scaler(series: pd.Series, split_manifest: SplitManifest) -> ScalerState:
                         <th>Val RMSE (USD)</th>
                         <th>Val MAE (USD)</th>
                         <th>Val MAPE (%)</th>
-                        <th>Val $R^2$</th>
+                        <th>Val R<sup>2</sup></th>
                         <th>Directional Acc (%)</th>
                     </tr>
                 </thead>
@@ -1479,7 +1521,7 @@ def fit_scaler(series: pd.Series, split_manifest: SplitManifest) -> ScalerState:
 
         <div class="callout">
             <strong>Phát Hiện Kinh Tế Lượng Tài Chính: Tại Sao Recursive Rollout Đánh Bại Hoàn Toàn Direct?</strong><br>
-            Khi thị giá NVDA tăng bùng nổ phá đỉnh cũ ở tập Validation ($150 &rarr; $200 USD), các mô hình Direct bị hiện tượng <em>Regime Shift</em> nặng nề; các hàm kích hoạt phi tuyến (như <code>tanh</code>) bị bão hòa khiến dự báo bị kéo tụt về mức giá trung bình lịch sử ($MAE \approx \$37$ USD). Ngược lại, cơ chế Recursive cuốn chiếu điểm giá mới nhất vào chuỗi đầu vào giúp mô hình liên tục tái căn chỉnh theo mặt bằng giá hiện tại, <strong>cắt giảm hơn 82% sai số MAE</strong> (từ $37.24 xuống còn $6.72 USD).
+            Khi thị giá NVDA tăng bùng nổ phá đỉnh cũ ở tập Validation ($150 &rarr; $200 USD), các mô hình Direct bị hiện tượng <em>Regime Shift</em> nặng nề; các hàm kích hoạt phi tuyến (như <code>tanh</code>) bị bão hòa khiến dự báo bị kéo tụt về mức giá trung bình lịch sử (MAE &asymp; $37 USD). Ngược lại, cơ chế Recursive cuốn chiếu điểm giá mới nhất vào chuỗi đầu vào giúp mô hình liên tục tái căn chỉnh theo mặt bằng giá hiện tại, <strong>cắt giảm hơn 82% sai số MAE</strong> (từ $37.24 xuống còn $6.72 USD).
         </div>
     </div>
 
@@ -1491,7 +1533,7 @@ def fit_scaler(series: pd.Series, split_manifest: SplitManifest) -> ScalerState:
         </div>
         <p>Tập Test độc lập gồm <strong>185 cửa sổ trượt (từ 2026-02-18 đến 2026-11-16, tổng cộng 925 cặp điểm dự báo)</strong> đã được mở khóa và nghiệm thu. Toàn bộ 8 mô hình đều được đánh giá trên cùng một cohort chuẩn xác (<code>assert_common_cohort</code>), quy đổi chính xác về giá trị thực USD qua Scaler Train-only:</p>
 
-        <h4 style="margin: 1.25rem 0 0.5rem; color: var(--primary);">Bảng 1: Đánh Giá Dự Báo Single-Step Thuần Túy ($H = 1$, Phiên Kế Tiếp Ngày $t+1$)</h4>
+        <h4 style="margin: 1.25rem 0 0.5rem; color: var(--primary);">Bảng 1: Đánh Giá Dự Báo Single-Step Thuần Túy (H = 1, Phiên Kế Tiếp Ngày t+1)</h4>
         <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 0.5rem;">Tại bước 1, mô hình chỉ dự đoán đúng 1 phiên kế tiếp và dừng lại; tuyệt đối không có vòng lặp rollout hay tích lũy sai số:</p>
         <div class="table-responsive">
             <table>
@@ -1503,14 +1545,14 @@ def fit_scaler(series: pd.Series, split_manifest: SplitManifest) -> ScalerState:
                         <th>Test RMSE (USD)</th>
                         <th>Test MAE (USD)</th>
                         <th>Test MAPE (%)</th>
-                        <th>Test $R^2$ Score</th>
+                        <th>Test R<sup>2</sup> Score</th>
                         <th>Directional Acc (%)</th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr>
                         <td><strong>ARIMA(5,1,0)</strong></td>
-                        <td>State update to $t$</td>
+                        <td>State update to t</td>
                         <td>5</td>
                         <td><strong>$5.149</strong></td>
                         <td><strong>$4.007</strong></td>
@@ -1593,7 +1635,7 @@ def fit_scaler(series: pd.Series, split_manifest: SplitManifest) -> ScalerState:
         </div>
 
         <h4 class="subsection-title">
-            <span>Bảng 2: Master Results Table &mdash; Đánh Giá Toàn Diện Đa Bước ($H = 5$, Quỹ Đạo 5 Ngày Kế Tiếp)</span>
+            <span>Bảng 2: Master Results Table &mdash; Đánh Giá Toàn Diện Đa Bước (H = 5, Quỹ Đạo 5 Ngày Kế Tiếp)</span>
             <span class="badge badge-success">Công Bố Chính Thức</span>
         </h4>
         <div class="table-responsive">
@@ -1606,7 +1648,7 @@ def fit_scaler(series: pd.Series, split_manifest: SplitManifest) -> ScalerState:
                         <th>Test RMSE (USD)</th>
                         <th>Test MAE (USD)</th>
                         <th>Test MAPE (%)</th>
-                        <th>Test $R^2$ Score</th>
+                        <th>Test R<sup>2</sup> Score</th>
                         <th>Directional Acc (%)</th>
                         <th>Tốc độ suy luận</th>
                     </tr>
@@ -1829,7 +1871,7 @@ def fit_scaler(series: pd.Series, split_manifest: SplitManifest) -> ScalerState:
                 </div>
                 <figcaption>
                     <div class="image-card-title-row">
-                        <span class="image-card-title">Hình 6.2: Phân Phối Sai Số Thặng Dư ($e = y_{true} - y_{pred}$) Trên Tập Test</span>
+                        <span class="image-card-title">Hình 6.2: Phân Phối Sai Số Thặng Dư (e = y<sub>true</sub> - y<sub>pred</sub>) Trên Tập Test</span>
                         <span class="badge badge-info">Zero-Centered Unbiased</span>
                     </div>
                     <div class="image-card-takeaway">Đường cong mật độ phân phối sai số thặng dư (USD). BiLSTM_Recursive và ARIMA có phân phối chuẩn đối xứng, tập trung cao quanh điểm sai số 0, kurtosis hẹp, minh chứng mô hình không bị lệch xu hướng (unbiased).</div>
@@ -1870,7 +1912,7 @@ def fit_scaler(series: pd.Series, split_manifest: SplitManifest) -> ScalerState:
                         <span class="image-card-title">Hình 6.4: Diễn Biến Tăng Trưởng Sai Số RMSE Theo Horizon (Step 1 &rarr; Step 5)</span>
                         <span class="badge badge-info">Squared Penalty</span>
                     </div>
-                    <div class="image-card-takeaway">Minh chứng hình phạt sai số bình phương tăng dần khi bước dự báo $k$ tiến từ 1 đến 5 phiên. Đường cong BiLSTM Recursive bám sát Linear Regression và tách biệt hoàn toàn so với Vanilla LSTM.</div>
+                    <div class="image-card-takeaway">Minh chứng hình phạt sai số bình phương tăng dần khi bước dự báo k tiến từ 1 đến 5 phiên. Đường cong BiLSTM Recursive bám sát Linear Regression và tách biệt hoàn toàn so với Vanilla LSTM.</div>
                     <div class="image-card-footer">
                         <span>outputs/published/plots/test_error_progression_rmse.png</span>
                         <span>Đơn vị: USD ($)</span>
@@ -1924,10 +1966,10 @@ def fit_scaler(series: pd.Series, split_manifest: SplitManifest) -> ScalerState:
                 </div>
                 <figcaption>
                     <div class="image-card-title-row">
-                        <span class="image-card-title">Hình 6.7: Dòng Thời Gian Thực Tế vs Dự Báo &mdash; Bước 1 (Next-Day Close Ngày $t+1$)</span>
+                        <span class="image-card-title">Hình 6.7: Dòng Thời Gian Thực Tế vs Dự Báo &mdash; Bước 1 (Next-Day Close Ngày t+1)</span>
                         <span class="badge badge-success">DA = 55.14% 🏆</span>
                     </div>
-                    <div class="image-card-takeaway">Đường giá thực tế và đường dự báo của tất cả mô hình xuyên suốt 185 phiên giao dịch của tập Test tại Bước 1. BiLSTM Single bám sát tuyệt đối đỉnh và đáy của thị trường với hệ số $R^2 = 0.8725$.</div>
+                    <div class="image-card-takeaway">Đường giá thực tế và đường dự báo của tất cả mô hình xuyên suốt 185 phiên giao dịch của tập Test tại Bước 1. BiLSTM Single bám sát tuyệt đối đỉnh và đáy của thị trường với hệ số R<sup>2</sup> = 0.8725.</div>
                     <div class="image-card-footer">
                         <span>outputs/published/plots/test_actual_vs_predicted_step1.png</span>
                         <span>185 Test Sessions</span>
@@ -1943,7 +1985,7 @@ def fit_scaler(series: pd.Series, split_manifest: SplitManifest) -> ScalerState:
                 </div>
                 <figcaption>
                     <div class="image-card-title-row">
-                        <span class="image-card-title">Hình 6.8: Dòng Thời Gian Thực Tế vs Dự Báo &mdash; Bước 5 (Future Close Ngày $t+5$)</span>
+                        <span class="image-card-title">Hình 6.8: Dòng Thời Gian Thực Tế vs Dự Báo &mdash; Bước 5 (Future Close Ngày t+5)</span>
                         <span class="badge badge-info">1-Week Ahead</span>
                     </div>
                     <div class="image-card-takeaway">Khả năng định vị mức giá tương lai xa (1 tuần giao dịch kế tiếp). BiLSTM Recursive tiếp tục duy trì quỹ đạo bám sát xu hướng chung, không bị sụp đổ sai số như các mô hình Direct.</div>
@@ -1965,7 +2007,7 @@ def fit_scaler(series: pd.Series, split_manifest: SplitManifest) -> ScalerState:
         <p>Để đảm bảo tính minh bạch học thuật tuyệt đối và đáp ứng tiêu chuẩn nghiệm thu E11, E12, dự án cung cấp script thực thi đơn lệnh độc lập để bất kỳ ai cũng có thể tái lập kết quả trong vài giây từ các checkpoint đã khóa:</p>
 
         <div class="callout success">
-            <strong>Lệnh Đơn Tái Lập Kết Quả Master Tables (< 6 giây trên CPU):</strong><br>
+            <strong>Lệnh Đơn Tái Lập Kết Quả Master Tables (&lt; 6 giây trên CPU):</strong><br>
             <code style="font-size: 1rem; color: #1e3a8a; font-weight: bold; background: #e0f2fe; padding: 0.35rem 0.75rem; border-radius: 6px; display: inline-block; margin-top: 0.4rem;">python scripts/reproduce_results.py</code>
         </div>
 
@@ -1984,25 +2026,25 @@ def fit_scaler(series: pd.Series, split_manifest: SplitManifest) -> ScalerState:
                     <tr>
                         <td><code>bilstm_single_best.pt</code></td>
                         <td>432 KB</td>
-                        <td>BiLSTM Single ($H=1$, hidden=32, layers=2, drop=0.0)</td>
+                        <td>BiLSTM Single (H = 1, hidden = 32, layers = 2, drop = 0.0)</td>
                         <td><span class="code-pill">4e319b5164edde2caa86df8feca578a9a0900820a8f339fcc06eed0abc9c3f87</span></td>
                     </tr>
                     <tr>
                         <td><code>bilstm_direct5_best.pt</code></td>
                         <td>1.6 MB</td>
-                        <td>BiLSTM Direct-5 ($H=5$, hidden=128, layers=1, drop=0.1)</td>
+                        <td>BiLSTM Direct-5 (H = 5, hidden = 128, layers = 1, drop = 0.1)</td>
                         <td><span class="code-pill">7379a0bf73beb47465b18adf1a346cfac4762b5e46394b8a893c2474d5026f5f</span></td>
                     </tr>
                     <tr>
                         <td><code>lstm_single_best.pt</code></td>
                         <td>168 KB</td>
-                        <td>Vanilla LSTM Single ($H=1$, hidden=32, layers=2, drop=0.2)</td>
+                        <td>Vanilla LSTM Single (H = 1, hidden = 32, layers = 2, drop = 0.2)</td>
                         <td><span class="code-pill">5d753953df519848974ed3e09474bdf343827ae15a7381181d897478014fcc16</span></td>
                     </tr>
                     <tr>
                         <td><code>cnn_single_best.pt</code></td>
                         <td>37 KB</td>
-                        <td>1D-CNN Single ($H=1$, channels=32, kernel=3, drop=0.2)</td>
+                        <td>1D-CNN Single (H = 1, channels = 32, kernel = 3, drop = 0.2)</td>
                         <td><span class="code-pill">fca237d4ed83e6c67817e8d691f911060a93088c6fd8f942da41ebae5ae3b3ce</span></td>
                     </tr>
                 </tbody>
@@ -2046,16 +2088,16 @@ def main():
         
         <div style="line-height: 1.75; font-size: 0.95rem;">
             <p><strong>1. BiLSTM là Mô Hình Học Sâu Vượt Trội Nhất:</strong><br>
-            Sau khi được tối ưu hóa siêu tham số độc lập dưới <code>BudgetGuard</code>, <strong>BiLSTM (Recursive)</strong> vượt trội hoàn toàn Vanilla LSTM và 1D-CNN trên mọi khía cạnh: giảm hơn <strong>57% MAE</strong> so với Vanilla LSTM ($8.72 USD vs $20.54 USD) và đạt $R^2 = 0.5883$ (trong khi Vanilla LSTM và CNN đều có $R^2 < 0$). Năng lực trích xuất ngữ cảnh 2 chiều (quá khứ &harr; tương lai cục bộ trong 60 phiên) giúp BiLSTM nhận diện mẫu hình đảo chiều động lượng vượt bậc.</p>
+            Sau khi được tối ưu hóa siêu tham số độc lập dưới <code>BudgetGuard</code>, <strong>BiLSTM (Recursive)</strong> vượt trội hoàn toàn Vanilla LSTM và 1D-CNN trên mọi khía cạnh: giảm hơn <strong>57% MAE</strong> so với Vanilla LSTM ($8.72 USD vs $20.54 USD) và đạt R<sup>2</sup> = 0.5883 (trong khi Vanilla LSTM và CNN đều có R<sup>2</sup> &lt; 0). Năng lực trích xuất ngữ cảnh 2 chiều (quá khứ &harr; tương lai cục bộ trong 60 phiên) giúp BiLSTM nhận diện mẫu hình đảo chiều động lượng vượt bậc.</p>
 
-            <p style="margin-top: 1rem;"><strong>2. Phân Định Rõ Ràng Single-Step ($H=1$) vs Multi-Step ($H=5$):</strong><br>
-            Ở bài toán tức thời ($H=1$), <strong>BiLSTM Single</strong> đạt tỷ lệ nhận diện xu hướng vượt trội (<strong>Directional Accuracy 55.14%</strong>, $R^2 = 0.8725$), đánh bại cả ARIMA (47.57%) và Linear Regression (49.19%). Tỷ lệ đoán đúng xu hướng trên 55% mở ra giá trị ứng dụng to lớn trong việc xây dựng các bộ phát tín hiệu mua/bán (Trading Signals) và chiến lược giao dịch định lượng (Quantitative Trading) T+1.</p>
+            <p style="margin-top: 1rem;"><strong>2. Phân Định Rõ Ràng Single-Step (H = 1) vs Multi-Step (H = 5):</strong><br>
+            Ở bài toán tức thời (H = 1), <strong>BiLSTM Single</strong> đạt tỷ lệ nhận diện xu hướng vượt trội (<strong>Directional Accuracy 55.14%</strong>, R<sup>2</sup> = 0.8725), đánh bại cả ARIMA (47.57%) và Linear Regression (49.19%). Tỷ lệ đoán đúng xu hướng trên 55% mở ra giá trị ứng dụng to lớn trong việc xây dựng các bộ phát tín hiệu mua/bán (Trading Signals) và chiến lược giao dịch định lượng (Quantitative Trading) T+1.</p>
 
             <p style="margin-top: 1rem;"><strong>3. Tính Khách Quan và Liêm Chính Khoa Học (Academic Honesty):</strong><br>
             Báo cáo không hề ngụy tạo hay điều chỉnh tiêu chí đánh giá để ép Deep Learning phải vượt Baseline trên mọi chỉ số:
             <ul style="margin-left: 1.5rem; margin-top: 0.35rem;">
-                <li><strong>Baseline thống kê (ARIMA)</strong>: Tối ưu nhất về đo lường mức giá tuyệt đối ($MAE = \$6.930$ USD) nhờ sai phân bậc 1 ($d=1$) hoạt động trên chuỗi dừng và neo vào giá gốc $y_t$.</li>
-                <li><strong>Học sâu (BiLSTM)</strong>: Tối ưu nhất về nhận diện xu hướng động lượng và thích ứng phi tuyến (Directional Accuracy $55.14\%$ tại $H=1$ và $52.65\%$ tại $H=5$).</li>
+                <li><strong>Baseline thống kê (ARIMA)</strong>: Tối ưu nhất về đo lường mức giá tuyệt đối (MAE = $6.930 USD) nhờ sai phân bậc 1 (d = 1) hoạt động trên chuỗi dừng và neo vào giá gốc y<sub>t</sub>.</li>
+                <li><strong>Học sâu (BiLSTM)</strong>: Tối ưu nhất về nhận diện xu hướng động lượng và thích ứng phi tuyến (Directional Accuracy 55.14% tại H = 1 và 52.65% tại H = 5).</li>
             </ul>
             </p>
         </div>
