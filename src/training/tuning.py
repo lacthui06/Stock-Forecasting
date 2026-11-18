@@ -257,11 +257,13 @@ def run_study(
 
         if "bilstm" in study_name or "bi_lstm" in study_name:
             hidden_dim = trial.suggest_categorical("hidden_dim", [32, 64, 128])
+            num_layers = trial.suggest_categorical("num_layers", [1, 2])
+            dropout = trial.suggest_float("dropout", 0.0, 0.3, step=0.1)
             model = LSTMForecaster(
                 input_dim=1,
                 hidden_dim=hidden_dim,
-                num_layers=2,
-                dropout=0.2,
+                num_layers=num_layers,
+                dropout=dropout,
                 horizon=train_ws.horizon,
                 bidirectional=True,
             )
@@ -269,8 +271,8 @@ def run_study(
                 "lr": lr,
                 "weight_decay": weight_decay,
                 "hidden_dim": hidden_dim,
-                "num_layers": 2,
-                "dropout": 0.2,
+                "num_layers": num_layers,
+                "dropout": dropout,
                 "bidirectional": True,
             }
         elif "lstm" in study_name:

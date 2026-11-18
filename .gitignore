@@ -25,6 +25,7 @@ data/processed/*
 outputs/runs/*
 !outputs/runs/.gitkeep
 !outputs/published/.gitkeep
+scratch/
 
 # OS
 .DS_Store

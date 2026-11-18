@@ -6,6 +6,7 @@ Strictly follows clean architecture (L0 -> L5) and DD-02:
 """
 
 from pathlib import Path
+import time
 from typing import Dict, List, Optional, Tuple, Union
 import pandas as pd
 import torch
@@ -26,6 +27,7 @@ from src.evaluation.plots import (
     plot_model_comparison_bar,
     plot_multistep_trajectories,
     plot_residual_distribution,
+    plot_test_actual_vs_predicted_series,
 )
 from src.models.baselines import ArimaBaseline, LinearRegressionBaseline
 from src.models.cnn import CNN1DForecaster
@@ -375,12 +377,18 @@ def run_multistep_validation(
             p_count = (val_ws.lookback + 1) * val_ws.horizon
         elif "ARIMA" in name:
             p_count = 5
-        elif name in ("LSTM_Direct", "LSTM_Recursive") and "lstm_direct5" in studies:
-            p_count = load_best_model("lstm_direct5", 5).count_parameters()
-        elif name in ("CNN_Direct", "CNN_Recursive") and "cnn_direct5" in studies:
-            p_count = load_best_model("cnn_direct5", 5).count_parameters()
-        elif name in ("BiLSTM_Direct", "BiLSTM_Recursive") and "bilstm_direct5" in studies:
-            p_count = load_best_model("bilstm_direct5", 5).count_parameters()
+        elif "BiLSTM" in name and "bilstm_direct5" in studies:
+            s_name = "bilstm_direct5" if "Direct" in name else "bilstm_single"
+            h_val = test_ws.horizon if "Direct" in name else 1
+            p_count = load_best_model(s_name, h_val).count_parameters()
+        elif "LSTM" in name and "lstm_direct5" in studies:
+            s_name = "lstm_direct5" if "Direct" in name else "lstm_single"
+            h_val = test_ws.horizon if "Direct" in name else 1
+            p_count = load_best_model(s_name, h_val).count_parameters()
+        elif "CNN" in name and "cnn_direct5" in studies:
+            s_name = "cnn_direct5" if "Direct" in name else "cnn_single"
+            h_val = test_ws.horizon if "Direct" in name else 1
+            p_count = load_best_model(s_name, h_val).count_parameters()
 
         comparison_rows.append({
             "model_name": name,
@@ -473,5 +481,284 @@ def run_multistep_validation(
     )
 
     logger.info("Saved 6 publication-grade visual artifacts to %s", relpath_str(plot_dir))
+    return results
+
+
+def run_test_evaluation(
+    cfg: AppConfig,
+    train_ws: WindowSet,
+    test_ws: WindowSet,
+    scaler: ScalerState,
+    ctx: RunContext,
+    studies: Dict[str, StudyResult],
+) -> Dict[str, ForecastResult]:
+    """Milestone M8: Evaluate all final models on locked Test partition.
+    
+    Adheres strictly to Acceptance Criteria E07, E09:
+    - Runs on independent Test split (185 sliding windows, N*H = 925 predictions).
+    - Unifies common cohort across all comparative models.
+    - Computes master results table in USD domain.
+    - Generates 8 publication-grade full-width horizontal visual plots (14 inches wide, 300 DPI).
+    - Records hardware environment and latency to runtime.json.
+    """
+    logger.info("Milestone M8: Executing final evaluation on independent Test partition (%d windows)...", len(test_ws))
+    pred_dir = ctx.predictions_dir
+    rep_dir = ctx.metrics_dir
+    plot_dir = ctx.plots_dir
+
+    results: Dict[str, ForecastResult] = {}
+    time_records: Dict[str, float] = {}
+
+    # Helper to instantiate best model from study
+    def load_best_model(study_name: str, horizon: int) -> torch.nn.Module:
+        res = studies[study_name]
+        p = res.best_params
+        if "cnn" in study_name:
+            m = CNN1DForecaster(
+                input_dim=1,
+                channels=p.get("channels", 64),
+                kernel_size=p.get("kernel_size", 3),
+                dropout=p.get("dropout", 0.2),
+                horizon=horizon,
+            )
+        elif "bilstm" in study_name or "bi_lstm" in study_name:
+            m = LSTMForecaster(
+                input_dim=1,
+                hidden_dim=p.get("hidden_dim", 64),
+                num_layers=p.get("num_layers", 2),
+                dropout=p.get("dropout", 0.2),
+                horizon=horizon,
+                bidirectional=True,
+            )
+        else:
+            m = LSTMForecaster(
+                input_dim=1,
+                hidden_dim=p.get("hidden_dim", 64),
+                num_layers=p.get("num_layers", 2),
+                dropout=p.get("dropout", 0.2),
+                horizon=horizon,
+                bidirectional=False,
+            )
+        ckpt_path = Path(res.best_checkpoint_path)
+        if not ckpt_path.is_absolute():
+            ckpt_path = Path.cwd() / ckpt_path
+        load_checkpoint(ckpt_path, m)
+        return m
+
+    # 1. Baselines
+    t0 = time.perf_counter()
+    lr = LinearRegressionBaseline(lookback=cfg.data.lookback, horizon=cfg.data.horizon)
+    lr.fit(train_ws.X, train_ws.Y)
+    results["LinearRegression"] = evaluate_model(lr, test_ws, scaler, "LinearRegression", forecast_method="baseline")
+    time_records["LinearRegression"] = time.perf_counter() - t0
+
+    t0 = time.perf_counter()
+    train_1d_scaled = train_ws.X[:, -1, 0]
+    arima = ArimaBaseline(order=tuple(cfg.models.arima.order), horizon=cfg.data.horizon)
+    arima.fit(train_1d_scaled)
+    results["ARIMA(5,1,0)"] = evaluate_model(arima, test_ws, scaler, "ARIMA(5,1,0)", forecast_method="baseline")
+    time_records["ARIMA(5,1,0)"] = time.perf_counter() - t0
+
+    # 2. Direct Models (H=5)
+    if "lstm_direct5" in studies:
+        t0 = time.perf_counter()
+        lstm_d = load_best_model("lstm_direct5", horizon=test_ws.horizon)
+        results["LSTM_Direct"] = evaluate_model(lstm_d, test_ws, scaler, "LSTM_Direct", forecast_method="direct")
+        time_records["LSTM_Direct"] = time.perf_counter() - t0
+
+    if "cnn_direct5" in studies:
+        t0 = time.perf_counter()
+        cnn_d = load_best_model("cnn_direct5", horizon=test_ws.horizon)
+        results["CNN_Direct"] = evaluate_model(cnn_d, test_ws, scaler, "CNN_Direct", forecast_method="direct")
+        time_records["CNN_Direct"] = time.perf_counter() - t0
+
+    if "bilstm_direct5" in studies:
+        t0 = time.perf_counter()
+        bilstm_d = load_best_model("bilstm_direct5", horizon=test_ws.horizon)
+        results["BiLSTM_Direct"] = evaluate_model(bilstm_d, test_ws, scaler, "BiLSTM_Direct", forecast_method="direct")
+        time_records["BiLSTM_Direct"] = time.perf_counter() - t0
+
+    # 3. Recursive Models (H=1 rolled out 5 steps)
+    if "lstm_single" in studies:
+        t0 = time.perf_counter()
+        lstm_s = load_best_model("lstm_single", horizon=1)
+        results["LSTM_Recursive"] = evaluate_model(lstm_s, test_ws, scaler, "LSTM_Recursive", forecast_method="recursive")
+        time_records["LSTM_Recursive"] = time.perf_counter() - t0
+
+    if "cnn_single" in studies:
+        t0 = time.perf_counter()
+        cnn_s = load_best_model("cnn_single", horizon=1)
+        results["CNN_Recursive"] = evaluate_model(cnn_s, test_ws, scaler, "CNN_Recursive", forecast_method="recursive")
+        time_records["CNN_Recursive"] = time.perf_counter() - t0
+
+    if "bilstm_single" in studies:
+        t0 = time.perf_counter()
+        bilstm_s = load_best_model("bilstm_single", horizon=1)
+        results["BiLSTM_Recursive"] = evaluate_model(bilstm_s, test_ws, scaler, "BiLSTM_Recursive", forecast_method="recursive")
+        time_records["BiLSTM_Recursive"] = time.perf_counter() - t0
+
+    # 4. Assert common cohort across all comparative models on Test split (R-10, E09)
+    all_dfs = [res.predictions_df for res in results.values()]
+    assert_common_cohort(all_dfs)
+
+    # 5. Save all test prediction CSVs
+    for name, res in results.items():
+        fname = f"test_predictions_{name.lower().replace('(', '_').replace(')', '_').replace(',', '_')}.csv"
+        res.predictions_df.to_csv(pred_dir / fname, index=False)
+
+    # 6. Build Master Comparison Tables
+    comparison_rows = []
+    step_rows = []
+    residual_dict = {}
+    pred_dict = {}
+
+    for name, res in results.items():
+        ov = res.overall_metrics
+        # Count parameters
+        p_count = 0
+        if "Linear" in name:
+            p_count = (test_ws.lookback + 1) * test_ws.horizon
+        elif "ARIMA" in name:
+            p_count = 5
+        elif "BiLSTM" in name and "bilstm_direct5" in studies:
+            s_name = "bilstm_direct5" if "Direct" in name else "bilstm_single"
+            h_val = test_ws.horizon if "Direct" in name else 1
+            p_count = load_best_model(s_name, h_val).count_parameters()
+        elif "LSTM" in name and "lstm_direct5" in studies:
+            s_name = "lstm_direct5" if "Direct" in name else "lstm_single"
+            h_val = test_ws.horizon if "Direct" in name else 1
+            p_count = load_best_model(s_name, h_val).count_parameters()
+        elif "CNN" in name and "cnn_direct5" in studies:
+            s_name = "cnn_direct5" if "Direct" in name else "cnn_single"
+            h_val = test_ws.horizon if "Direct" in name else 1
+            p_count = load_best_model(s_name, h_val).count_parameters()
+
+        comparison_rows.append({
+            "model_name": name,
+            "forecast_method": res.forecast_method,
+            "rmse": ov.rmse,
+            "mae": ov.mae,
+            "mape": ov.mape,
+            "r2": ov.r2,
+            "directional_accuracy": ov.directional_accuracy or 0.0,
+            "params": p_count,
+            "inference_time_s": round(time_records.get(name, 0.0), 4),
+        })
+
+        for step_idx in range(1, test_ws.horizon + 1):
+            s_key = f"step_{step_idx}"
+            if s_key in res.metrics:
+                sm = res.metrics[s_key]
+                step_rows.append({
+                    "model_name": name,
+                    "forecast_method": res.forecast_method,
+                    "step": step_idx,
+                    "rmse": sm.rmse,
+                    "mae": sm.mae,
+                    "mape": sm.mape,
+                    "r2": sm.r2,
+                    "directional_accuracy": sm.directional_accuracy or 0.0,
+                })
+
+        pred_dict[name] = res.y_pred_usd
+        residual_dict[name] = res.y_true_usd - res.y_pred_usd
+
+    comparison_df = pd.DataFrame(comparison_rows)
+    step_df = pd.DataFrame(step_rows)
+
+    comparison_df.to_csv(rep_dir / "test_master_comparison.csv", index=False)
+    step_df.to_csv(rep_dir / "test_step_breakdown.csv", index=False)
+
+    summary_json = {
+        "split": "test",
+        "cohort_samples": len(test_ws),
+        "horizon": test_ws.horizon,
+        "models": {name: res.to_dict()["metrics"] for name, res in results.items()},
+    }
+    write_json(rep_dir / "test_evaluation_summary.json", summary_json)
+
+    # 7. Render publication-grade visual plots (14 inches wide, 300 DPI)
+    origin_dates_str = [str(pd.Timestamp(d).date()) for d in test_ws.origin_date]
+    actual_trajectories = scaler.inverse_transform(test_ws.Y)
+
+    # Trajectories fan
+    plot_multistep_trajectories(
+        origins=origin_dates_str,
+        actual_trajectories=actual_trajectories,
+        predicted_dict=pred_dict,
+        output_path=plot_dir / "test_multistep_trajectories.png",
+        title="NVDA Test Set Evaluation — Multi-Step 5-Day Forecast Trajectories",
+    )
+
+    # Error progression by step
+    plot_error_by_step(
+        step_metrics_df=step_df,
+        output_path=plot_dir / "test_error_progression_mae.png",
+        metric="mae",
+        title="NVDA Test Set — Multi-Step MAE Error Growth Across Horizon (Step 1 -> 5)",
+    )
+    plot_error_by_step(
+        step_metrics_df=step_df,
+        output_path=plot_dir / "test_error_progression_rmse.png",
+        metric="rmse",
+        title="NVDA Test Set — Multi-Step RMSE Error Growth Across Horizon (Step 1 -> 5)",
+    )
+
+    # Comparison horizontal bars
+    plot_model_comparison_bar(
+        summary_df=comparison_df,
+        output_path=plot_dir / "test_model_comparison_mae.png",
+        metric="mae",
+        title="NVDA Test Set Benchmark — Overall MAE (USD) [Lower is Better]",
+    )
+    plot_model_comparison_bar(
+        summary_df=comparison_df,
+        output_path=plot_dir / "test_model_comparison_rmse.png",
+        metric="rmse",
+        title="NVDA Test Set Benchmark — Overall RMSE (USD) [Lower is Better]",
+    )
+
+    # Residual distributions
+    plot_residual_distribution(
+        residual_series_dict=residual_dict,
+        output_path=plot_dir / "test_residual_error_distribution.png",
+        title="NVDA Test Set — Forecast Residual Error Distribution (USD)",
+    )
+
+    # Continuous actual vs predicted series overview (Step 1)
+    actual_step1 = actual_trajectories[:, 0]
+    pred_step1_dict = {name: arr[:, 0] for name, arr in pred_dict.items()}
+    plot_test_actual_vs_predicted_series(
+        dates=origin_dates_str,
+        actual_series=actual_step1,
+        predicted_dict=pred_step1_dict,
+        output_path=plot_dir / "test_actual_vs_predicted_step1.png",
+        title="NVDA Test Set Evaluation — Timeline Tracking (Step 1 Next-Day Close)",
+        step_label="Step 1 (Day t+1)",
+    )
+
+    # Continuous actual vs predicted series overview (Step 5)
+    actual_step5 = actual_trajectories[:, 4]
+    pred_step5_dict = {name: arr[:, 4] for name, arr in pred_dict.items()}
+    plot_test_actual_vs_predicted_series(
+        dates=origin_dates_str,
+        actual_series=actual_step5,
+        predicted_dict=pred_step5_dict,
+        output_path=plot_dir / "test_actual_vs_predicted_step5.png",
+        title="NVDA Test Set Evaluation — Timeline Tracking (Step 5 Future Close)",
+        step_label="Step 5 (Day t+5)",
+    )
+
+    # 8. Record runtime metadata
+    from src.training.runtime import get_hardware_info
+    runtime_info = {
+        "hardware": get_hardware_info(),
+        "test_windows": len(test_ws),
+        "total_predictions": len(test_ws) * test_ws.horizon,
+        "inference_durations_seconds": time_records,
+    }
+    write_json(ctx.run_dir / "runtime.json", runtime_info)
+
+    logger.info("Saved Test evaluation artifacts and 8 publication visual charts to %s", relpath_str(plot_dir))
     return results
 

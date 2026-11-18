@@ -106,20 +106,35 @@ flowchart TD
 
 ---
 
-## 3. Bảng Kết quả Thực nghiệm Toàn diện Đa bước trên Tập Validation (Milestone M7)
+## 3. Bảng Kết quả Thực nghiệm Toàn diện trên Tập TEST Độc lập (Milestone M8 Master Results)
 
-Theo nguyên tắc **DD-11**, tập Test được khóa hoàn toàn trước giai đoạn nghiệm thu cuối cùng (M8). Dưới đây là kết quả thực tế đo lường trên cùng một cohort 184 cửa sổ trượt của tập Validation (thang giá trị thực USD sau inverse-scaling):
+Milestone M8 đã chính thức mở khóa tập Test độc lập (185 cửa sổ trượt từ ngày 2026-02-18 đến 2026-11-16, tổng cộng 925 cặp điểm dự báo). Toàn bộ 8 mô hình đều được đo lường trên thang giá trị thực USD (sau `inverse_transform`):
 
-| Mô hình | Phương pháp Dự báo | Params | Val RMSE (USD) | Val MAE (USD) | Val MAPE (%) | Val $R^2$ Score | Directional Acc (%) |
+### 3.1. Đánh giá Dự báo Single-Step Thuần túy ($H=1$, Phiên kế tiếp $t+1$)
+*Tại bước 1 ($t+1$), mô hình dự đoán đúng 1 phiên kế tiếp, không có vòng lặp (rollout) hay tích lũy sai số:*
+
+| Mô hình | Cơ chế Single-Step | Số tham số | Test RMSE (USD) | Test MAE (USD) | Test MAPE (%) | Test $R^2$ Score | Directional Acc (%) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **ARIMA(5,1,0)** | Baseline Thống kê | 5 | **$5.920** | **$4.387** | **2.47%** | **0.8659** | 55.98% |
-| **Linear Regression** | Baseline Trượt | 305 | $6.529 | $5.007 | 2.86% | 0.8369 | 55.43% |
-| **BiLSTM (Recursive)** | Đệ quy Cuốn chiếu | 34,113 | $8.883 | **$6.599** | 3.75% | 0.6981 | **59.02%** 🏆 |
-| **Vanilla LSTM (Recursive)**| Đệ quy Cuốn chiếu | 12,961 | **$8.412** | $6.725 | 3.71% | 0.7293 | 55.43% |
-| **1D-CNN (Recursive)** | Đệ quy Cuốn chiếu | 1,797 | $14.440 | $12.415 | 7.13% | 0.2022 | 48.26% |
-| **BiLSTM (Direct)** | Trực tiếp Đa bước | 34,373 | $26.298 | $23.270 | 13.10% | -1.6461 | 44.02% |
-| **1D-CNN (Direct)** | Trực tiếp Đa bước | 1,861 | $28.564 | $27.208 | 15.52% | -2.1218 | 42.61% |
-| **Vanilla LSTM (Direct)** | Trực tiếp Đa bước | 13,093 | $39.645 | $37.243 | 20.71% | -5.0137 | 43.59% |
+| **ARIMA(5,1,0)** | Baseline Thống kê | 5 | **$5.149** | **$4.007** | **1.96%** | **0.9081** | 47.57% |
+| **Linear Regression** | Baseline Trượt 60 $\to$ 1 | 305 | $5.432 | $4.211 | 2.06% | 0.8977 | 49.19% |
+| **BiLSTM (Single)** | Recurrent Top-State | 34,113 | **$6.064** | **$4.718** | **2.26%** | **0.8725** | **55.14%** 🏆 |
+| **BiLSTM (Direct Step 1)** | Multi-Head Slice 1 | 135,429 | $8.631 | $6.990 | 3.31% | 0.7417 | 51.89% |
+| **1D-CNN (Single)** | Conv1d + Head 1 | 1,793 | $17.690 | $14.361 | 7.15% | -0.0850 | 52.43% |
+| **Vanilla LSTM (Single)** | LSTM + Head 1 | 12,961 | $22.337 | $19.444 | 9.09% | -0.7299 | 50.27% |
+
+### 3.2. Đánh giá Toàn diện Quỹ đạo Đa bước ($H=5$, Quỹ đạo 5 ngày kế tiếp)
+*Đo lường năng lực dự báo xuyên suốt 5 phiên giao dịch ($t+1 \to t+5$) trên 185 sliding windows:*
+
+| Mô hình | Chiến lược Dự báo | Số tham số | Test RMSE (USD) | Test MAE (USD) | Test MAPE (%) | Test $R^2$ Score | Directional Acc (%) | Inference Time (s) |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **ARIMA(5,1,0)** | Baseline Thống kê | 5 | **$8.839** | **$6.930** | **3.41%** | **0.7409** | 49.73% | 0.6319s |
+| **Linear Regression** | Baseline Trượt | 305 | $9.418 | $7.445 | 3.66% | 0.7058 | 49.08% | **0.0249s** |
+| **BiLSTM (Recursive)** | Đệ quy 5 bước | 34,113 | **$11.141** | **$8.721** | **4.16%** | **0.5883** | **52.65%** 🏆 | 0.1075s |
+| **BiLSTM (Direct)** | Trực tiếp 5 bước | 135,429 | $12.626 | $10.273 | 4.88% | 0.4712 | 50.92% | 0.0384s |
+| **1D-CNN (Recursive)** | Đệ quy 5 bước | 1,793 | $21.360 | $16.890 | 8.49% | -0.5133 | 52.22% | 0.0278s |
+| **Vanilla LSTM (Recursive)**| Đệ quy 5 bước | 12,961 | $23.536 | $20.540 | 9.62% | -0.8373 | 50.81% | 0.0528s |
+| **1D-CNN (Direct)** | Trực tiếp 5 bước | 1,861 | $34.757 | $32.123 | 15.26% | -3.0068 | 49.95% | 0.0307s |
+| **Vanilla LSTM (Direct)** | Trực tiếp 5 bước | 13,093 | $65.780 | $63.353 | 30.30% | -13.352 | 50.59% | 0.0231s |
 
 ---
 

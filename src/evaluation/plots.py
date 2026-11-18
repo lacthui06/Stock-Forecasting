@@ -286,3 +286,60 @@ def plot_residual_distribution(
     plt.close(fig)
     logger.info("Saved residual distribution plot to %s", relpath_str(out_p))
     return out_p
+
+
+def plot_test_actual_vs_predicted_series(
+    dates: Sequence[str],
+    actual_series: Sequence[float],
+    predicted_dict: Dict[str, Sequence[float]],
+    output_path: Union[str, Path],
+    title: str = "NVDA Test Period Evaluation — Actual vs Predicted Prices (USD)",
+    step_label: str = "Step 1 (Next Day Close)",
+) -> Path:
+    """Plot continuous actual vs predicted curves across the entire Test timeline (full-width horizontal)."""
+    out_p = Path(output_path)
+    ensure_dir(out_p.parent)
+
+    fig, ax = plt.subplots(figsize=(14, 6), dpi=300)
+
+    # Format dates
+    x_indices = np.arange(len(dates))
+    ax.plot(x_indices, actual_series, label="Actual NVDA Close (USD)", color="#111827", linewidth=2.5, zorder=4)
+
+    colors = {
+        "ARIMA(5,1,0)": "#2563EB",
+        "LinearRegression": "#D97706",
+        "BiLSTM_Recursive": "#7C3AED",
+        "LSTM_Recursive": "#DC2626",
+        "CNN_Recursive": "#059669",
+        "BiLSTM_Direct": "#A78BFA",
+        "LSTM_Direct": "#F87171",
+        "CNN_Direct": "#34D399",
+    }
+
+    for name, preds in predicted_dict.items():
+        c = colors.get(name, "#6B7280")
+        ls = "-" if "Recursive" in name or name in ("ARIMA(5,1,0)", "LinearRegression") else "--"
+        lw = 1.8 if "BiLSTM" in name or "ARIMA" in name else 1.2
+        ax.plot(x_indices, preds, label=name, color=c, linestyle=ls, linewidth=lw, alpha=0.9)
+
+    ax.set_title(f"{title} | {step_label}", fontsize=14, fontweight="bold", pad=12)
+    ax.set_xlabel("Trading Session Date", fontsize=12)
+    ax.set_ylabel("Stock Price (USD)", fontsize=12)
+
+    # Clean tick dates (show ~10-12 dates across the axis)
+    step_tick = max(1, len(dates) // 10)
+    tick_pos = x_indices[::step_tick]
+    tick_labels = [dates[i] for i in tick_pos]
+    ax.set_xticks(tick_pos)
+    ax.set_xticklabels(tick_labels, rotation=25, ha="right", fontsize=9.5)
+
+    ax.grid(True, linestyle="--", alpha=0.35)
+    ax.legend(frameon=True, facecolor="white", framealpha=0.9, fontsize=9.5, loc="upper left", bbox_to_anchor=(1.01, 1))
+
+    plt.tight_layout()
+    fig.savefig(out_p, dpi=300, bbox_inches="tight")
+    plt.close(fig)
+    logger.info("Saved continuous actual vs predicted series plot to %s", relpath_str(out_p))
+    return out_p
+
