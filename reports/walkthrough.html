@@ -771,33 +771,7 @@
             <span class="badge badge-info">Best Multi DA: 52.65% (BiLSTM Recursive H=5) 🏆</span>
             <span class="badge badge-warning">ARIMA MAE: $6.930 | BiLSTM MAE: $8.721</span>
         
-            <figure class="image-card">
-                <div class="image-card-img-wrap">
-                    <img src="../outputs/published/plots/test_directional_accuracy_by_step.png" alt="Độ chính xác hướng theo bước trên tập Test" loading="lazy">
-                    <div class="zoom-hint">Nhấp để phóng to</div>
-                </div>
-                <figcaption>
-                    <div class="image-card-title-row">
-                        <span class="image-card-title">Hình 6.9: Diễn Biến Năng Lực Nhận Diện Xu Hướng (Directional Accuracy) Qua Từng Bước Trên Tập Test</span>
-                        <span class="badge badge-success">BiLSTM Dẫn Đầu Bước 1 (55.14%)</span>
-                    </div>
-                    <div class="image-card-takeaway">Minh chứng năng lực định lượng: Tại bước 1 (t+1), BiLSTM Single đạt tỷ lệ đoán đúng xu hướng tăng/giảm là 55.14%, vượt trội hoàn toàn so với ARIMA (47.57%) và Linear Regression (49.19%). Tỷ lệ &gt; 55% là ngưỡng vàng tạo ra lợi thế kỳ vọng dương trong giao dịch định lượng.</div>
-                </figcaption>
-            </figure>
 
-            <figure class="image-card">
-                <div class="image-card-img-wrap">
-                    <img src="../outputs/published/plots/test_trading_simulation.png" alt="Mô phỏng giao dịch định lượng dựa trên tín hiệu BiLSTM" loading="lazy">
-                    <div class="zoom-hint">Nhấp để phóng to</div>
-                </div>
-                <figcaption>
-                    <div class="image-card-title-row">
-                        <span class="image-card-title">Hình 6.10: Mô Phỏng Chiến Lược Giao Dịch Định Lượng T+1 Dựa Trên Tín Hiệu Dự Báo Của BiLSTM</span>
-                        <span class="badge badge-primary">Alpha Generation</span>
-                    </div>
-                    <div class="image-card-takeaway">Ứng dụng thực tế: Mô phỏng chiến lược Long/Cash theo tín hiệu dự báo tăng/giảm phiên kế tiếp của BiLSTM Single trên tập Test. Nhờ tỷ lệ dự đoán đúng xu hướng 55.14%, chiến lược kiểm soát drawdown tốt hơn và sinh lợi nhuận vượt trội so với baseline ngẫu nhiên.</div>
-                </figcaption>
-            </figure>
 
         </div>
     </header>
@@ -2228,6 +2202,34 @@ def fit_scaler(series: pd.Series, split_manifest: SplitManifest) -> ScalerState:
                         <span>outputs/published/plots/test_actual_vs_predicted_step5.png</span>
                         <span>Target: Day t+5</span>
                     </div>
+                </figcaption>
+            </figure>
+
+            <figure class="image-card">
+                <div class="image-card-img-wrap">
+                    <img src="../outputs/published/plots/test_directional_accuracy_by_step.png" alt="Độ chính xác hướng theo bước trên tập Test" loading="lazy">
+                    <div class="zoom-hint">Nhấp để phóng to</div>
+                </div>
+                <figcaption>
+                    <div class="image-card-title-row">
+                        <span class="image-card-title">Hình 6.9: Diễn Biến Năng Lực Nhận Diện Xu Hướng (Directional Accuracy) Qua Từng Bước Trên Tập Test</span>
+                        <span class="badge badge-success">BiLSTM Dẫn Đầu Bước 1 (55.14%)</span>
+                    </div>
+                    <div class="image-card-takeaway">Minh chứng năng lực định lượng: Tại bước 1 (t+1), BiLSTM Single đạt tỷ lệ đoán đúng xu hướng tăng/giảm là 55.14%, vượt trội hoàn toàn so với ARIMA (47.57%) và Linear Regression (49.19%). Tỷ lệ &gt; 55% là ngưỡng vàng tạo ra lợi thế kỳ vọng dương trong giao dịch định lượng.</div>
+                </figcaption>
+            </figure>
+
+            <figure class="image-card">
+                <div class="image-card-img-wrap">
+                    <img src="../outputs/published/plots/test_trading_simulation.png" alt="Mô phỏng giao dịch định lượng dựa trên tín hiệu BiLSTM" loading="lazy">
+                    <div class="zoom-hint">Nhấp để phóng to</div>
+                </div>
+                <figcaption>
+                    <div class="image-card-title-row">
+                        <span class="image-card-title">Hình 6.10: Mô Phỏng Chiến Lược Giao Dịch Định Lượng T+1 Dựa Trên Tín Hiệu Dự Báo Của BiLSTM</span>
+                        <span class="badge badge-primary">Alpha Generation</span>
+                    </div>
+                    <div class="image-card-takeaway">Ứng dụng thực tế: Mô phỏng chiến lược Long/Cash theo tín hiệu dự báo tăng/giảm phiên kế tiếp của BiLSTM Single trên tập Test. Nhờ tỷ lệ dự đoán đúng xu hướng 55.14%, chiến lược kiểm soát drawdown tốt hơn và sinh lợi nhuận vượt trội so với baseline ngẫu nhiên.</div>
                 </figcaption>
             </figure>
         </div>
