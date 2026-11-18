@@ -2100,6 +2100,9 @@ def main():
                 <li><strong>Học sâu (BiLSTM)</strong>: Tối ưu nhất về nhận diện xu hướng động lượng và thích ứng phi tuyến (Directional Accuracy 55.14% tại H = 1 và 52.65% tại H = 5).</li>
             </ul>
             </p>
+
+            <p style="margin-top: 1rem;"><strong>4. Thực Nghiệm Quét Cửa Sổ Lookback &amp; Tối Ưu Siêu Tham Số Pure BiLSTM (30 Trials):</strong><br>
+            Quá trình tối ưu hóa độc lập 30 trials (Lookback 20 &rarr; 60 phiên) khẳng định hiện tượng trôi dạt quán tính: Lookback 20 đạt Validation Huber Loss thấp nhất (0.000362 so với 0.000833 của Lookback 60). Tuy nhiên, khi dự báo đệ quy (Recursive Rollout 5 bước), Lookback 60 có độ ổn định cao hơn (Multi MAE $8.721 vs $9.435) nhờ tỷ lệ dự báo tích lũy trong cửa sổ chỉ chiếm 8.3% (so với 25% của Lookback 20). Điều này củng cố nguyên lý kinh tế lượng: <em>Cửa sổ ngắn nhạy bén cho dự báo T+1, trong khi cửa sổ dài duy trì quán tính tốt hơn cho chuỗi đệ quy đa bước</em>.</p>
         </div>
     </div>
 
