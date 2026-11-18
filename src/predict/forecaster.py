@@ -36,6 +36,7 @@ class ForecastResult:
     y_pred_scaled: np.ndarray
     y_pred_usd: np.ndarray
     y_true_usd: np.ndarray
+    forecast_method: str = "direct"
 
     @property
     def overall_metrics(self) -> RegressionMetrics:
@@ -45,14 +46,115 @@ class ForecastResult:
         return {
             "model_name": self.model_name,
             "split": self.split,
+            "forecast_method": self.forecast_method,
             "metrics": {k: v.to_dict() for k, v in self.metrics.items()},
             "num_predictions": len(self.predictions_df),
         }
 
 
+def forecast_direct(
+    model: nn.Module,
+    X: np.ndarray,
+    batch_size: int = 64,
+    device: Optional[torch.device] = None,
+) -> np.ndarray:
+    """Generate multi-step direct predictions from a PyTorch model.
+    
+    Parameters
+    ----------
+    model : nn.Module
+        Neural forecaster with output shape (Batch, horizon).
+    X : np.ndarray
+        Input array of shape (N, Lookback, 1).
+    batch_size : int
+        Inference mini-batch size.
+    device : Optional[torch.device]
+        Target compute device.
+        
+    Returns
+    -------
+    np.ndarray
+        Direct predictions of shape (N, horizon) with dtype float32.
+    """
+    dev = device if device is not None else select_device("auto")
+    model.to(dev)
+    model.eval()
+
+    X_tensor = torch.from_numpy(np.asarray(X, dtype=np.float32))
+    ds = TensorDataset(X_tensor)
+    loader = DataLoader(ds, batch_size=batch_size, shuffle=False)
+
+    preds_list = []
+    with torch.no_grad():
+        for (bx,) in loader:
+            bx = bx.to(dev)
+            out = model(bx)
+            preds_list.append(out.cpu().numpy())
+
+    return np.vstack(preds_list).astype(np.float32)
+
+
+def forecast_recursive(
+    model_single: nn.Module,
+    X: np.ndarray,
+    steps: int = 5,
+    batch_size: int = 64,
+    device: Optional[torch.device] = None,
+) -> np.ndarray:
+    """Generate multi-step predictions via autoregressive recursive rollout.
+    
+    Strictly adheres to Acceptance Criteria E08 (Anti-leakage):
+    - Rolls forward sequentially: at step h, appends model prediction y_hat_{t+h}
+      to the lookback window, discarding the oldest observation.
+    - Strictly never reads, queries, or accesses future actual values.
+    
+    Parameters
+    ----------
+    model_single : nn.Module
+        Single-step neural forecaster (output horizon = 1).
+    X : np.ndarray
+        Initial lookback tensor of shape (N, Lookback, 1).
+    steps : int
+        Number of steps to roll out recursively (default: 5).
+    batch_size : int
+        Inference mini-batch size.
+    device : Optional[torch.device]
+        Target compute device.
+        
+    Returns
+    -------
+    np.ndarray
+        Recursive predictions of shape (N, steps) with dtype float32.
+    """
+    dev = device if device is not None else select_device("auto")
+    model_single.to(dev)
+    model_single.eval()
+
+    X_tensor = torch.from_numpy(np.asarray(X, dtype=np.float32))
+    ds = TensorDataset(X_tensor)
+    loader = DataLoader(ds, batch_size=batch_size, shuffle=False)
+
+    batch_preds = []
+    with torch.no_grad():
+        for (bx,) in loader:
+            curr_x = bx.to(dev)  # shape: (B, Lookback, 1)
+            step_outs = []
+            for _ in range(steps):
+                out = model_single(curr_x)  # shape: (B, 1)
+                step_outs.append(out)
+                # Roll window: shift by 1, drop oldest, append prediction
+                curr_x = torch.cat([curr_x[:, 1:, :], out.unsqueeze(1)], dim=1)
+
+            pred_b = torch.cat(step_outs, dim=1).cpu().numpy()
+            batch_preds.append(pred_b)
+
+    return np.vstack(batch_preds).astype(np.float32)
+
+
 def predict_window_set(
     model: Union[nn.Module, LinearRegressionBaseline, ArimaBaseline],
     window_set: WindowSet,
+    method: str = "direct",
     batch_size: int = 64,
     device: Optional[torch.device] = None,
 ) -> np.ndarray:
@@ -64,6 +166,8 @@ def predict_window_set(
         Trained model instance.
     window_set : WindowSet
         Evaluation window set.
+    method : str
+        Forecasting method: 'direct' or 'recursive'.
     batch_size : int
         Batch size for PyTorch neural inference.
     device : Optional[torch.device]
@@ -79,22 +183,20 @@ def predict_window_set(
         return np.asarray(preds, dtype=np.float32)
 
     if isinstance(model, nn.Module):
-        dev = device if device is not None else select_device("auto")
-        model.to(dev)
-        model.eval()
-
-        X_tensor = torch.from_numpy(window_set.X).float()
-        ds = TensorDataset(X_tensor)
-        loader = DataLoader(ds, batch_size=batch_size, shuffle=False)
-
-        preds_list = []
-        with torch.no_grad():
-            for (bx,) in loader:
-                bx = bx.to(dev)
-                out = model(bx)
-                preds_list.append(out.cpu().numpy())
-
-        return np.vstack(preds_list).astype(np.float32)
+        if method == "recursive":
+            return forecast_recursive(
+                model_single=model,
+                X=window_set.X,
+                steps=window_set.horizon,
+                batch_size=batch_size,
+                device=device,
+            )
+        return forecast_direct(
+            model=model,
+            X=window_set.X,
+            batch_size=batch_size,
+            device=device,
+        )
 
     raise TypeError(f"Unsupported model type: {type(model).__name__}")
 
@@ -104,6 +206,7 @@ def evaluate_model(
     window_set: WindowSet,
     scaler: ScalerState,
     model_name: str,
+    forecast_method: str = "direct",
     batch_size: int = 64,
     device: Optional[torch.device] = None,
 ) -> ForecastResult:
@@ -119,6 +222,8 @@ def evaluate_model(
         Fitted scaler from Train partition.
     model_name : str
         Human-readable name of model.
+    forecast_method : str
+        Forecasting methodology ('direct', 'recursive', or 'baseline').
     batch_size : int
         Inference batch size.
     device : Optional[torch.device]
@@ -129,10 +234,19 @@ def evaluate_model(
     ForecastResult
         Complete evaluation artifact containing prediction table and metric breakdown.
     """
-    logger.info("Evaluating model '%s' on split '%s' (%d windows)...", model_name, window_set.split, len(window_set))
+    logger.info(
+        "Evaluating model '%s' (method=%s) on split '%s' (%d windows)...",
+        model_name, forecast_method, window_set.split, len(window_set)
+    )
 
     # 1. Scaled predictions
-    y_pred_scaled = predict_window_set(model, window_set, batch_size=batch_size, device=device)
+    y_pred_scaled = predict_window_set(
+        model=model,
+        window_set=window_set,
+        method=forecast_method,
+        batch_size=batch_size,
+        device=device,
+    )
 
     # 2. Inverse scale to USD
     y_pred_usd = scaler.inverse_transform(y_pred_scaled)
@@ -155,12 +269,14 @@ def evaluate_model(
         y_pred_scaled=y_pred_scaled,
         scaler=scaler,
         model_name=model_name,
+        forecast_method=forecast_method,
     )
 
     overall = metrics["overall"]
     logger.info(
-        "Evaluation summary for '%s' (%s): RMSE=$%.3f | MAE=$%.3f | MAPE=%.2f%% | R2=%.4f | DA=%.2f%%",
+        "Evaluation summary for '%s' [%s] (%s): RMSE=$%.3f | MAE=$%.3f | MAPE=%.2f%% | R2=%.4f | DA=%.2f%%",
         model_name,
+        forecast_method,
         window_set.split,
         overall.rmse,
         overall.mae,
@@ -177,4 +293,5 @@ def evaluate_model(
         y_pred_scaled=y_pred_scaled,
         y_pred_usd=y_pred_usd,
         y_true_usd=y_true_usd,
+        forecast_method=forecast_method,
     )

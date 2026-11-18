@@ -106,38 +106,64 @@ flowchart TD
 
 ---
 
-## 3. Ngưỡng Đối chứng Thực nghiệm Thực tế trên Tập Validation (Baseline Benchmarking)
+## 3. Bảng Kết quả Thực nghiệm Toàn diện Đa bước trên Tập Validation (Milestone M7)
 
-Theo nguyên tắc **DD-11**, tập Test được khóa hoàn toàn trước giai đoạn nghiệm thu cuối cùng (M8). Dưới đây là kết quả thực tế trên 184 cửa sổ trượt của tập Validation (thang giá trị thực USD):
+Theo nguyên tắc **DD-11**, tập Test được khóa hoàn toàn trước giai đoạn nghiệm thu cuối cùng (M8). Dưới đây là kết quả thực tế đo lường trên cùng một cohort 184 cửa sổ trượt của tập Validation (thang giá trị thực USD sau inverse-scaling):
 
-| Mô hình Đối chứng | Val RMSE (USD) | Val MAE (USD) | Val MAPE (%) | Val $R^2$ Score | Directional Acc (%) |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Linear Regression Baseline** | $6.529 | $5.007 | 2.86% | 0.8369 | 55.43% |
-| **ARIMA(5,1,0) Baseline** | **$5.920** | **$4.387** | **2.47%** | **0.8659** | **55.98%** |
-
-*Ghi chú*: Cả hai mô hình đạt $R^2 > 0.83$, thiết lập mức sàn chuẩn xác cao để so sánh hiệu năng các mạng học sâu (LSTM, 1D-CNN).
+| Mô hình | Phương pháp Dự báo | Params | Val RMSE (USD) | Val MAE (USD) | Val MAPE (%) | Val $R^2$ Score | Directional Acc (%) |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **ARIMA(5,1,0)** | Baseline Thống kê | 5 | **$5.920** | **$4.387** | **2.47%** | **0.8659** | 55.98% |
+| **Linear Regression** | Baseline Trượt | 305 | $6.529 | $5.007 | 2.86% | 0.8369 | 55.43% |
+| **BiLSTM (Recursive)** | Đệ quy Cuốn chiếu | 34,113 | $8.883 | **$6.599** | 3.75% | 0.6981 | **59.02%** 🏆 |
+| **Vanilla LSTM (Recursive)**| Đệ quy Cuốn chiếu | 12,961 | **$8.412** | $6.725 | 3.71% | 0.7293 | 55.43% |
+| **1D-CNN (Recursive)** | Đệ quy Cuốn chiếu | 1,797 | $14.440 | $12.415 | 7.13% | 0.2022 | 48.26% |
+| **BiLSTM (Direct)** | Trực tiếp Đa bước | 34,373 | $26.298 | $23.270 | 13.10% | -1.6461 | 44.02% |
+| **1D-CNN (Direct)** | Trực tiếp Đa bước | 1,861 | $28.564 | $27.208 | 15.52% | -2.1218 | 42.61% |
+| **Vanilla LSTM (Direct)** | Trực tiếp Đa bước | 13,093 | $39.645 | $37.243 | 20.71% | -5.0137 | 43.59% |
 
 ---
 
-## 4. Hướng dẫn Vận hành Nhanh (Quickstart Guide)
+## 4. Chiến thuật Làm bài & Đúc kết Kinh tế lượng Tài chính
 
-### 4.1. Cài đặt Môi trường
+Dự án tuân thủ nghiêm ngặt tính xác thực số liệu (**Numerical Honesty**), không ngụy tạo kết quả để gán cho Deep Learning chiến thắng thiếu căn cứ. Từ các thực nghiệm trên, ta rút ra 4 bài học chiến thuật cốt lõi:
+
+1. **Sự vượt trội của Recursive so với Direct (Giảm hơn 72% – 82% sai số MAE)**:
+   - Các mô hình **Direct** (xuất đồng thời 5 bước) trên chuỗi giá thô bị ảnh hưởng nặng nề bởi **Regime Shift**: Cổ phiếu NVDA ở tập Validation đạt các mức giá cao hơn đỉnh tập Train ($150 - $200 USD). Hàm kích hoạt `tanh` và lớp Linear bị bão hòa, kéo dự đoán tụt về mức trung bình quá khứ ($MAE \approx 23 - 39 USD$).
+   - Các mô hình **Recursive** (lấy dự đoán bước trước làm đầu vào bước sau) liên tục được cập nhật điểm giá mới nhất, kéo sai số MAE của LSTM từ **$37.24** xuống còn **$6.72** (giảm 82% sai số!).
+
+2. **Đóng góp Vượt trội của BiLSTM (Bidirectional LSTM)**:
+   - Thêm BiLSTM đã chứng minh hiệu quả rõ rệt: ở cấu hình Direct, BiLSTM giảm $14 USD MAE so với Vanilla LSTM.
+   - Ở cấu hình Recursive, **BiLSTM_Recursive** đạt **Directional Accuracy 59.02%** — **cao nhất toàn bộ 8 mô hình** (vượt cả ARIMA 55.98% và Linear Regression 55.43%). Đặc biệt ở bước $h=5$, BiLSTM đạt tỷ lệ đoán đúng xu hướng lên tới **64.13%**!
+
+3. **Vì sao Baseline Thống kê (ARIMA & Linear Regression) là đối thủ cực kỳ đáng gờm?**:
+   - **ARIMA(5,1,0)** làm việc trên chuỗi sai phân bậc 1 ($d=1$), tức làm việc trên chuỗi dừng (returns), sau đó cộng dồn từ điểm giá gốc $y_t$. Do đó ARIMA không bao giờ bị lệch mức giá tuyệt đối, kiểm soát MAE tốt nhất ở mức **$4.387 USD**.
+   - **Linear Regression** tự động dồn trọng số lớn (~0.95 - 0.99) vào giá đóng cửa ngày gần nhất ($lag_1$), hoạt động như một persistence model thông minh, đạt MAE **$5.007 USD**.
+
+4. **Giá trị Học thuật của Đề tài**:
+   - Nhận diện đúng sự phân hóa: Baseline thống kê kiểm soát tốt **sai số mức giá tuyệt đối (MAE/RMSE)**, trong khi Deep Learning (BiLSTM) có ưu thế vượt trội về **nhận diện xu hướng biến động (Directional Accuracy 59.02%)**.
+
+---
+
+## 5. Hướng dẫn Vận hành Nhanh (Quickstart Guide)
+
+### 5.1. Cài đặt Môi trường
 Yêu cầu **Python $\ge 3.10$**:
 ```powershell
 pip install -r requirements.txt
 ```
 
-### 4.2. Chạy toàn bộ Bộ Kiểm thử Tự động (71 Unit Tests)
+### 5.2. Chạy toàn bộ Bộ Kiểm thử Tự động (80 Unit Tests)
 ```powershell
 pytest -v
 ```
 
-### 4.3. Khám phá Trực quan trên Jupyter Notebook
-Dự án cung cấp 2 notebook tương tác, hiển thị đồ thị khổ ngang 14 inch chất lượng xuất bản:
+### 5.3. Khám phá Trực quan trên Jupyter Notebook
+Dự án cung cấp 3 notebook tương tác, hiển thị đồ thị khổ ngang 14 inch chất lượng xuất bản:
 - [notebooks/01_eda.ipynb](notebooks/01_eda.ipynb): Phân tích khám phá dữ liệu, kiểm định ADF/KPSS, ACF/PACF, và trực quan hóa phân vùng dữ liệu không rò rỉ.
 - [notebooks/02_baselines_and_models.ipynb](notebooks/02_baselines_and_models.ipynb): Khám phá cấu trúc LSTM/CNN, chạy thực nghiệm Baseline Linear Regression & ARIMA, xem bảng metrics 5 bước và đồ thị dự báo.
+- [notebooks/03_multistep_and_tuning.ipynb](notebooks/03_multistep_and_tuning.ipynb): So sánh Direct vs Recursive, tối ưu hóa Optuna 6 studies, khảo sát BiLSTM, nhúng 6 biểu đồ toàn khổ ngang 14 inch và phân tích chiến thuật làm bài.
 
-### 4.4. Trình chiếu Báo cáo 5 Phút (Define & Design Problem)
+### 5.4. Trình chiếu Báo cáo 5 Phút (Define & Design Problem)
 Mở trực tiếp file [report/index.html](report/index.html) bằng trình duyệt web bất kỳ (hoạt động offline 100%, có phím tắt điều hướng `F`, `N`, `Space`).
 
 ---

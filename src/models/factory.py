@@ -44,6 +44,17 @@ def build_model(
             num_layers=cfg.models.lstm.num_layers,
             dropout=cfg.models.lstm.dropout,
             horizon=h,
+            bidirectional=False,
+        )
+
+    if name in ("bilstm", "bi_lstm"):
+        return LSTMForecaster(
+            input_dim=1,
+            hidden_dim=cfg.models.lstm.hidden_dim,
+            num_layers=cfg.models.lstm.num_layers,
+            dropout=cfg.models.lstm.dropout,
+            horizon=h,
+            bidirectional=True,
         )
 
     if name in ("cnn", "1d_cnn", "cnn1d"):

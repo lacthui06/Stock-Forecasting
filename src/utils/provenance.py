@@ -83,6 +83,12 @@ class RunContext:
         self.predictions_dir = self.run_dir / "predictions"
         self.metrics_dir = self.run_dir / "metrics"
         self.plots_dir = self.run_dir / "plots"
+        self._extra: Dict[str, Any] = {}
+
+    def record(self, key: str, value: Any) -> None:
+        """Record arbitrary provenance metadata key-value."""
+        self._extra[key] = value
+        self.save_provenance()
 
     def init_layout(self) -> None:
         """Create all subdirectories if not yet present."""
@@ -107,11 +113,14 @@ class RunContext:
 
     def save_provenance(self, meta: Optional[Dict[str, Any]] = None) -> Path:
         """Write provenance.json containing run metadata and source traces."""
+        merged_extra = dict(self._extra)
+        if meta:
+            merged_extra.update(meta)
         prov = {
             "run_id": self.run_id,
             "created_at_utc": datetime.now(timezone.utc).isoformat(),
             "git_commit": get_git_commit(),
-            "extra": meta or {}
+            "extra": merged_extra,
         }
         out_path = self.run_dir / "provenance.json"
         return write_json(out_path, prov)

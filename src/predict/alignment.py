@@ -19,6 +19,7 @@ def build_prediction_table(
     y_pred_scaled: np.ndarray,
     scaler: ScalerState,
     model_name: str,
+    forecast_method: str = "direct",
 ) -> pd.DataFrame:
     """Build a standardized long-format DataFrame of multi-step predictions.
     
@@ -32,13 +33,15 @@ def build_prediction_table(
         Fitted scaler used to inverse transform predictions and targets to USD.
     model_name : str
         Identifier of the forecasting model.
+    forecast_method : str
+        Forecasting methodology ('direct', 'recursive', or 'baseline').
         
     Returns
     -------
     pd.DataFrame
         Long-format DataFrame with columns:
         ['origin_date', 'target_date', 'step', 'y_true_usd', 'y_pred_usd',
-         'error_usd', 'abs_error_usd', 'model_name', 'split']
+         'error_usd', 'abs_error_usd', 'model_name', 'forecast_method', 'split']
     """
     yp_s = np.asarray(y_pred_scaled, dtype=np.float32)
     yt_s = np.asarray(window_set.Y, dtype=np.float32)
@@ -75,6 +78,7 @@ def build_prediction_table(
                 "error_usd": err,
                 "abs_error_usd": abs(err),
                 "model_name": model_name,
+                "forecast_method": forecast_method,
                 "split": window_set.split,
             })
 

@@ -9,10 +9,19 @@ Phân hệ `src/evaluation/` tính toán các thước đo định lượng chu�
 | Module | Mô tả vai trò |
 | :--- | :--- |
 | [metrics.py](metrics.py) | Cài đặt các hàm tính toán `calculate_metrics()`, phân rã đa bước `calculate_multistep_metrics()`, và hàm chuyển đổi sang bảng `metrics_to_dataframe()`. |
+| [plots.py](plots.py) | Engine vẽ biểu đồ khoa học toàn khổ ngang (14 inches wide, 300 DPI, stacked vertically): `plot_loss_curves`, `plot_multistep_trajectories`, `plot_error_by_step`, `plot_model_comparison_bar`, `plot_residual_distribution`. |
 
 ---
 
-## 2. Công thức và Định nghĩa 5 Chỉ số Đo lường
+## 2. Quy chuẩn Trực quan hóa Khoa học (Visual Rules)
+
+- **Kích thước chuẩn**: Chiều ngang 14 inches, độ phân giải 300 DPI (`figsize=(14, 5)` hoặc `(14, 6)`).
+- **Cấm co cụm**: Tuyệt đối không chia 2 cột hay lưới 4 ô co cụm. Toàn bộ hình ảnh được xếp chồng dọc.
+- **Trục và đơn vị**: Ghi rõ đơn vị giá trị thực tế (USD, Epoch, Step $h \in [1..5]$), có chú giải (legend) nền sáng tương phản cao.
+
+---
+
+## 3. Công thức và Định nghĩa 5 Chỉ số Đo lường
 
 1. **RMSE (Root Mean Squared Error)**:
    $$\text{RMSE} = \sqrt{\frac{1}{N} \sum_{i=1}^N (y_i - \hat{y}_i)^2}$$

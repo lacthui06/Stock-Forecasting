@@ -11,7 +11,13 @@ from src.datasets.windows import WindowSet
 from src.models.baselines import LinearRegressionBaseline
 from src.models.lstm import LSTMForecaster
 from src.predict.alignment import assert_common_cohort, build_prediction_table
-from src.predict.forecaster import ForecastResult, evaluate_model, predict_window_set
+from src.predict.forecaster import (
+    ForecastResult,
+    evaluate_model,
+    forecast_direct,
+    forecast_recursive,
+    predict_window_set,
+)
 from src.utils.errors import ShapeError
 
 
@@ -129,3 +135,78 @@ def test_evaluate_model_pipeline():
     assert result.metrics["overall"].rmse > 0.0
     assert result.y_pred_usd.shape == (12, 5)
     assert result.y_true_usd.shape == (12, 5)
+
+
+def test_forecast_direct():
+    """Verify forecast_direct yields shape (N, horizon) and finite values."""
+    N, L, H = 14, 60, 5
+    X = np.random.uniform(0.1, 0.9, size=(N, L, 1)).astype(np.float32)
+    model = LSTMForecaster(input_dim=1, hidden_dim=16, num_layers=1, horizon=H)
+
+    preds = forecast_direct(model, X, batch_size=8)
+    assert preds.shape == (N, H)
+    assert np.isfinite(preds).all()
+    assert preds.dtype == np.float32
+
+
+def test_forecast_recursive_and_anti_leakage_spy():
+    """Verify forecast_recursive rolls out step-by-step without reading future actuals (E08)."""
+    N, L, steps = 10, 30, 5
+    X = np.random.uniform(0.2, 0.8, size=(N, L, 1)).astype(np.float32)
+    # Distinct ground truth that must never be leaked
+    Y_future_actuals = np.full((N, steps), 999.0, dtype=np.float32)
+
+    class SpySingleStepModel(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.horizon = 1
+            self.calls = []
+
+        def forward(self, x: torch.Tensor) -> torch.Tensor:
+            # Capture the input tensor seen by the model
+            x_np = x.detach().cpu().numpy()
+            self.calls.append(x_np.copy())
+            # Return predictable deterministic output: last observation + 0.05
+            return x[:, -1, :] + 0.05
+
+    spy_model = SpySingleStepModel()
+    preds = forecast_recursive(spy_model, X, steps=steps, batch_size=N)
+
+    # 1. Output shape contract
+    assert preds.shape == (N, steps)
+    assert np.isfinite(preds).all()
+
+    # 2. Anti-leakage verification:
+    # Model was called exactly `steps` times
+    assert len(spy_model.calls) == steps
+
+    for step_idx, call_input in enumerate(spy_model.calls):
+        # Must never contain any future ground truth (999.0)
+        assert 999.0 not in call_input
+
+        if step_idx > 0:
+            # At step h > 0, the newest input at index -1 MUST equal the previous prediction
+            expected_prev_pred = preds[:, step_idx - 1]
+            actual_appended = call_input[:, -1, 0]
+            np.testing.assert_allclose(actual_appended, expected_prev_pred, rtol=1e-5)
+
+
+def test_evaluate_model_recursive_pipeline():
+    """Verify evaluate_model works seamlessly with forecast_method='recursive'."""
+    ws = create_dummy_window_set(N=8, L=30, H=5)
+    scaler = create_dummy_scaler()
+    single_lstm = LSTMForecaster(input_dim=1, hidden_dim=16, num_layers=1, horizon=1)
+
+    result = evaluate_model(
+        single_lstm,
+        ws,
+        scaler,
+        model_name="LSTM_Recursive",
+        forecast_method="recursive",
+    )
+
+    assert isinstance(result, ForecastResult)
+    assert result.forecast_method == "recursive"
+    assert result.predictions_df["forecast_method"].iloc[0] == "recursive"
+    assert len(result.predictions_df) == 8 * 5
+    assert result.y_pred_usd.shape == (8, 5)

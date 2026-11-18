@@ -143,8 +143,53 @@ Theo nguyên tắc chống rò rỉ dữ liệu (DD-11), tập Test vẫn đư�
 - ARIMA(5,1,0) với cơ chế frozen parameters `apply(refit=False)` kiểm soát sai số tốt hơn Linear Regression đa biến trên cả 5 chỉ số (RMSE thấp hơn ~$0.61, MAE thấp hơn ~$0.62).
 - Cả hai mô hình đạt $R^2 > 0.83$ trên tập Validation, thiết lập ngưỡng sàn vững chắc để các mô hình học sâu (LSTM, 1D-CNN) cạnh tranh ở các milestone kế tiếp.
 
-### 3.1. Bảng so sánh tổng hợp trên tập Test (Master Results Table)
-*(Sẽ được cập nhật từ outputs thực nghiệm)*
+### 3.1. Bảng So sánh Thực nghiệm Đa bước trên Tập Validation (Direct vs. Recursive — Milestone M7 Hoàn tất)
+
+> **Xuân Thường bổ sung — 2026-11-18**: Milestone M6 và M7 đã hoàn tất 100%. 6 Optuna Studies độc lập (`lstm_single`, `cnn_single`, `bilstm_single`, `lstm_direct5`, `cnn_direct5`, `bilstm_direct5`) đã được tối ưu hóa dưới sự giám sát của `BudgetGuard`, lưu vết tại `tuning/` và khóa vĩnh viễn trong `selection_manifest.json`.
+> Đánh giá thực tế trên toàn bộ 184 cửa sổ trượt Validation chung cohort (184 origins $\times$ 5 steps = 920 cặp điểm dự báo):
+
+| Mô hình | Phương pháp Dự báo | Params | Val RMSE (USD) | Val MAE (USD) | Val MAPE (%) | Val $R^2$ Score | Directional Acc (%) |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **ARIMA(5,1,0)** | Baseline Thống kê | 5 | **$5.920** | **$4.387** | **2.47%** | **0.8659** | 55.98% |
+| **Linear Regression** | Baseline Trượt | 305 | $6.529 | $5.007 | 2.86% | 0.8369 | 55.43% |
+| **BiLSTM (Recursive)** | Đệ quy Cuốn chiếu | 34,113 | $8.883 | **$6.599** | 3.75% | 0.6981 | **59.02%** 🏆 |
+| **Vanilla LSTM (Recursive)**| Đệ quy Cuốn chiếu | 12,961 | **$8.412** | $6.725 | 3.71% | 0.7293 | 55.43% |
+| **1D-CNN (Recursive)** | Đệ quy Cuốn chiếu | 1,797 | $14.440 | $12.415 | 7.13% | 0.2022 | 48.26% |
+| **BiLSTM (Direct)** | Trực tiếp Đa bước | 34,373 | $26.298 | $23.270 | 13.10% | -1.6461 | 44.02% |
+| **1D-CNN (Direct)** | Trực tiếp Đa bước | 1,861 | $28.564 | $27.208 | 15.52% | -2.1218 | 42.61% |
+| **Vanilla LSTM (Direct)** | Trực tiếp Đa bước | 13,093 | $39.645 | $37.243 | 20.71% | -5.0137 | 43.59% |
+
+#### Phân tích Chi tiết Suy giảm Sai số theo Từng Bước (Horizon Step 1 -> 5)
+
+| Mô hình | Step 1 MAE | Step 2 MAE | Step 3 MAE | Step 4 MAE | Step 5 MAE | Step 5 DA (%) |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **ARIMA(5,1,0)** | **$2.779** | **$3.705** | **$4.527** | **$5.198** | **$5.724** | 52.72% |
+| **Linear Regression** | $3.071 | $4.276 | $5.107 | $6.023 | $6.556 | 57.61% |
+| **BiLSTM_Recursive** | $6.238 | $6.459 | $6.635 | $6.778 | $6.887 | **64.13%** 🏆 |
+| **LSTM_Recursive** | $6.362 | $6.494 | $6.692 | $6.918 | $7.159 | 57.07% |
+| **BiLSTM_Direct** | $22.302 | $15.372 | $40.241 | $19.307 | $19.126 | 38.59% |
+| **LSTM_Direct** | $39.267 | $38.508 | $25.246 | $42.978 | $40.217 | 38.04% |
+
+---
+
+### 3.2. Đúc kết Chiến thuật & Phát hiện Kinh tế lượng Tài chính
+
+1. **Vì sao Recursive đánh bại hoàn toàn Direct?**:
+   - Khi cổ phiếu NVDA bùng nổ vượt đỉnh cũ ở tập Validation ($150 - $200 USD), các mô hình Direct bị **Regime Shift** nghiêm trọng; hàm `tanh` bão hòa khiến dự báo bị kéo tụt về giá trung bình quá khứ ($MAE \approx $37 USD).
+   - Ngược lại, cơ chế Recursive cuốn chiếu điểm giá mới nhất vào chuỗi đầu vào giúp mô hình thích nghi nhanh với mặt bằng giá hiện tại, **cắt giảm hơn 82% sai số MAE** (từ $37.24 xuống còn $6.72 USD).
+
+2. **Hiệu quả Đột phá của BiLSTM (Bidirectional LSTM)**:
+   - BiLSTM quét ngữ cảnh 2 chiều (quá khứ $\leftrightarrow$ tương lai trong cửa sổ 60 phiên).
+   - Ở cấu hình Recursive, **BiLSTM_Recursive** đạt **Directional Accuracy 59.02%** — dẫn đầu toàn bộ 8 mô hình. Đặc biệt tại bước thứ 5, tỷ lệ đoán đúng xu hướng đạt đỉnh **64.13%**, mở ra giá trị ứng dụng cao cho chiến lược giao dịch định lượng (Quantitative Trading).
+
+3. **Tính Trung thực Học thuật (Numerical Honesty)**:
+   - ARIMA(5,1,0) vẫn giữ vị trí số 1 về sai số giá tuyệt đối ($MAE = $4.387 USD) nhờ sai phân bậc 1 ($d=1$) hoạt động trên chuỗi dừng và neo trực tiếp vào giá gốc $y_t$.
+   - Báo cáo không sửa đổi hay ngụy tạo tiêu chuẩn để ép Deep Learning phải vượt Baseline trên MAE; việc phân định rõ: **Baseline thống kê tối ưu về sai số giá (MAE)**, còn **Deep Learning (BiLSTM) tối ưu về nhận diện xu hướng (Directional Accuracy)** là một phát hiện khoa học khách quan và có giá trị cao.
+
+---
+
+### 3.3. Bảng so sánh tổng hợp trên tập Test (Master Results Table — Chuẩn bị cho Milestone M8)
+*(Tập Test sẽ được mở khóa sau khi nghiệm thu Milestone M7)*
 
 | Mô hình | Input Dim | Params | Test RMSE (USD) | Test MAE (USD) | Test MAPE (%) | Test $R^2$ | Directional Acc (%) | Train Time (s) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |

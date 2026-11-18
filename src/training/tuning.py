@@ -28,7 +28,7 @@ from src.training.runtime import Timer, select_device
 from src.training.trainer import FitResult, fit
 from src.utils.config import AppConfig, TrainingConfig
 from src.utils.errors import BudgetExceededError, StockVisionError
-from src.utils.io import ensure_dir, read_json, relpath_str, write_json
+from src.utils.io import ensure_dir, read_json, relpath_str, sha256_file, write_json
 from src.utils.logging_utils import get_logger
 from src.utils.provenance import RunContext
 
@@ -255,7 +255,7 @@ def run_study(
         lr = trial.suggest_float("lr", 1e-4, 1e-2, log=True)
         weight_decay = trial.suggest_float("weight_decay", 1e-6, 1e-3, log=True)
 
-        if "lstm" in study_name:
+        if "bilstm" in study_name or "bi_lstm" in study_name:
             hidden_dim = trial.suggest_categorical("hidden_dim", [32, 64, 128])
             model = LSTMForecaster(
                 input_dim=1,
@@ -263,6 +263,7 @@ def run_study(
                 num_layers=2,
                 dropout=0.2,
                 horizon=train_ws.horizon,
+                bidirectional=True,
             )
             sampled_params = {
                 "lr": lr,
@@ -270,6 +271,25 @@ def run_study(
                 "hidden_dim": hidden_dim,
                 "num_layers": 2,
                 "dropout": 0.2,
+                "bidirectional": True,
+            }
+        elif "lstm" in study_name:
+            hidden_dim = trial.suggest_categorical("hidden_dim", [32, 64, 128])
+            model = LSTMForecaster(
+                input_dim=1,
+                hidden_dim=hidden_dim,
+                num_layers=2,
+                dropout=0.2,
+                horizon=train_ws.horizon,
+                bidirectional=False,
+            )
+            sampled_params = {
+                "lr": lr,
+                "weight_decay": weight_decay,
+                "hidden_dim": hidden_dim,
+                "num_layers": 2,
+                "dropout": 0.2,
+                "bidirectional": False,
             }
         elif "cnn" in study_name:
             channels = trial.suggest_categorical("channels", [32, 64, 128])
@@ -393,3 +413,64 @@ def run_study(
         best_checkpoint_path=best_record.checkpoint_path or "",
         trials=all_records,
     )
+
+
+def lock_selection_manifest(
+    studies: Dict[str, StudyResult],
+    ctx: RunContext,
+    baseline_refs: Optional[Dict[str, Any]] = None,
+) -> Path:
+    """Compile and permanently lock selection_manifest.json with integrity hashes.
+    
+    Adheres strictly to DESIGN.md Section 5.3 (Data contracts):
+    - study, trial_id, objective, checkpoint_sha256
+    - baseline_refs
+    - locked_at timestamp
+    - sets selection_locked = True
+    
+    Parameters
+    ----------
+    studies : Dict[str, StudyResult]
+        Dictionary mapping study_name -> StudyResult.
+    ctx : RunContext
+        Active run context.
+    baseline_refs : Optional[Dict[str, Any]]
+        Optional reference metadata for baselines (Linear Regression, ARIMA).
+        
+    Returns
+    -------
+    Path
+        Path to locked selection_manifest.json.
+    """
+    from datetime import datetime, timezone
+
+    locked_studies = {}
+    for s_name, res in studies.items():
+        ckpt_path = Path(res.best_checkpoint_path)
+        if not ckpt_path.is_absolute():
+            ckpt_path = Path.cwd() / ckpt_path
+
+        ckpt_hash = sha256_file(ckpt_path) if ckpt_path.exists() else ""
+        locked_studies[s_name] = {
+            "trial_id": res.best_trial_id,
+            "objective_val_mse_scaled": float(res.best_val_mse),
+            "best_params": res.best_params,
+            "checkpoint_path": relpath_str(ckpt_path),
+            "checkpoint_sha256": ckpt_hash,
+        }
+
+    manifest_data = {
+        "run_id": ctx.run_id,
+        "selection_locked": True,
+        "locked_at": datetime.now(timezone.utc).isoformat(),
+        "studies": locked_studies,
+        "baseline_refs": baseline_refs or {},
+    }
+
+    manifest_path = ctx.models_dir / "selection_manifest.json"
+    write_json(manifest_path, manifest_data)
+    ctx.record("selection_locked", True)
+    ctx.record("selection_manifest_path", relpath_str(manifest_path))
+
+    logger.info("Successfully locked selection manifest -> %s (%d studies)", relpath_str(manifest_path), len(studies))
+    return manifest_path

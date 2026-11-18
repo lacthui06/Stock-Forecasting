@@ -13,7 +13,7 @@ from src.utils.errors import ShapeError
 
 
 class LSTMForecaster(nn.Module):
-    """Vanilla LSTM Multi-step / Single-step Time-Series Forecaster.
+    """Vanilla LSTM / BiLSTM Multi-step / Single-step Time-Series Forecaster.
     
     Parameters
     ----------
@@ -27,6 +27,8 @@ class LSTMForecaster(nn.Module):
         Dropout probability between stacked LSTM layers (only applied if num_layers > 1).
     horizon : int
         Forecast horizon (H=1 for single-step, H=5 for multi-step direct).
+    bidirectional : bool
+        Whether to configure Bidirectional LSTM (default: False).
     """
 
     def __init__(
@@ -36,6 +38,7 @@ class LSTMForecaster(nn.Module):
         num_layers: int = 2,
         dropout: float = 0.2,
         horizon: int = 1,
+        bidirectional: bool = False,
     ) -> None:
         super().__init__()
         self.input_dim = input_dim
@@ -43,6 +46,7 @@ class LSTMForecaster(nn.Module):
         self.num_layers = num_layers
         self.dropout = dropout
         self.horizon = horizon
+        self.bidirectional = bidirectional
 
         lstm_dropout = dropout if num_layers > 1 else 0.0
         self.lstm = nn.LSTM(
@@ -51,8 +55,10 @@ class LSTMForecaster(nn.Module):
             num_layers=num_layers,
             batch_first=True,
             dropout=lstm_dropout,
+            bidirectional=bidirectional,
         )
-        self.fc = nn.Linear(hidden_dim, horizon)
+        fc_in = hidden_dim * 2 if bidirectional else hidden_dim
+        self.fc = nn.Linear(fc_in, horizon)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         """Forward pass.
@@ -69,11 +75,19 @@ class LSTMForecaster(nn.Module):
         """
         validate_input_tensor(x, expected_dim=3, expected_channels=self.input_dim, min_lookback=1)
 
-        # out: (Batch, Lookback, hidden_dim), (h_n, c_n)
-        out, _ = self.lstm(x)
+        # out: (Batch, Lookback, hidden_dim * num_directions), (h_n, c_n)
+        out, (h_n, _) = self.lstm(x)
 
-        # Readout from the final time-step
-        last_hidden = out[:, -1, :]  # shape: (Batch, hidden_dim)
+        if self.bidirectional:
+            # h_n shape: (num_layers * 2, Batch, hidden_dim)
+            # Top layer forward: h_n[-2, :, :]
+            # Top layer backward: h_n[-1, :, :]
+            h_forward = h_n[-2, :, :]
+            h_backward = h_n[-1, :, :]
+            last_hidden = torch.cat([h_forward, h_backward], dim=1)
+        else:
+            # Readout from the final time-step of unidirectional sequence
+            last_hidden = out[:, -1, :]  # shape: (Batch, hidden_dim)
 
         preds = self.fc(last_hidden)  # shape: (Batch, horizon)
         return preds

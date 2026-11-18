@@ -170,6 +170,37 @@ class TestFactory:
         arima = build_model("arima", cfg)
         assert isinstance(arima, ArimaBaseline)
 
+        bilstm = build_model("bilstm", cfg)
+        assert isinstance(bilstm, LSTMForecaster)
+        assert bilstm.bidirectional is True
+        assert bilstm.fc.in_features == cfg.models.lstm.hidden_dim * 2
+
+    def test_bilstm_forward_and_params(self):
+        batch_size = 8
+        lookback = 60
+        horizon = 5
+        hidden_dim = 32
+        model = LSTMForecaster(
+            input_dim=1,
+            hidden_dim=hidden_dim,
+            num_layers=2,
+            dropout=0.2,
+            horizon=horizon,
+            bidirectional=True,
+        )
+        x = torch.randn(batch_size, lookback, 1)
+        out = model(x)
+        assert out.shape == (batch_size, horizon)
+        assert model.count_parameters() > 0
+
+        # Gradient backprop
+        loss = out.sum()
+        loss.backward()
+        for name, param in model.named_parameters():
+            if param.requires_grad:
+                assert param.grad is not None
+                assert not torch.isnan(param.grad).any()
+
     def test_build_unknown_model_raises(self):
         cfg = AppConfig()
         with pytest.raises(ConfigError):
