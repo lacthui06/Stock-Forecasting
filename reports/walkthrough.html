@@ -294,31 +294,40 @@
 
         /* Subsection Headings */
         .subsection-title {
-            font-size: 1.12rem;
+            font-size: 1.15rem;
             font-weight: 700;
             color: var(--primary);
-            margin: 2.25rem 0 1rem;
-            padding-bottom: 0.4rem;
-            border-bottom: 1px dashed var(--border);
+            margin: 2.25rem 0 1.25rem;
+            padding-bottom: 0.45rem;
+            border-bottom: 2px solid #e2e8f0;
             display: flex;
             align-items: center;
             justify-content: space-between;
         }
 
-        /* Structured Figure Cards */
+        /* 1 HÀNG 1 ẢNH — VERTICAL STACK LAYOUT (FULL WIDTH) */
+        .image-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 2.5rem;
+            margin: 1.75rem 0 2.5rem;
+            width: 100%;
+        }
+
         .image-card {
             background: #ffffff;
             border: 1px solid var(--border);
-            border-radius: 12px;
+            border-radius: 14px;
             overflow: hidden;
-            margin: 1.5rem 0 2rem;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+            margin: 0;
+            width: 100%;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
             transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
         }
 
         .image-card:hover {
             transform: translateY(-3px);
-            box-shadow: 0 12px 24px -6px rgba(0, 0, 0, 0.1);
+            box-shadow: 0 14px 28px -6px rgba(0, 0, 0, 0.12);
             border-color: #cbd5e1;
         }
 
@@ -329,32 +338,38 @@
             overflow: hidden;
             cursor: zoom-in;
             text-align: center;
-            padding: 1.25rem;
+            padding: 1.5rem 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 380px;
         }
 
         .image-card img {
             width: 100%;
-            max-height: 520px;
+            max-width: 1140px;
+            max-height: 640px;
             object-fit: contain;
             display: block;
             margin: 0 auto;
+            border-radius: 6px;
             transition: transform 0.25s ease;
         }
 
         .image-card:hover img {
-            transform: scale(1.015);
+            transform: scale(1.008);
         }
 
         .zoom-hint {
             position: absolute;
-            bottom: 12px;
-            right: 12px;
-            background: rgba(15, 23, 42, 0.75);
+            bottom: 14px;
+            right: 14px;
+            background: rgba(15, 23, 42, 0.8);
             backdrop-filter: blur(4px);
             color: #ffffff;
-            font-size: 0.75rem;
+            font-size: 0.78rem;
             font-weight: 600;
-            padding: 0.3rem 0.75rem;
+            padding: 0.35rem 0.85rem;
             border-radius: 6px;
             opacity: 0;
             transition: opacity 0.2s ease;
@@ -366,7 +381,7 @@
         }
 
         .image-card figcaption {
-            padding: 1.25rem 1.5rem;
+            padding: 1.35rem 1.75rem;
             background: #ffffff;
         }
 
@@ -374,65 +389,33 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            margin-bottom: 0.5rem;
+            margin-bottom: 0.55rem;
             flex-wrap: wrap;
             gap: 0.5rem;
         }
 
         .image-card-title {
-            font-size: 1.05rem;
+            font-size: 1.1rem;
             font-weight: 700;
             color: var(--primary);
         }
 
         .image-card-takeaway {
-            font-size: 0.9rem;
+            font-size: 0.93rem;
             color: var(--text-dark);
-            line-height: 1.55;
-            margin-top: 0.35rem;
+            line-height: 1.6;
+            margin-top: 0.4rem;
         }
 
         .image-card-footer {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            font-size: 0.78rem;
+            font-size: 0.8rem;
             color: var(--text-muted);
             border-top: 1px solid #f1f5f9;
-            margin-top: 0.85rem;
-            padding-top: 0.65rem;
-        }
-
-        /* 2-Column Comparison Layout */
-        .grid-comparison {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
-            gap: 1.75rem;
-            margin: 1.5rem 0 2rem;
-        }
-
-        @media (max-width: 820px) {
-            .grid-comparison {
-                grid-template-columns: 1fr;
-            }
-        }
-
-        /* 3-Column Sequence Layout */
-        .grid-trio {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
-            gap: 1.5rem;
-            margin: 1.5rem 0 2rem;
-        }
-
-        @media (max-width: 768px) {
-            .grid-trio {
-                grid-template-columns: 1fr;
-            }
-        }
-
-        .grid-trio .image-card img {
-            max-height: 320px;
+            margin-top: 0.95rem;
+            padding-top: 0.75rem;
         }
 
         /* Tables */
@@ -634,8 +617,8 @@
         .modal-content {
             position: relative;
             z-index: 10;
-            max-width: 92vw;
-            max-height: 92vh;
+            max-width: 94vw;
+            max-height: 94vh;
             background: #0f172a;
             border-radius: 12px;
             overflow: hidden;
@@ -677,12 +660,12 @@
             background: #090d16;
             padding: 1.5rem;
             overflow: hidden;
-            max-height: 76vh;
+            max-height: 78vh;
         }
 
         .modal-image-wrapper img {
             max-width: 100%;
-            max-height: 72vh;
+            max-height: 75vh;
             object-fit: contain;
             border-radius: 6px;
             background: #ffffff;
@@ -1032,12 +1015,13 @@ def fit_scaler(series: pd.Series, split_manifest: SplitManifest) -> ScalerState:
         </div>
 
         <h4 class="subsection-title">
-            <span>3.2. Hệ Thống Biểu Đồ Trực Quan Hóa Khám Phá EDA (Visual Portfolio)</span>
-            <span class="badge badge-success">10 Artifacts (300 DPI)</span>
+            <span>3.2. Hệ Thống 10 Biểu Đồ Khám Phá EDA (Trực Quan Hóa Khổ Rộng 1 Hàng 1 Ảnh)</span>
+            <span class="badge badge-success">10 Artifacts (300 DPI Full-Width)</span>
         </h4>
 
-        <!-- EDA Grid Pair 1: Series & ACF/PACF -->
-        <div class="grid-comparison">
+        <!-- EDA 1-Image-Per-Row Vertical Stack -->
+        <div class="image-stack">
+            <!-- Hình 3.1 -->
             <figure class="image-card">
                 <div class="image-card-img-wrap">
                     <img src="../outputs/published/eda/eda_train_series_and_diff.png" alt="Chuỗi giá gốc và Sai phân bậc 1 NVDA" loading="lazy">
@@ -1045,17 +1029,18 @@ def fit_scaler(series: pd.Series, split_manifest: SplitManifest) -> ScalerState:
                 </div>
                 <figcaption>
                     <div class="image-card-title-row">
-                        <span class="image-card-title">Chuỗi Giá Đóng Cửa & Chuỗi Sai Phân Bậc 1</span>
-                        <span class="badge badge-info">ADF Test p=2.55e-7</span>
+                        <span class="image-card-title">Hình 3.1: Chuỗi Giá Đóng Cửa & Chuỗi Sai Phân Bậc 1 ($\Delta Close$)</span>
+                        <span class="badge badge-info">ADF Test p = 2.55e-7</span>
                     </div>
                     <div class="image-card-takeaway">Đồ thị minh chứng rõ rệt sự chuyển đổi: chuỗi giá gốc tăng mạnh không dừng theo đà tăng AI, trong khi chuỗi sai phân $\Delta Close$ dao động ổn định quanh mức trung bình 0, xác nhận tính dừng cấp thiết cho mô hình thống kê.</div>
                     <div class="image-card-footer">
                         <span>outputs/published/eda/eda_train_series_and_diff.png</span>
-                        <span>Độ phân giải: 300 DPI</span>
+                        <span>Độ phân giải: 300 DPI &bull; Khổ ngang: 14 inches</span>
                     </div>
                 </figcaption>
             </figure>
 
+            <!-- Hình 3.2 -->
             <figure class="image-card">
                 <div class="image-card-img-wrap">
                     <img src="../outputs/published/eda/eda_acf_pacf.png" alt="Hàm tự tương quan ACF và PACF" loading="lazy">
@@ -1063,20 +1048,18 @@ def fit_scaler(series: pd.Series, split_manifest: SplitManifest) -> ScalerState:
                 </div>
                 <figcaption>
                     <div class="image-card-title-row">
-                        <span class="image-card-title">Hàm Tự Tương Quan (ACF) & Tự Tương Quan Riêng Phần (PACF)</span>
-                        <span class="badge badge-info">Độ trễ tối ưu: Lag 1-5</span>
+                        <span class="image-card-title">Hình 3.2: Hàm Tự Tương Quan (ACF) & Tự Tương Quan Riêng Phần (PACF)</span>
+                        <span class="badge badge-info">Độ trễ tối ưu: Lag 1 &rarr; 5</span>
                     </div>
                     <div class="image-card-takeaway">ACF của chuỗi gốc suy giảm rất chậm (đặc trưng non-stationary), trong khi PACF của chuỗi sai phân cắt cụt nhanh sau lag 1 và lag 5. Bằng chứng toán học này trực tiếp chứng minh tính hợp lý của cấu hình $ARIMA(5,1,0)$ và horizon $H=5$.</div>
                     <div class="image-card-footer">
                         <span>outputs/published/eda/eda_acf_pacf.png</span>
-                        <span>Confidence Interval: 95%</span>
+                        <span>Khoảng tin cậy: 95% Confidence Interval</span>
                     </div>
                 </figcaption>
             </figure>
-        </div>
 
-        <!-- EDA Grid Pair 2: Distribution & Split Timeline -->
-        <div class="grid-comparison">
+            <!-- Hình 3.3 -->
             <figure class="image-card">
                 <div class="image-card-img-wrap">
                     <img src="../outputs/published/eda/eda_distribution.png" alt="Phân phối giá Train và Log Return" loading="lazy">
@@ -1084,17 +1067,18 @@ def fit_scaler(series: pd.Series, split_manifest: SplitManifest) -> ScalerState:
                 </div>
                 <figcaption>
                     <div class="image-card-title-row">
-                        <span class="image-card-title">Phân Phối Giá & Tỷ Suất Sinh Lời Log Return</span>
+                        <span class="image-card-title">Hình 3.3: Phân Phối Giá Đóng Cửa & Tỷ Suất Sinh Lời Log Return</span>
                         <span class="badge badge-info">Kurtosis = 5.82</span>
                     </div>
                     <div class="image-card-takeaway">Histogram tỷ suất sinh lời ngày có dạng phân phối đuôi dày (fat-tailed leptokurtic), kurtosis vượt trội so với phân phối chuẩn Gauss, phản ánh đặc thù rủi ro biến động đột ngột của cổ phiếu công nghệ cao.</div>
                     <div class="image-card-footer">
                         <span>outputs/published/eda/eda_distribution.png</span>
-                        <span>N = 877 phiên Train</span>
+                        <span>Quy mô: 877 phiên tập Train</span>
                     </div>
                 </figcaption>
             </figure>
 
+            <!-- Hình 3.4 -->
             <figure class="image-card">
                 <div class="image-card-img-wrap">
                     <img src="../outputs/published/eda/eda_split_timeline.png" alt="Trục thời gian phân chia 70/15/15" loading="lazy">
@@ -1102,7 +1086,7 @@ def fit_scaler(series: pd.Series, split_manifest: SplitManifest) -> ScalerState:
                 </div>
                 <figcaption>
                     <div class="image-card-title-row">
-                        <span class="image-card-title">Trục Thời Gian Phân Chia Tập Dữ Liệu (70/15/15)</span>
+                        <span class="image-card-title">Hình 3.4: Trục Thời Gian Phân Chia Tập Dữ Liệu 70/15/15</span>
                         <span class="badge badge-success">Khóa mốc cố định</span>
                     </div>
                     <div class="image-card-takeaway">Trực quan hóa sự phân định thời gian tuyệt đối: Train (877 phiên), Validation (188 phiên), Test (189 phiên). Không có sự chồng lấn thời gian, bảo toàn nghiêm ngặt ranh giới tương lai theo tiêu chuẩn kiểm định không rò rỉ.</div>
@@ -1112,10 +1096,8 @@ def fit_scaler(series: pd.Series, split_manifest: SplitManifest) -> ScalerState:
                     </div>
                 </figcaption>
             </figure>
-        </div>
 
-        <!-- EDA Grid Trio: Decomposition, Volatility, Calendar -->
-        <div class="grid-trio">
+            <!-- Hình 3.5 -->
             <figure class="image-card">
                 <div class="image-card-img-wrap">
                     <img src="../outputs/published/eda/eda_decomposition.png" alt="Phân rã chuỗi thời gian Trend - Seasonal - Residual" loading="lazy">
@@ -1123,15 +1105,18 @@ def fit_scaler(series: pd.Series, split_manifest: SplitManifest) -> ScalerState:
                 </div>
                 <figcaption>
                     <div class="image-card-title-row">
-                        <span class="image-card-title">Phân Rã Chuỗi Thời Gian</span>
+                        <span class="image-card-title">Hình 3.5: Phân Rã Chuỗi Thời Gian (Trend &mdash; Seasonality &mdash; Residuals)</span>
+                        <span class="badge badge-info">Additive Model</span>
                     </div>
-                    <div class="image-card-takeaway">Tách bạch Trend tăng trưởng lũy thừa, Seasonality chu kỳ tuần/tháng yếu và Residuals biến động ngẫu nhiên.</div>
+                    <div class="image-card-takeaway">Tách bạch rõ rệt Trend tăng trưởng lũy thừa dài hạn, Seasonality chu kỳ tuần/tháng yếu và Residuals biến động ngẫu nhiên; khẳng định phần lớn phương sai nằm ở xu hướng động lượng.</div>
                     <div class="image-card-footer">
                         <span>outputs/published/eda/eda_decomposition.png</span>
+                        <span>Chu kỳ: 252 phiên giao dịch/năm</span>
                     </div>
                 </figcaption>
             </figure>
 
+            <!-- Hình 3.6 -->
             <figure class="image-card">
                 <div class="image-card-img-wrap">
                     <img src="../outputs/published/eda/eda_rolling_volatility.png" alt="Cụm biến động ARCH effect 20d vs 60d" loading="lazy">
@@ -1139,15 +1124,18 @@ def fit_scaler(series: pd.Series, split_manifest: SplitManifest) -> ScalerState:
                 </div>
                 <figcaption>
                     <div class="image-card-title-row">
-                        <span class="image-card-title">Cụm Biến Động (ARCH Effect)</span>
+                        <span class="image-card-title">Hình 3.6: Hiệu Ứng Gom Cụm Biến Động (ARCH Effect: 20d vs 60d Volatility)</span>
+                        <span class="badge badge-info">Volatility Clustering</span>
                     </div>
-                    <div class="image-card-takeaway">Độ lệch chuẩn trượt 20 phiên vs 60 phiên minh chứng hiệu ứng gom cụm biến động (Volatility Clustering) rõ rệt.</div>
+                    <div class="image-card-takeaway">Độ lệch chuẩn trượt 20 phiên vs 60 phiên minh chứng hiệu ứng gom cụm biến động rõ rệt: các giai đoạn biến động lớn thường nối tiếp nhau theo từng cụm, tạo thách thức lớn cho mô hình dự báo.</div>
                     <div class="image-card-footer">
                         <span>outputs/published/eda/eda_rolling_volatility.png</span>
+                        <span>Rolling Windows: 20 & 60 phiên</span>
                     </div>
                 </figcaption>
             </figure>
 
+            <!-- Hình 3.7 -->
             <figure class="image-card">
                 <div class="image-card-img-wrap">
                     <img src="../outputs/published/eda/eda_sliding_window_diagram.png" alt="Sơ đồ hình học cắt cửa sổ trượt L=60 H=5" loading="lazy">
@@ -1155,18 +1143,18 @@ def fit_scaler(series: pd.Series, split_manifest: SplitManifest) -> ScalerState:
                 </div>
                 <figcaption>
                     <div class="image-card-title-row">
-                        <span class="image-card-title">Cấu Trúc Cửa Sổ Trượt</span>
+                        <span class="image-card-title">Hình 3.7: Sơ Đồ Hình Học Cấu Trúc Cửa Sổ Trượt ($L = 60 \to H = 5$)</span>
+                        <span class="badge badge-info">Tensor Mapping</span>
                     </div>
-                    <div class="image-card-takeaway">Mô phỏng hình học cơ chế trích xuất tensor: Cửa sổ quan sát quá khứ $L=60$ ngày ánh xạ về $H=5$ ngày mục tiêu tương lai.</div>
+                    <div class="image-card-takeaway">Mô phỏng hình học cơ chế trích xuất tensor: Cửa sổ quan sát quá khứ $L=60$ ngày ánh xạ về $H=5$ ngày mục tiêu tương lai, đảm bảo không có nhãn target nào vượt qua ranh giới phân vùng dữ liệu.</div>
                     <div class="image-card-footer">
                         <span>outputs/published/eda/eda_sliding_window_diagram.png</span>
+                        <span>Input (B, 60, 1) &rarr; Target (B, 5)</span>
                     </div>
                 </figcaption>
             </figure>
-        </div>
 
-        <!-- EDA Grid Trio 2: Calendar, Price-Volume MA, Lag Scatter -->
-        <div class="grid-trio">
+            <!-- Hình 3.8 -->
             <figure class="image-card">
                 <div class="image-card-img-wrap">
                     <img src="../outputs/published/eda/eda_calendar_effects.png" alt="Hiệu ứng lịch theo thứ trong tuần và tháng" loading="lazy">
@@ -1174,15 +1162,18 @@ def fit_scaler(series: pd.Series, split_manifest: SplitManifest) -> ScalerState:
                 </div>
                 <figcaption>
                     <div class="image-card-title-row">
-                        <span class="image-card-title">Hiệu Ứng Lịch (Calendar Effects)</span>
+                        <span class="image-card-title">Hình 3.8: Phân Tích Hiệu Ứng Lịch (Day-of-Week & Monthly Seasonality)</span>
+                        <span class="badge badge-info">Seasonality Analysis</span>
                     </div>
-                    <div class="image-card-takeaway">Boxplot biến động tỷ suất sinh lời theo thứ trong tuần và theo tháng, hỗ trợ kiểm soát tính chu kỳ lịch trong giao dịch.</div>
+                    <div class="image-card-takeaway">Boxplot biến động tỷ suất sinh lời theo thứ trong tuần (Thứ Hai &rarr; Thứ Sáu) và theo tháng trong năm, hỗ trợ nhận diện các mẫu hình chu kỳ theo mùa trong giao dịch chứng khoán.</div>
                     <div class="image-card-footer">
                         <span>outputs/published/eda/eda_calendar_effects.png</span>
+                        <span>5 Ngày/Tuần &bull; 12 Tháng/Năm</span>
                     </div>
                 </figcaption>
             </figure>
 
+            <!-- Hình 3.9 -->
             <figure class="image-card">
                 <div class="image-card-img-wrap">
                     <img src="../outputs/published/eda/eda_price_volume_ma.png" alt="Đường giá, khối lượng và các đường trung bình động MA" loading="lazy">
@@ -1190,15 +1181,18 @@ def fit_scaler(series: pd.Series, split_manifest: SplitManifest) -> ScalerState:
                 </div>
                 <figcaption>
                     <div class="image-card-title-row">
-                        <span class="image-card-title">Giá, Khối Lượng & Đường MA</span>
+                        <span class="image-card-title">Hình 3.9: Tương Quan Giá, Khối Lượng Giao Dịch & Đường Trung Bình Động</span>
+                        <span class="badge badge-info">MA20 / MA50 / MA200</span>
                     </div>
-                    <div class="image-card-takeaway">Tương quan giữa khối lượng giao dịch và các đường trung bình động MA20, MA50, MA200 thể hiện các điểm giao cắt động lượng.</div>
+                    <div class="image-card-takeaway">Đồ thị kết hợp nến giá, khối lượng giao dịch và 3 đường trung bình động (MA20 ngắn hạn, MA50 trung hạn, MA200 dài hạn) minh họa các điểm bùng nổ thanh khoản và xu hướng thị trường.</div>
                     <div class="image-card-footer">
                         <span>outputs/published/eda/eda_price_volume_ma.png</span>
+                        <span>Trục phụ: Khối lượng giao dịch (Volume)</span>
                     </div>
                 </figcaption>
             </figure>
 
+            <!-- Hình 3.10 -->
             <figure class="image-card">
                 <div class="image-card-img-wrap">
                     <img src="../outputs/published/eda/eda_lag_scatter.png" alt="Ma trận tán xạ tự tương quan theo độ trễ" loading="lazy">
@@ -1206,11 +1200,13 @@ def fit_scaler(series: pd.Series, split_manifest: SplitManifest) -> ScalerState:
                 </div>
                 <figcaption>
                     <div class="image-card-title-row">
-                        <span class="image-card-title">Tán Xạ Tự Tương Quan (Lag Matrix)</span>
+                        <span class="image-card-title">Hình 3.10: Ma Trận Tán Xạ Tự Tương Quan Theo Độ Trễ (Lag 1 &rarr; Lag 5)</span>
+                        <span class="badge badge-info">Autoregressive Persistence</span>
                     </div>
-                    <div class="image-card-takeaway">Ma trận tán xạ giữa giá hôm nay $y_t$ và các ngày trước $y_{t-1} \dots y_{t-5}$, minh chứng độ trễ tuyến tính suy giảm dần.</div>
+                    <div class="image-card-takeaway">Biểu đồ tán xạ giữa giá hôm nay $y_t$ và các ngày trước $y_{t-1} \dots y_{t-5}$, minh chứng mối liên hệ tuyến tính cực mạnh ở bước liền kề và suy giảm dần khi độ trễ tăng lên.</div>
                     <div class="image-card-footer">
                         <span>outputs/published/eda/eda_lag_scatter.png</span>
+                        <span>5 Subplots &bull; Lag 1 đến 5</span>
                     </div>
                 </figcaption>
             </figure>
@@ -1800,12 +1796,13 @@ def fit_scaler(series: pd.Series, split_manifest: SplitManifest) -> ScalerState:
         </div>
 
         <h4 class="subsection-title">
-            <span>6.3. Hệ Thống 8 Biểu Đồ Minh Họa Chuẩn Công Bố Khoa Học (Publication-Grade Visual Artifacts)</span>
-            <span class="badge badge-success">8 Plots &bull; 14-inch Full Width &bull; 300 DPI</span>
+            <span>6.3. Hệ Thống 8 Biểu Đồ Minh Họa Chuẩn Công Bố Khoa Học (1 Hàng 1 Ảnh Khổ Rộng)</span>
+            <span class="badge badge-success">8 Artifacts (300 DPI Full-Width)</span>
         </h4>
 
-        <!-- Test Figures Pair 1: Trajectories & Residuals -->
-        <div class="grid-comparison">
+        <!-- Test 1-Image-Per-Row Vertical Stack -->
+        <div class="image-stack">
+            <!-- Hình 6.1 -->
             <figure class="image-card">
                 <div class="image-card-img-wrap">
                     <img src="../outputs/published/plots/test_multistep_trajectories.png" alt="Dải quạt quỹ đạo dự báo đa bước 5 ngày" loading="lazy">
@@ -1813,17 +1810,18 @@ def fit_scaler(series: pd.Series, split_manifest: SplitManifest) -> ScalerState:
                 </div>
                 <figcaption>
                     <div class="image-card-title-row">
-                        <span class="image-card-title">1. Đồ Thị Quỹ Đạo Dự Báo Đa Bước (Multi-Step Trajectories Fan)</span>
-                        <span class="badge badge-info">185 Origins</span>
+                        <span class="image-card-title">Hình 6.1: Đồ Thị Quỹ Đạo Dự Báo Đa Bước (Multi-Step Trajectories Fan)</span>
+                        <span class="badge badge-info">185 Origins &bull; H = 5</span>
                     </div>
                     <div class="image-card-takeaway">Trực quan hóa dải quạt dự báo 5 phiên tương lai tại các điểm origin đại diện trên tập Test. BiLSTM_Recursive và ARIMA bám sát đường cong giá đóng cửa thực tế, trong khi LSTM_Direct bị trễ pha rõ rệt.</div>
                     <div class="image-card-footer">
                         <span>outputs/published/plots/test_multistep_trajectories.png</span>
-                        <span>Độ phân giải: 300 DPI</span>
+                        <span>Độ phân giải: 300 DPI &bull; Khổ ngang: 14 inches</span>
                     </div>
                 </figcaption>
             </figure>
 
+            <!-- Hình 6.2 -->
             <figure class="image-card">
                 <div class="image-card-img-wrap">
                     <img src="../outputs/published/plots/test_residual_error_distribution.png" alt="Phân phối sai số thặng dư trên tập Test" loading="lazy">
@@ -1831,20 +1829,18 @@ def fit_scaler(series: pd.Series, split_manifest: SplitManifest) -> ScalerState:
                 </div>
                 <figcaption>
                     <div class="image-card-title-row">
-                        <span class="image-card-title">2. Phân Phối Sai Số Thặng Dư ($e = y_{true} - y_{pred}$)</span>
-                        <span class="badge badge-info">Zero-Centered</span>
+                        <span class="image-card-title">Hình 6.2: Phân Phối Sai Số Thặng Dư ($e = y_{true} - y_{pred}$) Trên Tập Test</span>
+                        <span class="badge badge-info">Zero-Centered Unbiased</span>
                     </div>
                     <div class="image-card-takeaway">Đường cong mật độ phân phối sai số thặng dư (USD). BiLSTM_Recursive và ARIMA có phân phối chuẩn đối xứng, tập trung cao quanh điểm sai số 0, kurtosis hẹp, minh chứng mô hình không bị lệch xu hướng (unbiased).</div>
                     <div class="image-card-footer">
                         <span>outputs/published/plots/test_residual_error_distribution.png</span>
-                        <span>M = 925 điểm quan sát</span>
+                        <span>Tổng số mẫu: 925 điểm quan sát</span>
                     </div>
                 </figcaption>
             </figure>
-        </div>
 
-        <!-- Test Figures Pair 2: Error Progression MAE & RMSE -->
-        <div class="grid-comparison">
+            <!-- Hình 6.3 -->
             <figure class="image-card">
                 <div class="image-card-img-wrap">
                     <img src="../outputs/published/plots/test_error_progression_mae.png" alt="Tăng trưởng sai số MAE theo từng bước" loading="lazy">
@@ -1852,7 +1848,7 @@ def fit_scaler(series: pd.Series, split_manifest: SplitManifest) -> ScalerState:
                 </div>
                 <figcaption>
                     <div class="image-card-title-row">
-                        <span class="image-card-title">3. Tăng Trưởng Sai Số MAE Theo Horizon (Step 1 &rarr; Step 5)</span>
+                        <span class="image-card-title">Hình 6.3: Diễn Biến Tăng Trưởng Sai Số MAE Theo Horizon (Step 1 &rarr; Step 5)</span>
                         <span class="badge badge-info">Degradation Rate</span>
                     </div>
                     <div class="image-card-takeaway">Thể hiện tốc độ thoái hóa độ chính xác khi dự báo xa dần. ARIMA và BiLSTM Recursive có độ dốc tăng sai số thấp nhất, duy trì sai số dưới $12 USD tại bước 5, trong khi Direct models có sai số khởi điểm cao ngay từ bước 1.</div>
@@ -1863,6 +1859,7 @@ def fit_scaler(series: pd.Series, split_manifest: SplitManifest) -> ScalerState:
                 </figcaption>
             </figure>
 
+            <!-- Hình 6.4 -->
             <figure class="image-card">
                 <div class="image-card-img-wrap">
                     <img src="../outputs/published/plots/test_error_progression_rmse.png" alt="Tăng trưởng sai số RMSE theo từng bước" loading="lazy">
@@ -1870,7 +1867,7 @@ def fit_scaler(series: pd.Series, split_manifest: SplitManifest) -> ScalerState:
                 </div>
                 <figcaption>
                     <div class="image-card-title-row">
-                        <span class="image-card-title">4. Tăng Trưởng Sai Số RMSE Theo Horizon (Step 1 &rarr; Step 5)</span>
+                        <span class="image-card-title">Hình 6.4: Diễn Biến Tăng Trưởng Sai Số RMSE Theo Horizon (Step 1 &rarr; Step 5)</span>
                         <span class="badge badge-info">Squared Penalty</span>
                     </div>
                     <div class="image-card-takeaway">Minh chứng hình phạt sai số bình phương tăng dần khi bước dự báo $k$ tiến từ 1 đến 5 phiên. Đường cong BiLSTM Recursive bám sát Linear Regression và tách biệt hoàn toàn so với Vanilla LSTM.</div>
@@ -1880,10 +1877,8 @@ def fit_scaler(series: pd.Series, split_manifest: SplitManifest) -> ScalerState:
                     </div>
                 </figcaption>
             </figure>
-        </div>
 
-        <!-- Test Figures Pair 3: Model Comparison Bar Charts -->
-        <div class="grid-comparison">
+            <!-- Hình 6.5 -->
             <figure class="image-card">
                 <div class="image-card-img-wrap">
                     <img src="../outputs/published/plots/test_model_comparison_mae.png" alt="Biểu đồ cột so sánh MAE trên tập Test" loading="lazy">
@@ -1891,7 +1886,7 @@ def fit_scaler(series: pd.Series, split_manifest: SplitManifest) -> ScalerState:
                 </div>
                 <figcaption>
                     <div class="image-card-title-row">
-                        <span class="image-card-title">5. Xếp Hạng Toàn Diện Các Mô Hình Theo MAE</span>
+                        <span class="image-card-title">Hình 6.5: Xếp Hạng Toàn Diện Các Mô Hình Theo Sai Số MAE</span>
                         <span class="badge badge-info">Test Set Overall</span>
                     </div>
                     <div class="image-card-takeaway">Biểu đồ cột ngang xếp hạng toàn bộ 8 mô hình. ARIMA ($6.93) và Linear Regression ($7.45) đứng đầu, theo sát ngay sau là BiLSTM Recursive ($8.72) &mdash; vượt xa Vanilla LSTM ($20.54) và 1D-CNN ($16.89).</div>
@@ -1902,6 +1897,7 @@ def fit_scaler(series: pd.Series, split_manifest: SplitManifest) -> ScalerState:
                 </figcaption>
             </figure>
 
+            <!-- Hình 6.6 -->
             <figure class="image-card">
                 <div class="image-card-img-wrap">
                     <img src="../outputs/published/plots/test_model_comparison_rmse.png" alt="Biểu đồ cột so sánh RMSE trên tập Test" loading="lazy">
@@ -1909,7 +1905,7 @@ def fit_scaler(series: pd.Series, split_manifest: SplitManifest) -> ScalerState:
                 </div>
                 <figcaption>
                     <div class="image-card-title-row">
-                        <span class="image-card-title">6. Xếp Hạng Toàn Diện Các Mô Hình Theo RMSE</span>
+                        <span class="image-card-title">Hình 6.6: Xếp Hạng Toàn Diện Các Mô Hình Theo Sai Số RMSE</span>
                         <span class="badge badge-info">Outlier Sensitivity</span>
                     </div>
                     <div class="image-card-takeaway">Xếp hạng RMSE khẳng định khả năng kiểm soát phương sai vượt trội của BiLSTM Recursive ($11.14 USD) so với các kiến trúc học sâu khác ($23.54 - $65.78 USD).</div>
@@ -1919,10 +1915,8 @@ def fit_scaler(series: pd.Series, split_manifest: SplitManifest) -> ScalerState:
                     </div>
                 </figcaption>
             </figure>
-        </div>
 
-        <!-- Test Figures Pair 4: Timeline Actual vs Predicted Step 1 & Step 5 -->
-        <div class="grid-comparison">
+            <!-- Hình 6.7 -->
             <figure class="image-card">
                 <div class="image-card-img-wrap">
                     <img src="../outputs/published/plots/test_actual_vs_predicted_step1.png" alt="Theo dõi liên tục dòng thời gian Bước 1 Ngày t+1" loading="lazy">
@@ -1930,7 +1924,7 @@ def fit_scaler(series: pd.Series, split_manifest: SplitManifest) -> ScalerState:
                 </div>
                 <figcaption>
                     <div class="image-card-title-row">
-                        <span class="image-card-title">7. Dòng Thời Gian Thực Tế vs Dự Báo &mdash; Bước 1 (Next-Day Close Day $t+1$)</span>
+                        <span class="image-card-title">Hình 6.7: Dòng Thời Gian Thực Tế vs Dự Báo &mdash; Bước 1 (Next-Day Close Ngày $t+1$)</span>
                         <span class="badge badge-success">DA = 55.14% 🏆</span>
                     </div>
                     <div class="image-card-takeaway">Đường giá thực tế và đường dự báo của tất cả mô hình xuyên suốt 185 phiên giao dịch của tập Test tại Bước 1. BiLSTM Single bám sát tuyệt đối đỉnh và đáy của thị trường với hệ số $R^2 = 0.8725$.</div>
@@ -1941,6 +1935,7 @@ def fit_scaler(series: pd.Series, split_manifest: SplitManifest) -> ScalerState:
                 </figcaption>
             </figure>
 
+            <!-- Hình 6.8 -->
             <figure class="image-card">
                 <div class="image-card-img-wrap">
                     <img src="../outputs/published/plots/test_actual_vs_predicted_step5.png" alt="Theo dõi liên tục dòng thời gian Bước 5 Ngày t+5" loading="lazy">
@@ -1948,7 +1943,7 @@ def fit_scaler(series: pd.Series, split_manifest: SplitManifest) -> ScalerState:
                 </div>
                 <figcaption>
                     <div class="image-card-title-row">
-                        <span class="image-card-title">8. Dòng Thời Gian Thực Tế vs Dự Báo &mdash; Bước 5 (Future Close Day $t+5$)</span>
+                        <span class="image-card-title">Hình 6.8: Dòng Thời Gian Thực Tế vs Dự Báo &mdash; Bước 5 (Future Close Ngày $t+5$)</span>
                         <span class="badge badge-info">1-Week Ahead</span>
                     </div>
                     <div class="image-card-takeaway">Khả năng định vị mức giá tương lai xa (1 tuần giao dịch kế tiếp). BiLSTM Recursive tiếp tục duy trì quỹ đạo bám sát xu hướng chung, không bị sụp đổ sai số như các mô hình Direct.</div>
