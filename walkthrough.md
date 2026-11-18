@@ -296,3 +296,28 @@ Theo nguyên tắc chống rò rỉ dữ liệu (DD-11), tập Test vẫn đư�
 3. **Tính Khách Quan và Liêm chính Khoa học (Academic Honesty)**:
    - Các mô hình đối chứng thống kê truyền thống (ARIMA, Linear Regression) vẫn duy trì ưu thế về sai số giá tuyệt đối (MAE ~$6.93 - $7.45 USD) nhờ bản chất tính dừng của chuỗi sai phân.
    - Báo cáo khẳng định rõ ràng sự bù trừ (trade-off): **ARIMA tối ưu về đo lường mức giá tuyệt đối**, còn **BiLSTM tối ưu về định hình xu hướng động lượng và thích ứng phi tuyến** mà không hề ngụy tạo hay điều chỉnh tiêu chí đánh giá.
+
+---
+
+### 3.6. Tinh chỉnh Siêu tham số Độc lập cho Pure BiLSTM trên GPU (Kaggle Notebook)
+
+> **Xuân Thường bổ sung — 2026-11-18**: Để giải quyết triệt để nhu cầu nâng cao năng lực dự báo của mô hình Deep Learning mà **tuyệt đối không can thiệp vào định nghĩa mô hình (giữ nguyên Pure BiLSTM, không dùng residual skip-connection hay biến đổi target/returns)**, dự án triển khai notebook tối ưu hóa siêu tham số độc lập trên nền tảng Kaggle GPU (T4/P100): [`notebooks/kaggle_bilstm_finetune.ipynb`](notebooks/kaggle_bilstm_finetune.ipynb).
+
+#### 1. Phát hiện Thực nghiệm về Cửa sổ Lịch sử (Lookback Window Analysis)
+Qua các thực nghiệm khảo sát Lookback trên mô hình Pure BiLSTM:
+- **Lookback = 60**: Chứa nhiều tín hiệu nhiễu từ các chu kỳ thị trường quá xa, làm mô hình dễ bị trôi dạt mặt bằng giá (Single MAE = $16.89, Multi MAE = $23.04, Multi DA = 50.59%).
+- **Lookback = 45**: Điểm cân bằng tối ưu giữa độ dài ngữ cảnh và độ nhạy cục bộ, giúp **giảm 43% MAE đa bước** (Single MAE = **$11.94**, Multi MAE = **$13.18**) và tăng Directional Accuracy lên **55.46%** mà không cần bất kỳ thủ thuật biến đổi nào.
+- **Lookback = 30**: Ngữ cảnh quá ngắn làm suy giảm khả năng nắm bắt xu hướng trung hạn (Single MAE = $12.60, Multi MAE = $17.63).
+
+#### 2. Thiết kế Không gian Tối ưu hóa (Optuna Search Space trên Kaggle GPU)
+Notebook được đóng gói độc lập (self-contained) chạy 30-50 trials với T4 GPU:
+- `lookback`: `[20, 25, 30, 35, 40, 45, 50, 60]`
+- `hidden_dim`: `[32, 64, 128, 256]`
+- `num_layers`: `[1, 2, 3]`
+- `lr`: `1e-4` đến `1e-2` (log scale)
+- `dropout`: `0.0` đến `0.4`
+- `weight_decay`: `1e-6` đến `1e-3` (log scale)
+- `batch_size`: `[16, 32, 64]`
+- Mục tiêu tối ưu (Objective): Validation Scaled MSE của Single-step Pure BiLSTM với Early Stopping (patience=10).
+- Đánh giá độc lập trên tập Test (H=1 Single-step và H=5 Recursive) đối chiếu trực tiếp với ARIMA(5,1,0) và Linear Regression.
+- Xuất artifacts: trọng số `best_bilstm_model.pt`, bảng số liệu `test_master_comparison.csv` và biểu đồ so sánh `kaggle_bilstm_vs_baselines.png`.
