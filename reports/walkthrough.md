@@ -321,3 +321,47 @@ Notebook được đóng gói độc lập (self-contained) chạy 30-50 trials 
 - Mục tiêu tối ưu (Objective): Validation Scaled MSE của Single-step Pure BiLSTM với Early Stopping (patience=10).
 - Đánh giá độc lập trên tập Test (H=1 Single-step và H=5 Recursive) đối chiếu trực tiếp với ARIMA(5,1,0) và Linear Regression.
 - Xuất artifacts: trọng số `best_bilstm_model.pt`, bảng số liệu `test_master_comparison.csv` và biểu đồ so sánh `kaggle_bilstm_vs_baselines.png`.
+
+#### 3. Kết quả Thực nghiệm Tối ưu hóa 30 Trials (Local Execution Verification)
+
+Quá trình quét 30 Trials với Optuna (TPESampler + MedianPruner) đã được thực thi và nghiệm thu thực tế:
+- **Thời gian thực thi**: 30 trials hoàn tất trong 1,865.7 giây.
+- **Trial tốt nhất (Best Trial #22)**: Validation Huber Loss = `0.000362`.
+- **Bộ siêu tham số tối ưu**:
+  - `lookback`: 20 ngày
+  - `hidden_dim`: 128
+  - `num_layers`: 1
+  - `learning_rate`: 0.00561
+  - `dropout`: 0.1
+  - `weight_decay`: 7.34e-6
+  - `batch_size`: 64
+
+##### Bảng phân phối Validation Huber Loss theo Cửa sổ Lookback (30 Trials):
+
+| Lookback (Phiên) | Số Trial đã chạy | Min Val Loss | Mean Val Loss | Median Val Loss |
+| :---: | :---: | :---: | :---: | :---: |
+| **20** | 5 | **0.000362** | 0.000531 | 0.000430 |
+| **25** | 3 | 0.000415 | 0.000580 | 0.000565 |
+| **30** | 7 | **0.000362** | **0.000525** | **0.000409** 🏆 |
+| **35** | 2 | 0.000403 | 0.000412 | 0.000412 |
+| **40** | 2 | 0.000420 | 0.001059 | 0.001059 |
+| **45** | 2 | 0.000503 | 0.001383 | 0.001383 |
+| **50** | 2 | 0.000627 | 0.000933 | 0.000933 |
+| **60** | 1 | 0.000833 | 0.000833 | 0.000833 |
+
+*Phát hiện quan trọng*: Khi Lookback tăng từ 20-30 lên 60 ngày, Validation Loss tăng hơn 2.3 lần (từ `0.000362` lên `0.000833`). Cửa sổ ngắn và trung bình (20 - 30 ngày) giúp mô hình Pure BiLSTM bám sát biến động nến ngày gần nhất hiệu quả hơn hẳn.
+
+##### Bảng Kết quả Đối chứng trên Tập TEST Độc lập:
+
+| Mô hình | Chiến lược | Single MAE (USD) | Single R² | Single DA (%) | Multi MAE (USD) | Multi R² | Multi DA (%) |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **ARIMA(5,1,0) Baseline** | Baseline Thống kê | **$4.007** | **0.9081** | 47.57% | **$6.930** | **0.7409** | 49.73% |
+| **Linear Regression** | Baseline Tuyến tính | $4.211 | 0.8977 | 49.19% | $7.445 | 0.7058 | 49.08% |
+| **BiLSTM M8 (Lookback 60)** | Recursive Rollout | **$4.718** | 0.8725 | **55.14%** 🏆 | **$8.721** | **0.5883** | **52.65%** 🏆 |
+| **BiLSTM Tuned (Lookback 20)**| Recursive Rollout | $4.991 | **0.8764** | 49.74% | $9.435 | 0.5258 | 51.46% |
+
+##### Phân tích Trade-off Kinh tế lượng & Học máy:
+1. **Tại sao Lookback 20 đạt Validation Loss thấp nhất nhưng Multi-Step MAE trên Test lại là $9.435 (so với $8.721 của Lookback 60)?**:
+   - Ở bài toán **Single-step ($H=1$)**, Lookback 20 giải thích tới 87.64% phương sai ($R^2 = 0.8764$).
+   - Tuy nhiên, ở cơ chế **Recursive Rollout ($H=5$)**, sau 5 bước đệ quy, tới 25% dữ liệu đầu vào ($5/20$) là dự báo do chính mô hình tạo ra. Với Lookback 60, tỷ lệ này chỉ là 8.3% ($5/60$).
+   - Cửa sổ dài hơn (L=60) đóng vai trò như một "mỏ neo quán tính" ổn định, giúp giảm thiểu tích lũy sai số đệ quy khi dự báo xa, trong khi cửa sổ ngắn (L=20-30) nhạy bén hơn cho giao dịch T+1.
