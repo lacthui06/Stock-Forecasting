@@ -1,5 +1,76 @@
 # Plan Progress Tracking
 
+## Milestone M10 (Publishing, Documentation & Pre-Submission Gate) hoàn thành — 2026-11-18
+
+- **M10 Xuất bản Sản phẩm, Checkpoints & Hoàn thiện Hồ sơ Nghiệm thu:**
+  - `outputs/published/`: Đóng gói toàn bộ artifacts phục vụ công bố khoa học và đánh giá:
+    - Bảng metrics hoàn chỉnh: `metrics/test_master_comparison.csv`, `metrics/test_step_breakdown.csv`, `metrics/test_evaluation_summary.json`.
+    - 8 biểu đồ khoa học chuẩn công bố (14 inches wide, 300 DPI, vertically stacked) trong `plots/`.
+    - Trạng thái chuẩn hóa `preprocessing/scaler.json` (fit train-only: $\min=\$11.23$, $\max=\$149.43$).
+    - Snapshot môi trường `environment_snapshot.json` (Python 3.13.15, PyTorch 2.14, scikit-learn 1.9.1, Optuna 4.9.0, statsmodels 0.15.0) và truy vết bất biến `provenance.json` (đã khử sạch đường dẫn cá nhân).
+  - `models/`: Xuất bản 4 checkpoint tối ưu kèm bảng băm nguyên tử `models/model_manifest.json` và tài liệu hợp đồng tensor `models/README.md`:
+    - `bilstm_single_best.pt` (Trial #3, Val MSE 0.000743, Test MAE $4.718 H=1 / $8.721 H=5, 34,113 params, SHA256 `4e319b51...`).
+    - `bilstm_direct5_best.pt` (Trial #5, Val MSE 0.002052, Test MAE $10.273, 135,429 params, SHA256 `7379a0bf...`).
+    - `lstm_single_best.pt` (Trial #0, Val MSE 0.003333, Test MAE $19.444 H=1 / $20.540 H=5, 12,961 params, SHA256 `5d753953...`).
+    - `cnn_single_best.pt` (Trial #1, Val MSE 0.008623, Test MAE $14.361 H=1 / $16.890 H=5, 1,793 params, SHA256 `fca237d4...`).
+  - Nâng cấp Portfolio Trực quan 4 Jupyter Notebooks (38 visualizations chuyên sâu):
+    - `notebooks/01_eda.ipynb` (27 cells, 6.0 MB): Time-series decomposition, volatility clustering (20d vs 60d ARCH effect), day-of-week & monthly return distributions, geometric sliding window diagram.
+    - `notebooks/02_baselines_and_models.ipynb` (21 cells, 1.9 MB): Model parameter complexity bar (log scale), sanity overfit loss convergence curves, linear regression lag weight persistence structure, baseline 5-day trajectories fan, step degradation analysis.
+    - `notebooks/03_multistep_and_tuning.ipynb` (19 cells, 3.4 MB): Optuna tuning history, directional accuracy by step, step 1 vs step 5 scatter dispersion.
+    - `notebooks/04_independent_test_evaluation.ipynb` (16 cells, 5.7 MB): Cumulative absolute error (CAD), 185-window x 5-step error heatmaps, test directional accuracy by step, quantitative trading simulation (BiLSTM signals vs Buy & Hold).
+    - Khử sạch 100% đường dẫn tuyệt đối Windows trong toàn bộ notebooks và artifacts.
+  - Kiểm toán chất lượng theo `.agents/checklists/pre_submission.md`:
+    - Tài liệu sống duy nhất `walkthrough.md` và `README.md` khớp 100% số liệu thực nghiệm.
+    - 80/80 unit tests trong bộ test suite vượt qua 100%.
+
+## Milestone M9 (Reproducibility Gate & Single-command Evaluation) hoàn thành — 2026-11-18
+
+- **M9 Kiểm định Tính Tái lập & Kịch bản Đánh giá Đơn lệnh:**
+  - `scripts/reproduce_results.py`: Triển khai kịch bản đánh giá độc lập từ đầu đến cuối trên tập Test (185 sliding windows) từ các checkpoint đông kết và scaler state.
+  - Tốc độ thực thi: < 6 giây trên CPU thông thường, tái lập chính xác 100% từng chữ số thập phân cho cả 8 mô hình (Bảng 1 Single-step $H=1$ và Bảng 2 Multi-step $H=5$).
+  - Đáp ứng trọn vẹn tiêu chuẩn nghiệm thu E11, E12 về tính tái lập và bảo toàn trạng thái bất biến.
+
+## Milestone M8 (Independent Test Set Evaluation & Master Results) hoàn thành — 2026-11-18
+
+- **M8 Đánh giá Tập Test Độc lập & Bảng Kết quả Master:**
+  - Mở khóa tập Test độc lập (185 sliding windows, $185 \times 5 = 925$ cặp điểm dự báo thực tế, khoảng thời gian 2026-02-18 -> 2026-11-16) sau khi đã khóa vĩnh viễn cấu hình tối ưu trong `selection_manifest.json`.
+  - Đánh giá trên cùng một cohort chuẩn xác (`assert_common_cohort`).
+  - Kết quả Single-Step ($H=1$): BiLSTM Single đạt MAE $4.718 USD, $R^2 = 0.8725$, dẫn đầu về nhận diện xu hướng với Directional Accuracy = **55.14%** 🏆 (vượt trội ARIMA 47.57% và Linear Regression 49.19%).
+  - Kết quả Multi-Step ($H=5$): ARIMA MAE = $6.930 USD, Linear Regression MAE = $7.445 USD, **BiLSTM_Recursive MAE = $8.721 USD** (DA = **52.65%** 🏆), BiLSTM_Direct MAE = $10.273 USD, CNN_Recursive MAE = $16.890 USD, LSTM_Recursive MAE = $20.540 USD.
+  - Sinh và lưu trữ hệ thống 8 biểu đồ khoa học 300 DPI, 14 inches wide tại `outputs/runs/multistep_and_tuning_demo/plots/`.
+  - Cập nhật tài liệu sống `walkthrough.md` Mục 3.3 - 3.5 và `README.md` Mục 3.
+
+## Milestone M7 (Multi-Step Strategy Selection & Model Locking) hoàn thành — 2026-11-18
+
+- **M7 Đánh giá Chiến lược Đa bước & Khóa Lựa chọn Mô hình:**
+  - Đánh giá toàn diện chiến lược Đa bước (Direct Multi-Output vs. Recursive Rollout) trên 184 cửa sổ trượt tập Validation.
+  - Phát hiện quan trọng: Recursive rollout vượt trội hoàn toàn Direct (cắt giảm hơn 82% sai số MAE) nhờ cơ chế cuốn chiếu điểm giá mới nhất thích ứng với Regime Shift khi cổ phiếu NVDA phá đỉnh lịch sử.
+  - BiLSTM_Recursive đạt Directional Accuracy 59.02% (bước 5 đạt 64.13%) trên Validation.
+  - Khóa vĩnh viễn `selection_manifest.json` chứa cấu hình tối ưu và checkpoint SHA256 của 6 nghiên cứu DL.
+
+## Milestone M6 (Hyperparameter Optimization & BudgetGuard) hoàn thành — 2026-11-18
+
+- **M6 Tối ưu hóa Siêu tham số & Quản lý Ngân sách:**
+  - Triển khai `src/training/tuning.py` với `TPESampler(n_startup_trials=3, seed=42)`, `MedianPruner(n_startup_trials=5, n_warmup_steps=10)`, và `BudgetGuard`.
+  - Thực hiện tối ưu hóa siêu tham số tuần tự cho 6 study (`lstm_single`, `cnn_single`, `bilstm_single`, `lstm_direct5`, `cnn_direct5`, `bilstm_direct5`).
+  - Ghi nhận đầy đủ lịch sử trials bất biến vào `<study>_trials.jsonl` qua `StudyStore`.
+
+## Milestone M5 (Baseline Benchmarking & Metric Alignment) hoàn thành — 2026-11-17
+
+- **M5 Đo lường Ngưỡng Đối chứng & Khớp nối Chỉ số:**
+  - Triển khai `src/models/baselines.py` (`LinearRegressionBaseline` và `ArimaBaseline(order=(5,1,0), trend='n')` với cơ chế đông kết tham số `apply(refit=False)`).
+  - Triển khai module đo lường `src/evaluation/metrics.py` (RMSE, MAE, MAPE, R2, Directional Accuracy, MSE USD² gộp và từng step).
+  - Triển khai `src/predict/forecaster.py` và `src/predict/alignment.py` (`assert_common_cohort`).
+  - Đánh giá baseline trên 184 cửa sổ Validation: ARIMA RMSE=$5.920, MAE=$4.387; Linear Regression RMSE=$6.529, MAE=$5.007.
+
+## Milestone M4 (Model Architectures & Training Runtime) hoàn thành — 2026-11-17
+
+- **M4 Triển khai Kiến trúc Mô hình & Vòng lặp Huấn luyện:**
+  - Triển khai `src/models/base.py`, `src/models/lstm.py` (hỗ trợ cả LSTM một chiều và BiLSTM hai chiều), `src/models/cnn.py` (1D-CNN với 2 khối Conv1d, BatchNorm, ReLU, MaxPool, AdaptiveAvgPool), `src/models/factory.py`.
+  - Triển khai `src/training/runtime.py` (tự động chọn thiết bị GPU/CPU), `src/training/checkpoint.py` (lưu/nạp checkpoint nguyên tử kèm SHA256 deterministic hash), `src/training/trainer.py` (`fit_model()` với Sanity Overfit Test E04, AdamW, CosineAnnealingLR, Gradient Clipping max_norm=1.0, Early Stopping patience=10).
+  - Triển khai `src/utils/plotting.py` vẽ biểu đồ `plot_loss_curves()`, `plot_multistep_trajectories()`, `plot_error_by_step()`, `plot_model_comparison_bar()`, `plot_residual_distribution()`.
+  - Đạt 100% tests cho model forward, backward gradient và overfit validation.
+
 ## Milestone M3 (L1 EDA, Cleaning Policy, Train-only Scaling & Sliding Windows) hoàn thành — 2026-11-17
 
 - **M3 Triển khai Tiền xử lý, Khảo sát & Chuỗi cửa sổ trượt:**
