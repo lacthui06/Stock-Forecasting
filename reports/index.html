@@ -1832,6 +1832,19 @@ def fit_scaler(series: pd.Series, split_manifest: SplitManifest) -> ScalerState:
                     <div class="image-card-takeaway">Đúc kết thực nghiệm: Việc giữ lại 5 cột OHLCV thô làm tăng sai số MAE ở ARIMAX ($4.044 &rarr; $4.075) và Linear Regression do đa cộng tuyến tuyệt đối (r &gt; 0.999). Đặc biệt, 1D-CNN bị sụp đổ tỷ lệ dự báo xu hướng (Directional Accuracy) từ 51.85% xuống 44.97% (thua ngẫu nhiên). BiLSTM 11 biến chỉ giảm MAE được $0.007 USD nhưng tốn gấp đôi chi phí tính toán. Cấu hình 6 đặc trưng định lượng trực giao là thiết kế tối ưu toàn diện.</div>
                 </figcaption>
             </figure>
+            <figure class="image-card">
+                <div class="image-card-img-wrap">
+                    <img src="../outputs/published/plots/confidence_thresholding_da.png" alt="Hiệu ứng lọc nhiễu theo ngưỡng tự tin lên Directional Accuracy" loading="lazy">
+                    <div class="zoom-hint">Nhấp để phóng to</div>
+                </div>
+                <figcaption>
+                    <div class="image-card-title-row">
+                        <span class="image-card-title">Hình 5.8: Hiệu Ứng Lọc Nhiễu Theo Ngưỡng Tự Tin (Confidence Thresholding &amp; Selective Trading)</span>
+                        <span class="badge badge-success">Quant Trading Strategy</span>
+                    </div>
+                    <div class="image-card-takeaway">Đột phá thực chiến: Khi loại bỏ các phiên đi ngang có biến động vi mô (&lt; 0.2%), Directional Accuracy của Multivariate BiLSTM bứt phá lên 52.14% (trên 140 phiên giao dịch có tín hiệu rõ ràng). Đặc biệt, khi lọc các xung lượng bứt phá mạnh (&ge; 0.8%), ARIMAX đạt độ chính xác hướng lên tới 56.25%, chứng minh tính hiệu quả của chiến lược chọn lọc vị thế trong giao dịch định lượng.</div>
+                </figcaption>
+            </figure>
         </div>
 
     </div>

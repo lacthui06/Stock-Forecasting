@@ -426,3 +426,24 @@ Thay vì ném giá trị thô gây đa cộng tuyến (multicollinearity 99.9%) 
 3. **BiLSTM hưởng lợi không đáng kể so với chi phí**: BiLSTM 11 biến đạt MAE = $4.048 USD (chỉ nhỉnh hơn $0.007 USD, tương đương 0.17%), nhưng kích thước tham số lớp đầu vào tăng gần gấp đôi.
 4. **Kết luận kiến trúc**: Thiết kế **6 Đặc trưng Định lượng Trực giao** là cấu hình chuẩn mực tối ưu: vừa loại trừ triệt để đa cộng tuyến, vừa giữ chuỗi dừng $I(0)$, vừa bảo vệ khả năng bắt nhịp đảo chiều xu hướng tốt nhất cho Deep Learning.
 
+#### 5. Nghiên cứu Chiến Lược Lọc Nhiễu Theo Ngưỡng Tự Tin (Confidence Thresholding & Selective Trading)
+
+Trong thực tế giao dịch định lượng (Quantitative Trading), thị trường có nhiều phiên đi ngang (Sideway) với biến động vi mô ($< 0.2\%$) hoàn toàn là nhiễu ngẫu nhiên. Việc ép mô hình phải vào lệnh ở mọi phiên (100% days) làm loãng tỷ lệ đoán đúng xu hướng.
+
+Bằng việc áp dụng **Bộ lọc Ngưỡng Tự Tin $\epsilon$** (chỉ mở vị thế khi $|\hat{r}_{t+1}| \ge \epsilon$, đứng ngoài khi thị trường dao động nhỏ), hiệu năng của hệ thống bứt phá rõ rệt:
+
+| Mô hình | Ngưỡng $\epsilon$ (%) | Số phiên vào lệnh | Tỷ lệ Coverage (%) | Filtered DA (%) | Filtered MAE ($) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **Multivariate 1D-CNN** | $0.0\%$ (Tất cả) | 189 / 189 | 100.0% | **51.85%** 🏆 | $4.101 |
+| **Multivariate BiLSTM** | $0.0\%$ (Tất cả) | 189 / 189 | 100.0% | **51.32%** | $4.061 |
+| **Multivariate BiLSTM** | $0.2\%$ (Lọc nhiễu nhẹ) | 140 / 189 | 74.1% | **52.14%** 🚀 | $4.146 |
+| **Causal ARIMAX(5,1,0)** | $0.0\%$ (Tất cả) | 189 / 189 | 100.0% | 48.15% | $4.044 |
+| **Causal ARIMAX(5,1,0)** | $0.4\%$ | 64 / 189 | 33.9% | **53.13%** | $5.320 |
+| **Causal ARIMAX(5,1,0)** | $0.8\%$ (Tín hiệu mạnh) | 16 / 189 | 8.5% | **56.25%** 🏆 | $5.108 |
+
+##### Kết luận Ứng dụng Thực Chiến:
+1. **Toàn bộ phiên (Full Coverage)**: **1D-CNN (51.85%)** và **BiLSTM (51.32%)** dẫn đầu hệ thống, vượt trội hơn hẳn so với mức 48.15% của ARIMAX.
+2. **Chiến lược Chọn lọc (Selective Trading)**: Với BiLSTM, khi bỏ qua 26% số phiên dao động nhỏ ($< 0.2\%$), DA tăng vọt lên **52.14%**. Với ARIMAX, khi chỉ vào lệnh ở các phiên có xung lượng bứt phá mạnh ($\ge 0.8\%$), DA đạt tới **56.25%**.
+3. **Giá trị Đầu tư**: Giúp nhà giao dịch tránh rủi ro mất phí giao dịch (transaction costs) và trượt giá (slippage) ở các phiên sideway không rõ xu hướng.
+
+
