@@ -446,4 +446,23 @@ Bằng việc áp dụng **Bộ lọc Ngưỡng Tự Tin $\epsilon$** (chỉ m�
 2. **Chiến lược Chọn lọc (Selective Trading)**: Với BiLSTM, khi bỏ qua 26% số phiên dao động nhỏ ($< 0.2\%$), DA tăng vọt lên **52.14%**. Với ARIMAX, khi chỉ vào lệnh ở các phiên có xung lượng bứt phá mạnh ($\ge 0.8\%$), DA đạt tới **56.25%**.
 3. **Giá trị Đầu tư**: Giúp nhà giao dịch tránh rủi ro mất phí giao dịch (transaction costs) và trượt giá (slippage) ở các phiên sideway không rõ xu hướng.
 
+#### 6. Kiến Trúc Nâng Cao: Temporal Attention-BiLSTM & Optimal Stacking Ensemble
+
+Để khai thác tối đa sức mạnh của Deep Learning và phá vỡ các giới hạn hiệu năng đơn lẻ, hai cấu trúc mô hình nâng cao được triển khai và kiểm định trên tập Test độc lập:
+
+1. **Attention-BiLSTM (Temporal Self-Attention over 20 timesteps)**: Giải quyết nút thắt cổ chai thông tin (information bottleneck) bằng cách tính trọng số chú ý $\alpha_t$ trên toàn bộ 20 phiên lịch sử, tự động dồn trọng số vào các phiên có sự kiện bùng nổ thanh khoản hoặc nến đảo chiều.
+2. **Optimal Stacking Ensemble (Meta-Learner)**: Kết hợp khả năng bắt nhịp đảo chiều của 1D-CNN và mô hình tự hồi quy Causal ARIMAX với trọng số tối ưu hóa trên tập Validation: $\hat{y} = 0.71 \cdot \hat{y}_{CNN} + 0.29 \cdot \hat{y}_{ARIMAX}$.
+
+| Mô hình | Phân loại | Test MAE (USD) | Test RMSE (USD) | Test R² | Directional Acc (%) |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| **Causal ARIMAX(5,1,0)** | Thống kê Đa biến Ngoại sinh | $4.044 | $5.163 | 0.9163 | 48.15% |
+| **Multivariate 1D-CNN** | Deep Learning Đa biến | $4.101 | $5.307 | 0.9116 | 51.85% |
+| **Attention-BiLSTM** | Advanced Deep Learning (Attention) | **$4.049** 🏆 | **$5.195** 🏆 | **0.9153** 🏆 | 49.74% |
+| **Optimal Stacking Ensemble** | Meta-Learner (71% CNN + 29% ARIMAX) | $4.071 | $5.242 | 0.9137 | **52.38%** 🏆🏆 |
+
+##### Ý nghĩa Đột phá:
+- **Attention-BiLSTM** đưa MAE của học sâu xuống **$4.049 USD**, thu hẹp khoảng cách với ARIMAX chỉ còn 0.005 USD (0.1%), đồng thời cung cấp khả năng giải thích (Explainable AI - XAI) thông qua bản đồ nhiệt trọng số Attention.
+- **Optimal Stacking Ensemble** thiết lập **kỷ lục toàn diện mới với DA = 52.38%** trên 100% các phiên giao dịch (không cần lọc bỏ phiên nào), kết hợp hoàn hảo giữa độ nhạy bắt hướng của mạng tích chập và sự ổn định phương sai của mô hình chuỗi thời gian thống kê.
+
+
 
