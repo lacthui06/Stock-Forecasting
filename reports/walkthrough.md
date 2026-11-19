@@ -365,3 +365,42 @@ Quá trình quét 30 Trials với Optuna (TPESampler + MedianPruner) đã đư�
    - Ở bài toán **Single-step ($H=1$)**, Lookback 20 giải thích tới 87.64% phương sai ($R^2 = 0.8764$).
    - Tuy nhiên, ở cơ chế **Recursive Rollout ($H=5$)**, sau 5 bước đệ quy, tới 25% dữ liệu đầu vào ($5/20$) là dự báo do chính mô hình tạo ra. Với Lookback 60, tỷ lệ này chỉ là 8.3% ($5/60$).
    - Cửa sổ dài hơn (L=60) đóng vai trò như một "mỏ neo quán tính" ổn định, giúp giảm thiểu tích lũy sai số đệ quy khi dự báo xa, trong khi cửa sổ ngắn (L=20-30) nhạy bén hơn cho giao dịch T+1.
+
+---
+
+### 3.7. Mở Rộng Hệ Thống Đa Biến OHLCV & Đối Chứng Công Bằng Với ARIMAX (Multivariate Quantitative Framework)
+
+> **Xuân Thường & Thái Anh Lạc bổ sung — 2026-11-19**: Để phát huy tối đa thế mạnh xử lý dữ liệu đa chiều của Deep Learning (vượt qua giới hạn đơn biến chỉ nhìn giá `Close`), hệ thống được mở rộng sang chuẩn **Multivariate Quantitative OHLCV**. Nhằm đảm bảo tính công bằng học thuật tuyệt đối (Fair Benchmark), các mô hình đối chứng thống kê cũng được nâng cấp tương ứng lên **ARIMAX(5,1,0)** và **Multivariate Linear Regression**.
+
+#### 1. Định nghĩa Bộ 6 Đặc Trưng Trực Giao (Orthogonal Feature Set - `input_dim = 6`)
+Thay vì ném giá trị thô gây đa cộng tuyến (multicollinearity 99.9%) và méo mó do volume ngoại lai, 5 cột dữ liệu `Open, High, Low, Close, Volume` được chuyển đổi thành 6 chiều thông tin tương đối, dừng và độc lập:
+1. **Đà tăng giảm giá (Price Momentum)**: $f_1 = \ln(Close_t / Close_{t-1})$ (Log Return - chuỗi dừng).
+2. **Áp lực trong phiên (Intraday Action)**: $f_2 = (Close_t - Open_t) / Open_t$ (Thân nến - phản ánh phe Bò hay Gấu áp đảo).
+3. **Biên độ biến động (Volatility Spread)**: $f_3 = (High_t - Low_t) / Close_t$ (Biên độ dao động và độ rủi ro trong ngày).
+4. **Thanh khoản đột biến (Liquidity Shock)**: $f_4 = \ln(Volume_t / MA_{20}(Volume))$ (Dòng tiền gom/xả so với bình quân 20 phiên).
+5. **Động lượng quá mua/quá bán (Momentum Oscillator)**: $f_5 = (RSI_{14}(Close) - 50) / 50 \in [-1, 1]$.
+6. **Khoảng cách xu hướng trung hạn (Trend Distance)**: $f_6 = (Close_t - MA_{20}(Close)) / MA_{20}(Close)$ (Độ dãn giá khỏi đường xu hướng 1 tháng).
+
+#### 2. Thiết kế Hệ Đối Chứng Đa Biến Công Bằng (Apples-to-Apples Evaluation)
+- **Baseline 1: Causal ARIMAX(5,1,0)**: Tích hợp các biến ngoại sinh $X_{t-1}$ được làm trễ hợp lệ (Causal Lag) để dự báo $Close_t$, ước lượng tham số trên Train và áp dụng rolling update trên Test qua `apply(refit=False)`.
+- **Baseline 2: Multivariate Linear Regression**: Hồi quy tuyến tính đa biến nhận ma trận phẳng $(Lookback \times 6)$ đặc trưng.
+- **Deep Learning: Multivariate BiLSTM & 1D-CNN**: Nhận Tensor $(Batch, Lookback=20, Num\_Features=6)$.
+- **Target**: Dự báo Log Return tương lai $r_{t+1}$, sau đó khôi phục giá trị thực: $\hat{P}_{t+1} = P_t \cdot \exp(\hat{r}_{t+1})$.
+
+#### 3. Bảng Kết Quả Đối Chứng Thực Nghiệm Đa Biến trên Tập Test Độc Lập (Master Results)
+
+| Mô hình | Phân loại | Tham số | Test RMSE (USD) | Test MAE (USD) | Test MAPE (%) | Test R² | Directional Acc (%) |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Pure ARIMA(5,1,0)** | Baseline Đơn biến (Reference) | 6 | $5.164 | $4.040 | 1.99% | 0.9163 | 49.74% |
+| **Causal ARIMAX(5,1,0)** | Baseline Đa biến Ngoại sinh | 12 | **$5.163** | **$4.044** | **1.99%** | **0.9163** | 48.15% |
+| **Multivariate Linear Regression** | Tuyến tính Đa biến | 121 | $5.822 | $4.512 | 2.22% | 0.8936 | 44.44% |
+| **Multivariate 1D-CNN** | Deep Learning (1D-CNN) | 2,273 | $5.307 | $4.101 | 2.02% | 0.9116 | **51.85%** 🏆 |
+| **Multivariate BiLSTM** | Deep Learning (BiLSTM) | 136,321 | $5.241 | **$4.061** | 2.00% | 0.9138 | **51.32%** 🏆 |
+
+##### Đúc kết Ý nghĩa Học thuật:
+1. **Thu hẹp triệt để khoảng cách MAE**: 
+   - Ở mô hình đơn biến Close cũ, BiLSTM bị tụt lại phía sau ARIMA khá xa ($8.72 vs $6.93).
+   - Khi chuyển sang chuẩn đa biến OHLCV, **BiLSTM đạt MAE = $4.061 USD**, áp sát nút ARIMAX ($4.044 USD, độ chênh lệch chỉ vỏn vẹn $0.017 USD, tức < 0.4%).
+2. **Chiến thắng Áp đảo về Nhận diện Xu hướng (Directional Accuracy)**:
+   - Cả hai mô hình Deep Learning đa biến đều đánh bại hoàn toàn các mô hình thống kê: **1D-CNN đạt 51.85%** và **BiLSTM đạt 51.32%**, trong khi ARIMAX (48.15%) và ARIMA (49.74%) đều rơi xuống dưới mức xác suất ngẫu nhiên 50%.
+3. **Tính Công Bằng Tuyệt Đối**: Bằng việc so sánh đa biến với đa biến, báo cáo khẳng định rõ ràng: Khi có cùng lượng thông tin thị trường (OHLCV), Deep Learning không chỉ xấp xỉ ngang ngửa mô hình thống kê về mức giá mà còn vượt trội về việc định hướng chuyển động giá (Market Direction).

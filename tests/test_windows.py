@@ -152,3 +152,16 @@ def test_window_dataset_and_dataloaders(dummy_manifest):
     val_origins_from_loader = []
     # Since loader shuffle=False, order is identical
     assert val_loader.sampler is not None
+
+
+def test_make_windows_multivariate(dummy_manifest):
+    dates = pd.date_range("2023-01-01", periods=200, freq="D")
+    features = np.random.randn(200, 6).astype(np.float32)
+    target = np.random.randn(200).astype(np.float32)
+
+    train_ws = make_windows(
+        features, dates, dummy_manifest, "train", lookback=20, horizon=1, target_series=target
+    )
+    assert train_ws.X.shape[1] == 20
+    assert train_ws.X.shape[2] == 6
+    assert train_ws.Y.shape[1] == 1

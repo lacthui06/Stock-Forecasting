@@ -69,14 +69,17 @@ class WindowDataset(Dataset):
 
 
 def make_windows(
-    series: Union[np.ndarray, pd.Series],
+    series: Union[np.ndarray, pd.Series, pd.DataFrame],
     index: pd.DatetimeIndex,
     manifest: SplitManifest,
     split: Literal["train", "val", "test"],
     lookback: int = 60,
-    horizon: int = 5
+    horizon: int = 5,
+    target_series: Optional[Union[np.ndarray, pd.Series]] = None,
 ) -> WindowSet:
     """Generate strictly causal sliding windows for a specified partition.
+
+    Supports both univariate (1 feature) and multivariate (F >= 1 features).
 
     Boundary logic:
     For a split interval [a, b):
@@ -88,35 +91,58 @@ def make_windows(
     - For val/test (a > 0): t ranges from max(lookback - 1, a - 1) to b - 1 - horizon.
 
     Args:
-        series: 1D array of features (e.g. scaled Close price).
+        series: 1D array or 2D array/DataFrame of features (shape (N,) or (N, F)).
         index: DatetimeIndex corresponding to the full series.
         manifest: Locked SplitManifest.
         split: 'train', 'val', or 'test'.
         lookback: Input window size L (default: 60).
         horizon: Prediction horizon H (default: 5).
+        target_series: Optional 1D target array for Y. If None, uses series[:, 0].
 
     Returns:
-        WindowSet with X shape (B, lookback, 1) and Y shape (B, horizon).
+        WindowSet with X shape (B, lookback, F) and Y shape (B, horizon).
 
     Raises:
-        ShapeError: If series or index shapes are mismatched or non-1D.
+        ShapeError: If series or index shapes are mismatched or invalid.
         InsufficientSamplesError: If samples in split cannot support lookback + horizon.
     """
-    arr = np.asarray(series)
-    if arr.ndim == 2 and arr.shape[1] == 1:
-        arr = arr.ravel()
-    elif arr.ndim != 1:
+    raw_arr = np.asarray(series)
+    if raw_arr.ndim == 1:
+        features = raw_arr[:, np.newaxis]
+    elif raw_arr.ndim == 2:
+        features = raw_arr
+    else:
         raise ShapeError(
-            expected="1D array or (N, 1)",
-            actual=f"{arr.shape}",
-            message=f"Series must be 1D, got ndim={arr.ndim}"
+            expected="1D or 2D array (N, F)",
+            actual=f"{raw_arr.shape}",
+            message=f"Series must be 1D or 2D, got ndim={raw_arr.ndim}"
         )
 
-    if len(arr) != len(index):
+    if target_series is not None:
+        target_arr = np.asarray(target_series)
+        if target_arr.ndim == 2 and target_arr.shape[1] == 1:
+            target_arr = target_arr.ravel()
+        elif target_arr.ndim != 1:
+            raise ShapeError(
+                expected="1D target series",
+                actual=f"{target_arr.shape}",
+                message=f"Target series must be 1D, got ndim={target_arr.ndim}"
+            )
+    else:
+        target_arr = features[:, 0]
+
+    if len(features) != len(index):
         raise ShapeError(
             expected=f"len(index)=={len(index)}",
-            actual=f"len(series)=={len(arr)}",
+            actual=f"len(series)=={len(features)}",
             message="Series and DatetimeIndex lengths must match exactly."
+        )
+
+    if len(target_arr) != len(index):
+        raise ShapeError(
+            expected=f"len(index)=={len(index)}",
+            actual=f"len(target_series)=={len(target_arr)}",
+            message="Target series and DatetimeIndex lengths must match exactly."
         )
 
     if lookback <= 0 or horizon <= 0:
@@ -150,16 +176,17 @@ def make_windows(
 
     origins = np.arange(t_min, t_max + 1, dtype=np.int64)
     B = len(origins)
+    num_features = features.shape[1]
 
-    X = np.empty((B, lookback, 1), dtype=np.float32)
+    X = np.empty((B, lookback, num_features), dtype=np.float32)
     Y = np.empty((B, horizon), dtype=np.float32)
     target_dates_list = []
 
     for i, t in enumerate(origins):
         # Historical context: t - lookback + 1 up to t inclusive (length = lookback)
-        X[i, :, 0] = arr[t - lookback + 1 : t + 1]
+        X[i, :, :] = features[t - lookback + 1 : t + 1, :]
         # Future targets: t + 1 up to t + horizon inclusive (length = horizon)
-        Y[i, :] = arr[t + 1 : t + 1 + horizon]
+        Y[i, :] = target_arr[t + 1 : t + 1 + horizon]
         # Target timestamps
         target_dates_list.append(index[t + 1 : t + 1 + horizon])
 

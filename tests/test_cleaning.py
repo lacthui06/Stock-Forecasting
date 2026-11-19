@@ -6,6 +6,7 @@ import pandas as pd
 import pytest
 
 from src.datasets.cleaning import apply_policy, create_default_policy, load_approved_policy, save_policy
+from src.datasets.features import build_features, build_quantitative_features
 from src.datasets.schema import ReviewPolicy, SplitManifest
 from src.utils.errors import ReviewRequiredError
 
@@ -105,3 +106,21 @@ def test_apply_policy_no_op_and_clip():
     # The extreme test value at 90 should be clipped based on train IQR
     assert cleaned_clip["Close"].iloc[90] < 500.0
     assert len(change_log_clip) >= 1
+
+
+def test_build_quantitative_features():
+    dates = pd.date_range("2023-01-01", periods=50, freq="D")
+    df = pd.DataFrame({
+        "Open": np.linspace(100, 150, 50),
+        "High": np.linspace(105, 155, 50),
+        "Low": np.linspace(95, 145, 50),
+        "Close": np.linspace(102, 152, 50),
+        "Volume": np.full(50, 1000000.0),
+    }, index=dates)
+
+    q_feat = build_quantitative_features(df)
+    assert q_feat.shape == (50, 6)
+    expected_cols = ["log_return", "intraday_body", "intraday_spread", "volume_ratio", "rsi_14_norm", "trend_dist_ma20"]
+    for col in expected_cols:
+        assert col in q_feat.columns
+    assert np.all(np.isfinite(q_feat.values))

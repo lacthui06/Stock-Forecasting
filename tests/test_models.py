@@ -9,7 +9,7 @@ import torch
 import torch.nn as nn
 
 from src.models.base import validate_input_tensor
-from src.models.baselines import ArimaBaseline, LinearRegressionBaseline
+from src.models.baselines import ArimaBaseline, ArimaxBaseline, LinearRegressionBaseline
 from src.models.cnn import CNN1DForecaster
 from src.models.factory import build_model
 from src.models.lstm import LSTMForecaster
@@ -148,6 +148,36 @@ class TestBaselines:
         preds_batch = arima.predict(batch_wins)
         assert preds_batch.shape == (3, 5)
         assert preds_batch.dtype == np.float32
+
+    def test_linear_regression_multivariate(self):
+        np.random.seed(42)
+        X = np.random.randn(100, 20, 6) # Lookback 20, 6 features
+        Y = np.random.randn(100, 1)     # Horizon 1
+
+        lr = LinearRegressionBaseline(lookback=20, horizon=1, num_features=6)
+        lr.fit(X, Y)
+        assert lr.is_fitted
+
+        preds = lr.predict(X[:5])
+        assert preds.shape == (5, 1)
+
+    def test_arimax_fit_predict(self):
+        np.random.seed(42)
+        train_y = np.cumsum(np.random.randn(120)) + 100.0
+        train_exog = np.random.randn(120, 4)
+
+        arimax = ArimaxBaseline(order=(2, 1, 0), horizon=1)
+        assert not arimax.is_fitted
+        with pytest.raises(ModelNotFittedError):
+            arimax.predict_range(train_y, train_exog, 10, 20)
+
+        arimax.fit(train_y, train_exog)
+        assert arimax.is_fitted
+        assert arimax.count_parameters() > 0
+
+        preds = arimax.predict_range(train_y, train_exog, start_idx=100, end_idx=119)
+        assert len(preds) == 20
+        assert preds.dtype == np.float32
 
 
 class TestFactory:

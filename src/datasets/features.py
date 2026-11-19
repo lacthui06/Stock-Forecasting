@@ -53,3 +53,77 @@ def build_features(
 
     logger.info("Extracted features with shape %s for target '%s'", feat_df.shape, target_col)
     return feat_df
+
+
+def build_quantitative_features(df: pd.DataFrame) -> pd.DataFrame:
+    """Extract strictly causal 6-dimensional quantitative features from OHLCV data.
+
+    Dimensions:
+    1. log_return: ln(Close_t / Close_{t-1})
+    2. intraday_body: (Close_t - Open_t) / Open_t
+    3. intraday_spread: (High_t - Low_t) / Close_t
+    4. volume_ratio: ln(Volume_t / MA20(Volume))
+    5. rsi_14_norm: (RSI_14 - 50) / 50  (normalized to [-1, 1])
+    6. trend_dist_ma20: (Close_t - MA20(Close)) / MA20(Close)
+
+    Args:
+        df: Input DataFrame containing 'Open', 'High', 'Low', 'Close', 'Volume' with DatetimeIndex.
+
+    Returns:
+        DataFrame with 6 float32 feature columns and preserved DatetimeIndex.
+    """
+    required = ["Open", "High", "Low", "Close", "Volume"]
+    for col in required:
+        if col not in df.columns:
+            raise SchemaMismatchError(f"Required column '{col}' missing for quantitative feature extraction.")
+
+    close = df["Close"].values.astype(np.float64)
+    open_p = df["Open"].values.astype(np.float64)
+    high = df["High"].values.astype(np.float64)
+    low = df["Low"].values.astype(np.float64)
+    vol = df["Volume"].values.astype(np.float64)
+
+    # 1. Log return (causal: depends on Close_t and Close_{t-1})
+    log_ret = np.zeros_like(close)
+    log_ret[1:] = np.diff(np.log(np.maximum(close, 1e-6)))
+
+    # 2. Intraday body (Close - Open) / Open
+    intraday_body = (close - open_p) / np.maximum(open_p, 1e-6)
+
+    # 3. Intraday spread (High - Low) / Close
+    intraday_spread = (high - low) / np.maximum(close, 1e-6)
+
+    # 4. Volume ratio compared to rolling 20-day mean
+    vol_s = pd.Series(vol, index=df.index)
+    vol_ma20 = vol_s.rolling(window=20, min_periods=1).mean().values
+    vol_ratio = np.log(np.maximum(vol, 1.0) / np.maximum(vol_ma20, 1.0))
+
+    # 5. RSI (14) normalized to [-1, 1]
+    delta = pd.Series(close, index=df.index).diff()
+    gain = delta.where(delta > 0, 0.0)
+    loss = -delta.where(delta < 0, 0.0)
+    avg_gain = gain.rolling(window=14, min_periods=1).mean()
+    avg_loss = loss.rolling(window=14, min_periods=1).mean()
+    rs = avg_gain / np.maximum(avg_loss, 1e-6)
+    rsi = (100.0 - (100.0 / (1.0 + rs))).values
+    rsi_norm = (rsi - 50.0) / 50.0
+
+    # 6. Trend distance to rolling 20-day Close MA
+    close_s = pd.Series(close, index=df.index)
+    close_ma20 = close_s.rolling(window=20, min_periods=1).mean().values
+    trend_dist = (close - close_ma20) / np.maximum(close_ma20, 1e-6)
+
+    feat_df = pd.DataFrame(
+        {
+            "log_return": log_ret.astype(np.float32),
+            "intraday_body": intraday_body.astype(np.float32),
+            "intraday_spread": intraday_spread.astype(np.float32),
+            "volume_ratio": vol_ratio.astype(np.float32),
+            "rsi_14_norm": rsi_norm.astype(np.float32),
+            "trend_dist_ma20": trend_dist.astype(np.float32),
+        },
+        index=df.index,
+    )
+
+    logger.info("Built 6-dimensional quantitative features with shape %s", feat_df.shape)
+    return feat_df
