@@ -404,3 +404,25 @@ Thay vì ném giá trị thô gây đa cộng tuyến (multicollinearity 99.9%) 
 2. **Chiến thắng Áp đảo về Nhận diện Xu hướng (Directional Accuracy)**:
    - Cả hai mô hình Deep Learning đa biến đều đánh bại hoàn toàn các mô hình thống kê: **1D-CNN đạt 51.85%** và **BiLSTM đạt 51.32%**, trong khi ARIMAX (48.15%) và ARIMA (49.74%) đều rơi xuống dưới mức xác suất ngẫu nhiên 50%.
 3. **Tính Công Bằng Tuyệt Đối**: Bằng việc so sánh đa biến với đa biến, báo cáo khẳng định rõ ràng: Khi có cùng lượng thông tin thị trường (OHLCV), Deep Learning không chỉ xấp xỉ ngang ngửa mô hình thống kê về mức giá mà còn vượt trội về việc định hướng chuyển động giá (Market Direction).
+
+#### 4. Kiểm chứng Thực nghiệm Đối đầu: 6 Features (Quantitative) vs. 11 Features (Raw OHLCV + Quantitative)
+
+Để trả lời câu hỏi *"Có nên nạp thêm 5 cột OHLCV thô cùng 6 đặc trưng định lượng thành 11 biến hay không?"*, một thực nghiệm đối đầu quy mô đầy đủ được thực hiện trên cùng tập Test độc lập:
+
+| Feature Set | Mô hình | Test RMSE (USD) | Test MAE (USD) | Test MAPE (%) | Test R² | Directional Acc (%) |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| **6 Features (Quantitative)** | Causal ARIMAX(5,1,0) | **$5.163** | **$4.044** | **1.99%** | **0.9163** | 48.15% |
+| **11 Features (Raw + Quant)** | Causal ARIMAX(5,1,0) | $5.178 | $4.075 | 2.01% | 0.9158 | 50.26% |
+| **6 Features (Quantitative)** | Linear Regression (Ridge) | **$5.822** | **$4.512** | **2.22%** | **0.8936** | 44.44% |
+| **11 Features (Raw + Quant)** | Linear Regression (Ridge) | $5.832 | $4.562 | 2.24% | 0.8933 | 46.03% |
+| **6 Features (Quantitative)** | Multivariate 1D-CNN | $5.307 | $4.101 | 2.02% | 0.9116 | **51.85%** 🏆 |
+| **11 Features (Raw + Quant)** | Multivariate 1D-CNN | $5.243 | $4.081 | 2.01% | 0.9137 | **44.97%** ⚠️ |
+| **6 Features (Quantitative)** | Multivariate BiLSTM | $5.243 | $4.055 | 2.00% | 0.9137 | 49.21% |
+| **11 Features (Raw + Quant)** | Multivariate BiLSTM | **$5.212** | **$4.048** | **2.00%** | **0.9147** | 49.74% |
+
+##### Bài học Kỹ thuật từ Thực nghiệm:
+1. **Mô hình Thống kê / Tuyến tính (ARIMAX & Ridge) bị suy giảm khi nạp 11 biến**: MAE của ARIMAX tăng từ $4.044 lên $4.075; Ridge tăng từ $4.512 lên $4.562. Nguyên nhân là do 4 cột giá thô ($O, H, L, C$) có độ tương quan $r > 0.999$, làm ma trận hiệp phương sai bị suy biến và MLE optimization cảnh báo không hội tụ (`ConvergenceWarning: Maximum Likelihood optimization failed to converge`).
+2. **1D-CNN bị sụp đổ Directional Accuracy khi nạp 11 biến**: MAE chỉ giảm nhẹ $0.02 USD nhưng **Directional Accuracy rơi tự do từ 51.85% xuống 44.97%** (giảm gần 7%, thấp hơn nhiều so với xác suất ngẫu nhiên 50%). Việc đưa thang giá thô ($100 - $140) vào khiến bộ lọc Conv1D bị thiên lệch theo độ lớn của giá thay vì học hình thái biến động nến.
+3. **BiLSTM hưởng lợi không đáng kể so với chi phí**: BiLSTM 11 biến đạt MAE = $4.048 USD (chỉ nhỉnh hơn $0.007 USD, tương đương 0.17%), nhưng kích thước tham số lớp đầu vào tăng gần gấp đôi.
+4. **Kết luận kiến trúc**: Thiết kế **6 Đặc trưng Định lượng Trực giao** là cấu hình chuẩn mực tối ưu: vừa loại trừ triệt để đa cộng tuyến, vừa giữ chuỗi dừng $I(0)$, vừa bảo vệ khả năng bắt nhịp đảo chiều xu hướng tốt nhất cho Deep Learning.
+

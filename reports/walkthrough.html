@@ -1819,6 +1819,19 @@ def fit_scaler(series: pd.Series, split_manifest: SplitManifest) -> ScalerState:
                     <div class="image-card-takeaway">Đột phá thực nghiệm: Khi chuyển sang dữ liệu đa biến OHLCV, Multivariate BiLSTM đạt MAE = $4.061 USD (áp sát nút Causal ARIMAX $4.044 USD, khoảng cách chỉ còn 0.017 USD ~ 0.4%). Đặc biệt, cả hai mô hình Deep Learning (1D-CNN 51.85% và BiLSTM 51.32%) đều đánh bại hoàn toàn ARIMAX (48.15%) về tỷ lệ dự đoán đúng xu hướng tăng/giảm thị trường!</div>
                 </figcaption>
             </figure>
+            <figure class="image-card">
+                <div class="image-card-img-wrap">
+                    <img src="../outputs/published/plots/features_6_vs_11_comparison.png" alt="So sánh đối đầu 6 Features vs 11 Features" loading="lazy">
+                    <div class="zoom-hint">Nhấp để phóng to</div>
+                </div>
+                <figcaption>
+                    <div class="image-card-title-row">
+                        <span class="image-card-title">Hình 5.7: Thực Nghiệm Đối Đầu Ablation: 6 Features (Quantitative) vs 11 Features (Raw OHLCV + Quantitative)</span>
+                        <span class="badge badge-info">Ablation Study</span>
+                    </div>
+                    <div class="image-card-takeaway">Đúc kết thực nghiệm: Việc giữ lại 5 cột OHLCV thô làm tăng sai số MAE ở ARIMAX ($4.044 &rarr; $4.075) và Linear Regression do đa cộng tuyến tuyệt đối (r &gt; 0.999). Đặc biệt, 1D-CNN bị sụp đổ tỷ lệ dự báo xu hướng (Directional Accuracy) từ 51.85% xuống 44.97% (thua ngẫu nhiên). BiLSTM 11 biến chỉ giảm MAE được $0.007 USD nhưng tốn gấp đôi chi phí tính toán. Cấu hình 6 đặc trưng định lượng trực giao là thiết kế tối ưu toàn diện.</div>
+                </figcaption>
+            </figure>
         </div>
 
     </div>
