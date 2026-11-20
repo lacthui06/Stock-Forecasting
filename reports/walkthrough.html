@@ -1963,6 +1963,19 @@ def fit_scaler(series: pd.Series, split_manifest: SplitManifest) -> ScalerState:
                     <div class="image-card-takeaway">Đỉnh cao hiệu năng: (1) Temporal Attention-BiLSTM đưa MAE của học sâu xuống $4.049 USD (tiến sát mức $4.040 USD của ARIMA chỉ còn 0.1%), đồng thời mang lại khả năng giải thích (XAI) qua bản đồ nhiệt trọng số Attention. (2) Optimal Stacking Ensemble (71% 1D-CNN + 29% ARIMAX) thiết lập kỷ lục Directional Accuracy cao nhất toàn hệ thống: 52.38% trên 100% các phiên giao dịch test!</div>
                 </figcaption>
             </figure>
+            <figure class="image-card" id="section-runtime">
+                <div class="image-card-img-wrap">
+                    <img src="../outputs/published/plots/runtime_speed_benchmark.png" alt="Kiểm thử tốc độ tính toán: Thời gian huấn luyện và độ trễ dự báo" loading="lazy">
+                    <div class="zoom-hint">Nhấp để phóng to</div>
+                </div>
+                <figcaption>
+                    <div class="image-card-title-row">
+                        <span class="image-card-title">Hình 5.10: Kiểm Thử Tốc Độ Tính Toán: Thời Gian Huấn Luyện &amp; Độ Trễ Dự Báo (Runtime &amp; Latency Benchmark)</span>
+                        <span class="badge badge-info">Speed &amp; Latency Benchmark</span>
+                    </div>
+                    <div class="image-card-takeaway">Đúc kết tốc độ thực thi: (1) Ở pha huấn luyện, Pure ARIMA nhanh hơn BiLSTM (0.25s vs 10.27s), nhưng Causal ARIMAX tốn 2.04s (ngang ngửa 1D-CNN 2.26s). (2) Ở pha dự báo trực tiếp (Inference), 1D-CNN nhanh hơn ARIMAX gấp 43 lần (0.609 ms vs 26.384 ms, thông lượng 310,000 mẫu/giây) và BiLSTM nhanh hơn gấp 3.8 lần nhờ năng lực song song hóa tensor của PyTorch, mang lại lợi thế quyết định trong giao dịch thời gian thực.</div>
+                </figcaption>
+            </figure>
         </div>
 
     </div>
