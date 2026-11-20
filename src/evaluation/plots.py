@@ -39,6 +39,9 @@ def plot_loss_curves(
     model_name: str,
     output_path: Union[str, Path],
     best_epoch: Optional[int] = None,
+    *,
+    train_label: Optional[str] = None,
+    validation_label: Optional[str] = None,
 ) -> Path:
     """Plot training and validation MSE loss curves across epochs (full-width horizontal)."""
     out_p = Path(output_path)
@@ -47,19 +50,24 @@ def plot_loss_curves(
     epochs = np.arange(1, len(train_losses) + 1)
 
     fig, ax = plt.subplots(figsize=(14, 5), dpi=300)
-    ax.plot(epochs, train_losses, label="Train MSE Loss (Scaled)", color="#2563EB", linewidth=2.0)
-    ax.plot(epochs, val_losses, label="Validation MSE Loss (Scaled)", color="#DC2626", linewidth=2.0, linestyle="--")
+    val_ax = ax.twinx() if validation_label else ax
+    ax.plot(epochs, train_losses, label=train_label or "Train MSE Loss (Scaled)", color="#2563EB", linewidth=2.0)
+    val_ax.plot(epochs, val_losses, label=validation_label or "Validation MSE Loss (Scaled)", color="#DC2626", linewidth=2.0, linestyle="--")
 
     if best_epoch is not None and 1 <= best_epoch <= len(val_losses):
         best_val = val_losses[best_epoch - 1]
-        ax.scatter([best_epoch], [best_val], color="#059669", s=90, zorder=5, label=f"Best Checkpoint (Epoch {best_epoch}, Loss={best_val:.6f})")
+        val_ax.scatter([best_epoch], [best_val], color="#059669", s=90, zorder=5, label=f"Best Checkpoint (Epoch {best_epoch}, Score={best_val:.6f})")
         ax.axvline(best_epoch, color="#059669", linestyle=":", alpha=0.7)
 
     ax.set_title(f"NVDA — Training & Validation Loss Progression | Model: {model_name}", fontsize=14, fontweight="bold", pad=12)
     ax.set_xlabel("Epoch", fontsize=12)
-    ax.set_ylabel("Mean Squared Error (Scaled Domain)", fontsize=12)
+    ax.set_ylabel(train_label or "Mean Squared Error (Scaled Domain)", fontsize=12)
     ax.grid(True, linestyle="--", alpha=0.4)
-    ax.legend(frameon=True, facecolor="white", framealpha=0.9, fontsize=11, loc="upper right")
+    if validation_label:
+        val_ax.set_ylabel(validation_label, fontsize=12)
+        val_ax.legend(loc="upper right")
+    ax.legend(frameon=True, facecolor="white", framealpha=0.9, fontsize=11,
+              loc="upper left" if validation_label else "upper right")
 
     plt.tight_layout()
     fig.savefig(out_p, dpi=300, bbox_inches="tight")
@@ -319,7 +327,10 @@ def plot_test_actual_vs_predicted_series(
 
     for name, preds in predicted_dict.items():
         family, _, target = name.partition("_")
-        if target in ("Close", "DeltaClose"):
+        if target in ("LogReturn_MSE", "LogReturn_HUBER"):
+            c = colors.get(f"{family}_Recursive", "#6B7280")
+            ls = "-" if target == "LogReturn_MSE" else "--"
+        elif target in ("Close", "DeltaClose"):
             c = colors.get(f"{family}_Recursive", "#6B7280")
             ls = "-" if target == "Close" else "--"
         else:

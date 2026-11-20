@@ -37,8 +37,9 @@ def fit_selected(
     validation: WindowSet,
     config: TrainingConfig,
     ctx: RunContext,
+    **fit_options,
 ) -> tuple[StudyResult, FitResult]:
-    """Train all windows, selecting the checkpoint by validation MSE."""
+    """Train all windows with the configured validation checkpoint criterion."""
     set_global_seed(config.random_seed)
     model = build_selected_model(study, train.horizon)
     train_loader = DataLoader(WindowDataset(train), batch_size=config.batch_size, shuffle=True, drop_last=False)
@@ -48,6 +49,7 @@ def fit_selected(
         replace(config, learning_rate=study.best_params["lr"], weight_decay=study.best_params["weight_decay"]),
         checkpoint_dir=ctx.models_dir,
         checkpoint_filename=f"{study.study_name}_final.pt",
+        **fit_options,
     )
     if not fitted.best_checkpoint_path:
         raise ConfigError(f"No final checkpoint was produced for {study.study_name}.")

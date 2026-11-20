@@ -18,11 +18,17 @@ from src.datasets.schema import SplitManifest
 from src.datasets.splitting import lock_split, select_fold
 from src.datasets.validation import validate_prices
 from src.datasets.windows import make_windows
-from src.evaluation.plots import plot_loss_curves, plot_residual_distribution, plot_test_actual_vs_predicted_series
+from src.evaluation.plots import (
+    plot_error_by_step,
+    plot_loss_curves,
+    plot_multistep_trajectories,
+    plot_residual_distribution,
+    plot_test_actual_vs_predicted_series,
+)
 from src.models.factory import build_model
 from src.pipeline import run_eda, run_multistep_validation, run_preprocess, run_test_evaluation, run_tuning_all
 from src.predict.alignment import assert_common_cohort
-from src.predict.forecaster import evaluate_model, forecast_direct, score_predictions
+from src.predict.forecaster import evaluate_model, forecast_direct, forecast_recursive, score_predictions
 from src.training.checkpoint import load_checkpoint
 from src.training.final import build_selected_model, fit_selected
 from src.training.runtime import select_device
@@ -37,10 +43,22 @@ from src.utils.seed import set_global_seed
 FAMILIES = {"lstm": "LSTM", "cnn": "CNN", "bilstm": "BiLSTM"}
 STUDY_NAMES = {f"{family}_{mode}" for family in FAMILIES for mode in ("single", "direct5")}
 H1_STUDY_NAMES = tuple(f"{family}_{target}" for family in FAMILIES for target in ("close", "delta"))
+JOINT_EXPERIMENT = "h1-h5-logreturn"
+JOINT_STUDIES = tuple(
+    f"{family}_{output}_{loss}"
+    for output in ("h1", "direct5") for family in FAMILIES for loss in ("mse", "huber")
+)
 EXPERIMENT_STUDIES = {
+    JOINT_EXPERIMENT: JOINT_STUDIES,
     "h5": tuple(sorted(STUDY_NAMES)),
     "h1": H1_STUDY_NAMES,
     "h1-logreturn": ("lstm_delta", "lstm_logreturn"),
+    "h1-logreturn-all": tuple(
+        f"{family}_{target}" for family in FAMILIES for target in ("delta", "logreturn")
+    ),
+    "h1-logreturn-huber": tuple(
+        f"{family}_logreturn_{loss}" for family in FAMILIES for loss in ("mse", "huber")
+    ),
 }
 H1_TARGET_LABELS = {"close": "Close", "delta": "DeltaClose", "logreturn": "LogReturn"}
 PREPARED_INPUTS = ("data/cleaned.csv", "data/split_manifest.json", "preprocessing/scaler.json")
@@ -54,9 +72,16 @@ COMMON_TRAIN_REPORTS = (
 TEST_REPORTS = ("metrics/test_scores.json", "metrics/test_scores.csv")
 
 
+def _joint_reports(split):
+    return tuple(f"metrics/{split}_h{h}_scores.{ext}" for h in (1, 5) for ext in ("json", "csv"))
+
+
 def _train_reports(study_names):
+    common = COMMON_TRAIN_REPORTS
+    if study_names == JOINT_STUDIES:
+        common = (common[0], "models/forecast_selection.json", *_joint_reports("train"), *_joint_reports("val"))
     return (
-        *COMMON_TRAIN_REPORTS,
+        *common,
         *(f"metrics/{name}_fit.json" for name in study_names),
         *(f"tuning/{name}_trials.jsonl" for name in study_names),
     )
@@ -121,28 +146,30 @@ def _load_prepared(root: Path, fold: dict):
     return prices, manifest, scaler
 
 
-def _write_scores(ctx, split: str, results, *, write_predictions: bool = False) -> None:
+def _write_scores(ctx, split: str, results, *, write_predictions: bool = False, report=None) -> None:
+    report = report or split
     assert_common_cohort([result.predictions_df for result in results.values()])
     for result in results.values():
         if result.split != split:
             raise ConfigError(f"Unexpected evaluation split: {result.split}")
         if write_predictions:
-            result.predictions_df.to_csv(ctx.predictions_dir / f"{split}_{result.model_name}.csv", index=False)
-    write_json(ctx.metrics_dir / f"{split}_scores.json", {
-        name: {**result.to_dict(), **_h1_bias(result)}
+            result.predictions_df.to_csv(ctx.predictions_dir / f"{report}_{result.model_name}.csv", index=False)
+    write_json(ctx.metrics_dir / f"{report}_scores.json", {
+        name: {**result.to_dict(), **_bias(result, "overall")}
         for name, result in results.items()
     })
     pd.DataFrame([
-        {"model": name, "horizon_step": step, **metrics.to_dict(), **_h1_bias(result)}
+        {"model": name, "horizon_step": step, **metrics.to_dict(), **_bias(result, step)}
         for name, result in results.items()
         for step, metrics in result.metrics.items()
-    ]).to_csv(ctx.metrics_dir / f"{split}_scores.csv", index=False)
+    ]).to_csv(ctx.metrics_dir / f"{report}_scores.csv", index=False)
 
 
-def _h1_bias(result):
-    if result.y_true_usd.shape[1] != 1:
-        return {}
-    return {"bias_usd": float((result.y_true_usd - result.y_pred_usd).mean())}
+def _bias(result, step):
+    error = result.y_true_usd - result.y_pred_usd
+    if step != "overall":
+        error = error[:, int(step.removeprefix("step_")) - 1]
+    return {"bias_usd": float(error.mean())}
 
 
 def _h1_targets(windows, target, scaler):
@@ -157,32 +184,64 @@ def _h1_targets(windows, target, scaler):
     return windows
 
 
-def _score_h1(cfg, train, windows, scaler, train_close, final):
-    lr = build_model("lr", cfg).fit(train.X, train.Y)
-    arima = build_model("arima", cfg).fit(scaler.transform(train_close.to_numpy()))
+def _score_h1(cfg, train, windows, scaler, train_close, final, *, selection=None):
+    lr = build_model("lr", cfg, horizon=windows.horizon).fit(train.X, train.Y)
+    arima = build_model("arima", cfg, horizon=windows.horizon).fit(scaler.transform(train_close.to_numpy()))
     results = {
         name: evaluate_model(model, windows, scaler, name, forecast_method="baseline")
         for name, model in (("LinearRegression", lr), ("ARIMA(5,1,0)", arima))
     }
     origin = windows.X[:, -1, :]
-    results["LastClose"] = score_predictions(windows, scaler, "LastClose", origin, "baseline")
+    last_close = np.broadcast_to(origin, windows.Y.shape)
+    results["LastClose"] = score_predictions(windows, scaler, "LastClose", last_close, "baseline")
     device = select_device(cfg.training.device)
     for key, study in final.items():
-        family, target = key.split("_", 1)
-        model = build_selected_model(study, horizon=1)
+        family, _, variant = key.partition("_")
+        target, _, loss = variant.partition("_")
+        if target == "direct5" and windows.horizon == 1:
+            continue
+        mode = {"h1": "H1" if windows.horizon == 1 else "Recursive", "direct5": "Direct"}.get(target)
+        name = f"{FAMILIES[family]}_{mode or H1_TARGET_LABELS[target]}"
+        if loss:
+            name = f"{name}_{loss.upper()}"
+        if selection is not None and name not in selection:
+            continue
+        model = build_selected_model(study, horizon=windows.horizon if mode == "Direct" else 1)
         load_checkpoint(study.best_checkpoint_path, model)
-        predictions = forecast_direct(model, windows.X, device=device)
+        if mode == "Recursive":
+            predictions = forecast_recursive(
+                model, windows.X, steps=windows.horizon, device=device, logreturn_scaler=scaler,
+            )
+        else:
+            predictions = forecast_direct(model, windows.X, device=device)
         if target == "delta":
             predictions = origin + predictions
-        elif target == "logreturn":
+        elif target == "logreturn" or mode in ("H1", "Direct"):
             with np.errstate(over="ignore", invalid="ignore"):
                 close_usd = scaler.inverse_transform(origin) * np.exp(predictions)
                 predictions = scaler.transform(close_usd)
             if not np.isfinite(predictions).all() or np.any(close_usd <= 0):
                 raise ConfigError(f"Invalid Close reconstructed from {key} predictions.")
-        name = f"{FAMILIES[family]}_{H1_TARGET_LABELS[target]}"
-        results[name] = score_predictions(windows, scaler, name, predictions, "direct")
+        results[name] = score_predictions(
+            windows, scaler, name, predictions, "recursive" if mode == "Recursive" else "direct",
+        )
     return results
+
+
+def _logreturn_fit_options(train, scaler):
+    delta = np.std(train.Y, axis=0, dtype=np.float64)
+    if not np.isfinite(delta).all() or (delta <= 0).any():
+        raise ConfigError("Huber requires a positive finite train log-return standard deviation.")
+
+    def validation_mae_usd(inputs, predicted, actual):
+        origin = (inputs[:, -1, :] - scaler.min_) / scaler.scale_
+        return (origin * (predicted.exp() - actual.exp()).abs()).mean()
+
+    return {
+        "mse": {"validation_metric": validation_mae_usd},
+        "huber": {"validation_metric": validation_mae_usd,
+                  "huber_delta": float(delta[0]) if train.horizon == 1 else delta.tolist()},
+    }
 
 
 def _plot_h1(ctx, split, results):
@@ -198,6 +257,50 @@ def _plot_h1(ctx, split, results):
         ctx.plots_dir / f"{split}_h1_residuals.png",
         title=f"NVDA {split} — H1 forecast residuals (USD)",
     )
+
+
+def _joint_scores(cfg, ctx, prices, manifest, scaler, train_close, final, *, selection=None):
+    evaluating_test = selection is not None
+    winners = {}
+    for horizon in (1, cfg.data.horizon):
+        train = _windows(cfg, prices, manifest, scaler, "train", horizon)
+        splits = ("test",) if evaluating_test else ("train", "val")
+        for split in splits:
+            cohort = train if split == "train" else _windows(cfg, prices, manifest, scaler, split, horizon)
+            results = _score_h1(
+                cfg, train, cohort, scaler, train_close, final,
+                selection=selection[f"h{horizon}"] if evaluating_test else None,
+            )
+            _write_scores(ctx, split, results, write_predictions=True, report=f"{split}_h{horizon}")
+        if horizon == 1:
+            _plot_h1(ctx, split, results)
+        else:
+            plot_multistep_trajectories(
+                cohort.origin_date.strftime("%Y-%m-%d"),
+                results["LastClose"].y_true_usd,
+                {name: result.y_pred_usd for name, result in results.items()},
+                ctx.plots_dir / f"{split}_h5_trajectories.png",
+            )
+            step_scores = pd.DataFrame([
+                {"model_name": name, "step": step, **result.metrics[f"step_{step}"].to_dict()}
+                for name, result in results.items() for step in range(1, horizon + 1)
+            ])
+            for metric in ("mae", "rmse"):
+                plot_error_by_step(step_scores, ctx.plots_dir / f"{split}_h5_{metric}_by_step.png", metric=metric)
+            plot_residual_distribution(
+                {name: result.y_true_usd - result.y_pred_usd for name, result in results.items()},
+                ctx.plots_dir / f"{split}_h5_residuals.png",
+            )
+        if not evaluating_test:
+            modes = ("H1",) if horizon == 1 else ("Direct", "Recursive")
+            winners[f"h{horizon}"] = {}
+            for family in FAMILIES.values():
+                for mode in modes:
+                    candidates = [results[f"{family}_{mode}_{loss}"] for loss in ("MSE", "HUBER")]
+                    best = min(candidates, key=lambda result: result.overall_metrics.mae)
+                    winners[f"h{horizon}"][best.model_name] = {"validation_mae_usd": best.overall_metrics.mae}
+    if not evaluating_test:
+        write_json(ctx.models_dir / "forecast_selection.json", winners)
 
 
 def _score_train(cfg, train, scaler, train_close, final):
@@ -221,6 +324,7 @@ def _score_train(cfg, train, scaler, train_close, final):
 
 def _train_fold(cfg, root: Path, name: str, inputs: dict, trials: int, experiment: str) -> dict:
     h1 = experiment != "h5"
+    joint = experiment == JOINT_EXPERIMENT
     study_names = EXPERIMENT_STUDIES[experiment]
     prices, manifest, scaler = _load_prepared(root, inputs)
     start, end = manifest.train_indices
@@ -232,16 +336,31 @@ def _train_fold(cfg, root: Path, name: str, inputs: dict, trials: int, experimen
     train5, val5 = windows[cfg.data.horizon]
     ctx = create_run(root, f"{name}-train-{uuid4().hex[:8]}")
     set_global_seed(cfg.training.random_seed)
+    fit_options = {}
     if h1:
-        budget = BudgetGuard(max_trials_per_study=trials, max_total_trials=40, max_total_epochs=2000)
+        budget = BudgetGuard(
+            max_trials_per_study=trials,
+            max_total_trials=max(40, len(study_names) * trials),
+            max_total_epochs=max(2000, len(study_names) * trials * cfg.training.epochs) if joint else 2000,
+        )
         model_windows = {
-            key: tuple(_h1_targets(ws, key.split("_", 1)[1], scaler) for ws in windows[1])
+            key: tuple(
+                _h1_targets(ws, "logreturn" if joint else key.split("_")[1], scaler)
+                for ws in windows[cfg.data.horizon if joint and "_direct5_" in key else 1]
+            )
             for key in study_names
         }
+        if joint or experiment == "h1-logreturn-huber":
+            fit_options = {
+                key: _logreturn_fit_options(train, scaler)[key.rsplit("_", 1)[1]]
+                for key, (train, _) in model_windows.items()
+            }
         studies = {}
         for key, (train, val) in model_windows.items():
             set_global_seed(cfg.training.random_seed)
-            studies[key] = run_study(key, train, val, cfg, ctx, budget_guard=budget, n_trials=trials)
+            studies[key] = run_study(
+                key, train, val, cfg, ctx, budget_guard=budget, n_trials=trials, **fit_options.get(key, {})
+            )
         lock_selection_manifest(studies, ctx)
     else:
         studies, _ = run_tuning_all(cfg, *windows[1], train5, val5, ctx, n_trials=trials)
@@ -251,14 +370,25 @@ def _train_fold(cfg, root: Path, name: str, inputs: dict, trials: int, experimen
     final, checkpoints = {}, {}
     for key, study in studies.items():
         train, val = model_windows[key]
-        final[key], history = fit_selected(study, train, val, cfg.training, ctx)
+        options = fit_options.get(key, {})
+        final[key], history = fit_selected(study, train, val, cfg.training, ctx, **options)
+        objective_metadata = {}
+        plot_labels = {}
+        if options:
+            loss = key.rsplit("_", 1)[1]
+            objective_metadata = {
+                "training_loss": loss, "huber_delta": options.get("huber_delta"), "validation_metric": "mae_usd",
+            }
+            plot_labels = {"train_label": f"Train {loss.upper()} (log-return)", "validation_label": "Validation MAE (USD)"}
         write_json(ctx.metrics_dir / f"{key}_fit.json", {
             **history.to_dict(), "train_windows": len(train), "validation_windows": len(val),
             "horizon": train.horizon, "best_params": study.best_params,
+            **objective_metadata,
         })
         plot_loss_curves(
             history.train_loss_history, history.val_loss_history, f"{name} · {key}",
             ctx.plots_dir / f"{key}_loss.png", best_epoch=history.best_epoch,
+            **plot_labels,
         )
         checkpoint = Path(final[key].best_checkpoint_path)
         checkpoints[key] = {
@@ -267,7 +397,9 @@ def _train_fold(cfg, root: Path, name: str, inputs: dict, trials: int, experimen
         }
     if set(checkpoints) != set(study_names):
         raise ConfigError(f"Final model set is incomplete for {name}.")
-    if h1:
+    if joint:
+        _joint_scores(cfg, ctx, prices, manifest, scaler, train_close, final)
+    elif h1:
         train, val = windows[1]
         for cohort in (train, val):
             results = _score_h1(cfg, train, cohort, scaler, train_close, final)
@@ -297,16 +429,20 @@ def _load_final(root: Path, training: dict, study_names) -> dict[str, StudyResul
         studies[name] = StudyResult(
             name, record["best_trial_id"], record["best_val_mse"], record["best_params"],
             str(directory / record["file"]),
+            best_val_mae_usd=record.get("best_val_mae_usd"),
         )
     return studies
 
 
-def _test_fold(cfg, root: Path, name: str, inputs: dict, studies: dict[str, StudyResult], h1: bool) -> dict:
+def _test_fold(cfg, root: Path, name: str, inputs: dict, studies: dict[str, StudyResult], h1: bool, *, selection=None) -> dict:
     prices, manifest, scaler = _load_prepared(root, inputs)
-    train, test = (_windows(cfg, prices, manifest, scaler, split, cfg.data.horizon) for split in ("train", "test"))
     start, end = manifest.train_indices
     ctx = create_run(root, f"{name}-test-{uuid4().hex[:8]}")
     train_close = prices[cfg.data.target_col].iloc[start:end]
+    if selection is not None:
+        _joint_scores(cfg, ctx, prices, manifest, scaler, train_close, studies, selection=selection)
+        return {"directory": ctx.run_id, "report_checksums": _digest_files(ctx.run_dir, _joint_reports("test"))}
+    train, test = (_windows(cfg, prices, manifest, scaler, split, cfg.data.horizon) for split in ("train", "test"))
     if h1:
         results = _score_h1(cfg, train, test, scaler, train_close, studies)
     else:
@@ -319,6 +455,7 @@ def _test_fold(cfg, root: Path, name: str, inputs: dict, studies: dict[str, Stud
 
 def _stage(root: Path, args, cfg, df, identity: dict) -> None:
     h1 = args.experiment != "h5"
+    joint = args.experiment == JOINT_EXPERIMENT
     study_names = EXPERIMENT_STUDIES[args.experiment]
     prepared_path = root / "prepared.json"
     if args.stage == "prepare":
@@ -371,14 +508,18 @@ def _stage(root: Path, args, cfg, df, identity: dict) -> None:
     for name, inputs in prepared["folds"].items():
         if name not in test["folds"]:
             print(f"Testing {name}", flush=True)
-            test["folds"][name] = _test_fold(cfg, root, name, inputs, final[name], h1)
+            selection = None
+            if joint:
+                directory = root / training["folds"][name]["directory"]
+                selection = read_json(directory / "models/forecast_selection.json")
+            test["folds"][name] = _test_fold(cfg, root, name, inputs, final[name], h1, selection=selection)
             write_json(test_path, test)
         else:
             completed = test["folds"][name]
-            if set(completed["report_checksums"]) != set(TEST_REPORTS):
+            if set(completed["report_checksums"]) != set(_joint_reports("test") if joint else TEST_REPORTS):
                 raise ConfigError(f"Locked test report checksum set is incomplete for {name}.")
             _verify_files(root / completed["directory"], completed["report_checksums"])
-    print(f"{'H1 comparison test' if h1 else 'Independent test'} complete: {test_path}")
+    print(f"Test complete: {test_path}")
 
 
 def main() -> None:
@@ -394,7 +535,7 @@ def main() -> None:
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,79}", args.run_id):
         parser.error("--run-id must be a simple directory name (letters, digits, hyphens or underscores).")
     if not 1 <= args.trials <= 6:
-        parser.error("--trials must be between 1 and 6 for the six-study budget.")
+        parser.error("--trials must be between 1 and 6 per study.")
     try:
         cfg = load_config(args.config)
         if cfg.rolling_eda is None or cfg.data.horizon != 5:
@@ -408,6 +549,7 @@ def main() -> None:
         }
         if args.experiment != "h5":
             identity["experiment"] = args.experiment
+        if args.experiment not in ("h5", JOINT_EXPERIMENT):
             cfg = replace(cfg, data=replace(cfg.data, horizon=1))
         root = Path(cfg.outputs.runs_dir) / args.run_id
         root.mkdir(parents=True, exist_ok=True)

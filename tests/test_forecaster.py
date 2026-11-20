@@ -60,6 +60,21 @@ def create_dummy_scaler():
     )
 
 
+@pytest.mark.parametrize("growth", [1.0, 1.02])
+def test_recursive_logreturn_compounds_from_previous_predicted_close(growth):
+    class FixedReturn(torch.nn.Module):
+        def forward(self, inputs):
+            return inputs.new_full((len(inputs), 1), np.log(growth))
+
+    scaler = ScalerState(-0.25, 0.01, 25, 125, 800, ("2021-01-01", "2024-01-01"))
+    windows = scaler.transform(np.array([[[90], [100]], [[110], [120]]]))
+    predicted = forecast_recursive(
+        FixedReturn(), windows, device=torch.device("cpu"), logreturn_scaler=scaler,
+    )
+    expected = np.array([[100], [120]]) * growth ** np.arange(1, 6)
+    np.testing.assert_allclose(scaler.inverse_transform(predicted), expected, rtol=1e-6)
+
+
 def test_predict_window_set_shapes():
     """Verify predict_window_set outputs correct shape for PyTorch and Baseline models."""
     ws = create_dummy_window_set(N=15, L=60, H=5)

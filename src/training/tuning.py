@@ -50,6 +50,7 @@ class TrialRecord:
     duration_s: float = 0.0
     checkpoint_path: Optional[str] = None
     error_message: Optional[str] = None
+    objective_val_mae_usd: Optional[float] = None
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
@@ -148,16 +149,18 @@ class StudyResult:
     """Encapsulates outcome of an executed Optuna study."""
     study_name: str
     best_trial_id: int
-    best_val_mse: float
+    best_val_mse: Optional[float]
     best_params: Dict[str, Any]
     best_checkpoint_path: str
     trials: List[TrialRecord] = field(default_factory=list)
+    best_val_mae_usd: Optional[float] = None
 
     def to_dict(self) -> Dict[str, Any]:
         return {
             "study_name": self.study_name,
             "best_trial_id": self.best_trial_id,
-            "best_val_mse": float(self.best_val_mse),
+            "best_val_mse": self.best_val_mse,
+            **({"best_val_mae_usd": self.best_val_mae_usd} if self.best_val_mae_usd is not None else {}),
             "best_params": self.best_params,
             "best_checkpoint_path": self.best_checkpoint_path,
             "trial_count": len(self.trials),
@@ -178,6 +181,7 @@ def run_study(
     n_trials: int = 10,
     seed: int = 42,
     device: Optional[torch.device] = None,
+    **fit_options,
 ) -> StudyResult:
     """Execute an Optuna hyperparameter optimization study for a model architecture.
     
@@ -209,6 +213,8 @@ def run_study(
     StudyResult
         Summary of the study containing best parameters, val MSE, and checkpoint path.
     """
+    uses_mae = fit_options.get("validation_metric") is not None
+    objective_field = "objective_val_mae_usd" if uses_mae else "objective_val_mse_scaled"
     study_name = name.strip().lower()
     logger.info("Initializing Optuna study '%s' (budget=%d trials)...", study_name, n_trials)
 
@@ -337,6 +343,7 @@ def run_study(
                 checkpoint_filename=ckpt_filename,
                 trial=trial,
                 device=device,
+                **fit_options,
             )
 
             duration = time.perf_counter() - trial_start
@@ -347,14 +354,14 @@ def run_study(
                 trial_id=trial_id,
                 state="COMPLETE",
                 params=sampled_params,
-                objective_val_mse_scaled=float(fit_result.best_val_loss),
+                **{objective_field: float(fit_result.best_val_loss)},
                 best_epoch=fit_result.best_epoch,
                 epochs_run=epochs_run,
                 duration_s=round(duration, 3),
                 checkpoint_path=relpath_str(target_ckpt_path),
             )
             study_store.append_record(record)
-            logger.info("Trial %d COMPLETE: Val MSE = %.6f (best epoch %d/%d) in %.2fs",
+            logger.info("Trial %d COMPLETE: validation objective = %.6f (best epoch %d/%d) in %.2fs",
                         trial_id, fit_result.best_val_loss, fit_result.best_epoch, epochs_run, duration)
             return float(fit_result.best_val_loss)
 
@@ -389,21 +396,20 @@ def run_study(
 
     # 3. Analyze all persisted records
     all_records = study_store.load_records()
-    complete_records = [r for r in all_records if r.state == "COMPLETE" and r.objective_val_mse_scaled is not None]
+    complete_records = [r for r in all_records if r.state == "COMPLETE" and getattr(r, objective_field) is not None]
 
     if not complete_records:
         raise StockVisionError(
             f"Study '{study_name}' finished without any COMPLETE trial. All {len(all_records)} trials either failed or were pruned."
         )
 
-    # Identify best COMPLETE trial by minimum validation MSE
-    best_record = min(complete_records, key=lambda r: r.objective_val_mse_scaled)  # type: ignore
+    best_record = min(complete_records, key=lambda r: getattr(r, objective_field))
 
     logger.info(
-        "Study '%s' Selection: Best Trial #%d with Val MSE = %.6f (Checkpoint: %s)",
+        "Study '%s' Selection: Best Trial #%d with validation objective = %.6f (Checkpoint: %s)",
         study_name,
         best_record.trial_id,
-        best_record.objective_val_mse_scaled,
+        getattr(best_record, objective_field),
         best_record.checkpoint_path,
     )
 
@@ -414,6 +420,7 @@ def run_study(
         best_params=best_record.params,
         best_checkpoint_path=best_record.checkpoint_path or "",
         trials=all_records,
+        best_val_mae_usd=best_record.objective_val_mae_usd,
     )
 
 
@@ -455,7 +462,8 @@ def lock_selection_manifest(
         ckpt_hash = sha256_file(ckpt_path) if ckpt_path.exists() else ""
         locked_studies[s_name] = {
             "trial_id": res.best_trial_id,
-            "objective_val_mse_scaled": float(res.best_val_mse),
+            "objective_val_mse_scaled": res.best_val_mse,
+            **({"objective_val_mae_usd": res.best_val_mae_usd} if res.best_val_mae_usd is not None else {}),
             "best_params": res.best_params,
             "checkpoint_path": relpath_str(ckpt_path),
             "checkpoint_sha256": ckpt_hash,

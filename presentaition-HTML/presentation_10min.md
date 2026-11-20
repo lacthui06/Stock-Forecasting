@@ -1,8 +1,8 @@
-# Stock Price Forecasting For Deep Learning
+#Stock Forecasting For Deep Learning (LSTM & 1D-CNN)
 ## Dự báo giá cổ phiếu, thực nghiệm trên NVIDIA (NVDA).
 
-**10-Minute Project Presentation — Content Specification**
-Cập nhật: 2026-11-13. Nội dung đã tái cấu trúc theo human review; HTML được đồng bộ trong cùng lượt triển khai.
+**10-Minute Project Presentation — Content Specification**  
+Cập nhật: 2026-11-13. Chỉ đặc tả nội dung Markdown; không cập nhật HTML trong lượt này.
 
 ## 1. Presentation Overview
 
@@ -11,10 +11,10 @@ Cập nhật: 2026-11-13. Nội dung đã tái cấu trúc theo human review; HT
 - **Ngôn ngữ:** tiếng Việt; giữ thuật ngữ kỹ thuật cần thiết. Tên tiếng Anh giữ đúng câu human chốt, gồm từ “For”.
 - **Thời lượng:** ngân sách 600 giây = 10:00; Q&A ngoài thời lượng.
 - **Core narrative:** FROM PROBLEM TO PREDICTION.
-- **Mạch:** Problem → Data → Task Definition → Data Preparation → Deep Learning Model → System Implementation → Experimental Evidence → Conclusion. Thứ tự mới đã duyệt: Cover → Data → Formulation → Preparation → Model → Architecture → Modules → Evaluation → Milestones → Conclusion. WHAT–WHY–WHO được lồng vào cover/lời dẫn, không còn slide riêng.
+- **Mạch:** Problem → Data → Task Definition → Data Preparation → Deep Learning Model → System Implementation → Experimental Evidence → Conclusion. Thứ tự slide đặt formulation trước dataset overview theo timing prompt.
 - **Phương pháp:** kết hợp chữ và visual thông tin + các Card UI, hay bảng hay cách thức nào đó hợp lí. bố cục hợp lí phải chia nằm gọn trong 1 trang
 chia thành header, section và footer
-- **Phạm vi chỉnh sửa được duyệt:** đồng bộ Markdown, HTML/CSS/JS và design tokens trong thư mục hiện tại; thêm font Be Vietnam Pro và MathJax local, hình minh họa SVG; không sửa code ML hoặc thay yêu cầu DEFINE/DESIGN.
+- **Phạm vi chỉnh sửa được duyệt:** soạn lại file hiện tại `presentaition-HTML/presentation_10min.md`; không tạo bản thứ hai ở `report/presentation-HTML/`, không sửa tài liệu hoặc source khác.
 - **Quy ước HTML tương lai:** chỉ On-slide Content là chữ chính trên slide; không dồn speaker script, source evidence và checklist lên màn hình.
 - **Trạng thái nội dung:** yêu cầu đã chốt được tách khỏi hiện thực. Các stage ML mang nhãn **[PLANNED]** dù thiết kế đã xác nhận; **[IMPLEMENTED]** chỉ dùng cho artifact thực tồn tại và được kiểm tra. Thiếu evidence ghi **[NEEDS VERIFICATION: …]**.
 
@@ -26,8 +26,8 @@ chia thành header, section và footer
 |---|---|---|
 | Tên trình bày | Tên và tiêu đề phụ đầu tài liệu, theo human mới nhất | CONFIRMED; tên cũ trong tài liệu khác chưa đổi |
 | Task | Hồi quy Close NVDA; single-step và multi-step | CONFIRMED |
-| Dữ liệu | Yahoo Finance/yfinance, 5y mới nhất lấy được, 1d, USD, auto_adjust=False (không tự điều chỉnh OHLC theo Adj Close; Close Yahoo vẫn split-adjusted) | CONFIRMED |
-| Feature/target | Lịch sử Close, F=1 → Close tương lai; raw OHLCV (giá mở/cao/thấp/đóng cửa và khối lượng) không tự thành features | CONFIRMED |
+| Dữ liệu | Yahoo Finance/yfinance, 5y mới nhất lấy được, 1d, USD, (auto_adjust=False : cần có giải thích ngắn về cái này này) | CONFIRMED |
+| Feature/target | Lịch sử Close, F=1 → Close tương lai; raw (OHLCV cũng càn giải thihcs này) không tự thành features | CONFIRMED |
 | IO | L=60, H=1/5; X=(B,60,1), CNN chuyển (B,1,60), Y=(B,H) | CONFIRMED|
 | Split | 70/15/15 theo thời gian, khóa biên trước EDA; giữ biên sau cleaning | CONFIRMED |
 | Mạng | LSTM 2 lớp, hidden64/dropout0.2 cơ sở; CNN C→C/2, kernel3, padding1 | Thiết kế xác nhận; [PLANNED] code |
@@ -57,7 +57,7 @@ chia thành header, section và footer
 
 | Vấn đề | Bằng chứng / cách xử lý trong bản trình bày |
 |---|---|
-| Tên cũ trong DEFINE và tài liệu ngoài presentation | Dùng tên cover mới đã duyệt; Markdown/HTML/tokens đã đồng bộ. Không sửa DEFINE/DESIGN trong lượt redesign |
+| Tên cũ trong DEFINE và tokens | Human mới chốt tên mới; dùng tên mới ở file này. Không sửa các nguồn khác trong lượt này |
 | Prompt đính kèm vẫn có STOCKVISION và đường dẫn mới | Chỉ dẫn trực tiếp và câu trả lời human ưu tiên: tên mới, cập nhật file hiện tại |
 | README/5min/walkthrough roadmap dùng src/data và tên file cũ | Dùng phân lớp và src/datasets của DESIGN hiện hành; gọi rõ là thiết kế. Thư mục thực có README nhưng chưa có file thuật toán |
 | DEFINE một số chỗ storage còn TBD trong khi DESIGN duyệt SQLite | Ghi lựa chọn thiết kế Optuna SQLite trong run, chưa claim có database/resume đã chạy; không tự sửa nguồn |
@@ -70,371 +70,365 @@ chia thành header, section và footer
 
 ## 3. Slide-by-Slide Content
 
-Nội dung dưới đây theo plan đã duyệt: ưu tiên sơ đồ/bảng, mỗi slide một trọng tâm, font Be Vietnam Pro. On-slide Content là thông tin cần có; HTML có thể chia chúng thành labels, nodes, table cells và công thức, không chép nguyên bullet dài.
-
-### Slide 01 - Stock Price Forecasting For Deep Learning
+### Slide 01 - Project Introduction
 
 **Duration:** 00:20
 
-**Main message:** Dự báo giá cổ phiếu, thực nghiệm trên NVIDIA (NVDA).
+**Main message:** Dự báo đa bước NVDA bằng học sâu, kiểm chứng bằng đối chứng.
 
-**Objective:** Giới thiệu đề tài: giải thích nội dung qua visual có nguồn và đúng trạng thái triển khai.
-
-**On-slide Content:**
-
-- Stock Price Forecasting For Deep Learning
-- Dự báo giá cổ phiếu, thực nghiệm trên NVIDIA (NVDA).
-- Bài toán: Time-series Regression — Hồi quy chuỗi thời gian.
-- Mô hình: LSTM / 1D-CNN. Đối chứng: Linear Regression / ARIMA.
-- Mục tiêu: từ 60 phiên Close, dự báo và kiểm chứng 5 phiên tiếp theo.
-
-**Visual Direction:** Tiêu đề trái, hình dữ liệu→mạng→5 đầu ra bên phải; footer ba thông tin regression/models/baselines. Hình chỉ minh họa khái niệm, không phải đường giá hoặc kết quả.
-
-**Diagram / Chart Specification:** Tiêu đề trái, hình dữ liệu→mạng→5 đầu ra bên phải; footer ba thông tin regression/models/baselines. Hình chỉ minh họa khái niệm, không phải đường giá hoặc kết quả. Dùng header/title/footer cùng tọa độ; không có chart số liệu thực nghiệm khi chưa có artifact.
-
-**Speaker Script:**
-
-Kính chào thầy cô và các bạn. Đề tài nghiên cứu dự báo giá cổ phiếu bằng học sâu, thực nghiệm trên NVIDIA. Đây là bài toán hồi quy chuỗi thời gian, phục vụ tham khảo diễn biến giá cho người phân tích. Nhóm so sánh LSTM và CNN một chiều với Linear Regression và ARIMA. Nội dung hôm nay trình bày thiết kế; chưa có kết quả huấn luyện.
-
-**Source Evidence:** DEFINE §2–4; DESCRIPTION mục 3–6; human duyệt tên và bố cục mới.
-
-**Transition:** Trước tiên, dữ liệu nào sẽ được sử dụng?
-
-### Slide 02 - Nguồn dữ liệu và đặc điểm bộ dữ liệu
-
-**Duration:** 01:00
-
-**Main message:** Phân biệt dữ liệu thu thập, feature được chọn và chất lượng cần kiểm tra.
-
-**Objective:** Data Understanding: giải thích nội dung qua visual có nguồn và đúng trạng thái triển khai.
+**Objective:** Nhận diện đề tài và trạng thái nghiên cứu.
 
 **On-slide Content:**
 
-- Nguồn dự kiến: Yahoo Finance qua yfinance, phục vụ dự báo Close NVDA.
-- Bảng: NVDA — NASDAQ; 5 năm gần nhất lấy được; interval=1d; kích thước/ngày đầu-cuối: chờ snapshot.
-- Raw dự kiến: Date, Open, High, Low, Close, Adj Close, Volume; corporate actions đối chiếu.
-- OHLCV: giá mở/cao/thấp/đóng cửa và khối lượng. Feature cơ sở chỉ Close.
-- auto_adjust=False: không tự điều chỉnh OHLC theo Adj Close; Close Yahoo vẫn điều chỉnh chia tách.
-- Quality checklist: missing, duplicate, outlier, calendar gaps — chưa có findings thực.
+- Multi-Step Stock Price Forecasting For Deep Learning (LSTM & 1D-CNN)
+- Dự báo giá cổ phiếu đa bước, thực nghiệm trên NVIDIA (NVDA).
+- FROM PROBLEM TO PREDICTION
 
-**Visual Direction:** Đoạn giới thiệu ngắn; bảng facts trái; sơ đồ raw→Close phải; quality strip ở đáy. Không có dòng dữ liệu NVDA giả.
+**Visual Direction:** Cover editorial, tiêu đề chia 3 dòng có chủ đích; tiêu đề phụ bên dưới, không dùng wordmark cũ.
 
-**Diagram / Chart Specification:** Đoạn giới thiệu ngắn; bảng facts trái; sơ đồ raw→Close phải; quality strip ở đáy. Không có dòng dữ liệu NVDA giả. Dùng header/title/footer cùng tọa độ; không có chart số liệu thực nghiệm khi chưa có artifact.
+**Diagram / Chart Specification:** Dải 60 phiên lịch sử → 5 phiên tương lai; chỉ ô biểu tượng, không đặt giá giả.
 
 **Speaker Script:**
 
-Nguồn dự kiến là Yahoo Finance thông qua yfinance. Mã nghiên cứu là NVDA trên NASDAQ, đơn vị USD, lấy năm năm gần nhất có thể thu thập. Interval một ngày nghĩa là một dòng mỗi phiên giao dịch, không phải mọi ngày lịch. Bảng bên trái nêu phạm vi đã chốt; số dòng cùng ngày đầu và cuối chỉ được điền sau khi có snapshot. OHLCV là giá mở cửa, cao nhất, thấp nhất, đóng cửa và khối lượng. Dữ liệu có nhiều cột nhưng feature cơ sở chỉ là lịch sử Close. Auto adjust bằng false nghĩa là không yêu cầu yfinance tự điều chỉnh các cột OHLC theo Adj Close; Close Yahoo vẫn có điều chỉnh chia tách. Missing, trùng phiên và outlier hiện là danh sách cần kiểm tra, chưa phải lỗi đã phát hiện.
+Kính chào thầy cô và các bạn. Đề tài của nhóm là dự báo giá cổ phiếu đa bước bằng LSTM và CNN một chiều, thực nghiệm trên NVIDIA. Trong mười phút, nhóm trình bày từ bài toán đến thiết kế kiểm chứng. Hiện dự án chưa có kết quả huấn luyện để kết luận mô hình nào tốt hơn.
 
-**Source Evidence:** DEFINE §4.1; config/default_config.yaml data; DESCRIPTION mục 5; inventory data/.
+**Source Evidence:** R1 DEFINE/01; R2 §2–3; R9 đổi tên theo human.
 
-**Transition:** Sau khi xác định nguồn, ta phát biểu chính xác mô hình nhận gì và dự báo gì.
+**Transition:** Trước hết, vì sao cần nghiên cứu dự báo nhiều phiên?
 
-### Slide 03 - Phát biểu bài toán dự báo chuỗi thời gian
+### Slide 02 - Problem Understanding
 
 **Duration:** 00:55
 
-**Main message:** Lookback L=60 là lịch sử đầu vào; horizon H=5 là độ dài chuỗi cần dự báo.
+**Main message:** Cần một phép so sánh dự báo có thể kiểm tra, thay vì mặc định học sâu tốt hơn.
 
-**Objective:** Problem Formulation: giải thích nội dung qua visual có nguồn và đúng trạng thái triển khai.
+**Objective:** Làm rõ WHAT, WHY, WHO và giới hạn sử dụng.
 
 **On-slide Content:**
 
-- Timeline: c(t−59)…c(t) | origin t | c(t+1)…c(t+5).
-- LaTeX: x_t=[c_{t-59},\ldots,c_t]^\mathsf{T}\in\mathbb{R}^{60\times1}.
-- LaTeX: \hat{y}_t=f_\theta(x_t), y_t=[c_{t+1},\ldots,c_{t+5}]^\mathsf{T}\in\mathbb{R}^{5}.
-- Tensors: LSTM (B,60,1); CNN (B,1,60); output (B,H).
-- B: batch size; F=1 Close. Single-step H=1; multi-step H=5.
+- WHAT: dự báo chuỗi Close của 5 phiên kế tiếp.
+- WHY: người xem cần tham khảo diễn biến nhiều phiên và sai số.
+- WHO: nhà đầu tư cá nhân, chuyên viên phân tích; bối cảnh học thuật.
+- Câu hỏi: LSTM/1D-CNN có giảm MAE và RMSE so với LR/ARIMA?
+- Ngoài phạm vi: tín hiệu mua bán, cam kết lợi nhuận, HTTP service.
 
-**Visual Direction:** Timeline nhân quả lớn; hai công thức LaTeX render MathJax SVG; ba nhãn tensor. Không hiển thị mã LaTeX thô như nội dung chính.
+**Visual Direction:** Một câu hỏi nghiên cứu nổi bật; hai cột nhu cầu và giới hạn.
 
-**Diagram / Chart Specification:** Timeline nhân quả lớn; hai công thức LaTeX render MathJax SVG; ba nhãn tensor. Không hiển thị mã LaTeX thô như nội dung chính. Dùng header/title/footer cùng tọa độ; không có chart số liệu thực nghiệm khi chưa có artifact.
+**Diagram / Chart Specification:** Nhu cầu → câu hỏi thực nghiệm → bằng chứng cần thu; không đưa thống kê thị trường chưa kiểm chứng.
 
 **Speaker Script:**
 
-Gọi c tại t là giá đóng cửa của phiên t. Tại origin t, mô hình nhận sáu mươi giá đã quan sát, từ t trừ năm mươi chín đến t. Đó là vector đầu vào x. Hàm dự báo có tham số theta trả về chuỗi giá ước lượng; nhãn cần đối chiếu là năm Close thực tế sau origin. Vì target là giá trị liên tục, đây là hồi quy, không phải phân loại tăng giảm. Trên timeline, vùng lịch sử và vùng tương lai được tách bằng biên t. Khi gom thành batch, LSTM nhận B, sáu mươi, một; CNN đổi chiều để convolve theo thời gian. B là số mẫu, còn một là số feature Close. Ngoài bài toán năm bước, nhóm còn học model một bước để dùng cho recursive.
+Vấn đề cụ thể là chuyển lịch sử giá thành một chuỗi dự báo ngắn hạn và kiểm tra sai số của chuỗi đó. Một con số cho ngày mai chưa cho thấy diễn biến của cả năm phiên tiếp theo. Người dùng định hướng là nhà đầu tư cá nhân và chuyên viên phân tích, nhưng bài này được thực hiện trong khuôn khổ nghiên cứu học phần. Giá cổ phiếu chịu ảnh hưởng của các sự kiện chưa xuất hiện trong lịch sử đầu vào. Vì vậy, nhóm không giả định mạng học sâu chắc chắn dự báo tốt. Câu hỏi là trên cùng dữ liệu kiểm thử, LSTM hoặc CNN có giảm MAE và RMSE so với Linear Regression và ARIMA hay không. Dù không cải thiện, kết quả vẫn cần được công bố và phân tích. Sản phẩm phục vụ tham khảo, không phát lệnh giao dịch.
 
-**Source Evidence:** DEFINE §4.1–4.3; DESIGN §5.8; walkthrough §1.1.
+**Source Evidence:** R1 DEFINE/01–03; R2 §2–3, §7.7; R5 mục 3–6.
 
-**Transition:** Hợp đồng đầu vào và target này quyết định các bước chuẩn bị dữ liệu.
+**Transition:** Để kiểm chứng câu hỏi đó, cần định nghĩa chính xác đầu vào và đầu ra.
 
-### Slide 04 - Chuẩn bị dữ liệu và kiểm soát rò rỉ thông tin
+### Slide 03 - Problem Formulation
+
+**Duration:** 00:55
+
+**Main message:** 60 là số phiên nhìn lại; 5 là số phiên dự báo, không phải số feature.
+
+**Objective:** Phân biệt target, features, lookback, forecast horizon và evaluation horizon.
+
+**On-slide Content:**
+
+- Hồi quy có giám sát; feature cơ sở F=1: Close lịch sử.
+- Xₜ=[Closeₜ₋₅₉,…,Closeₜ], L=60 phiên giao dịch.
+- Single-step: Yₜ=[Closeₜ₊₁]; multi-step: Yₜ=[Closeₜ₊₁,…,Closeₜ₊₅].
+- LSTM: X (B,60,1); CNN đổi trục (B,1,60); Y (B,H).
+- H=1 hoặc 5; so sánh đa bước trên horizon đánh giá 1…5.
+
+**Visual Direction:** Timeline quá khứ và tương lai có biên origin t rõ ràng.
+
+**Diagram / Chart Specification:** 60 ô input trước/đến t; 5 ô target sau t, gắn h=1…5; tensor ở dưới; B là số mẫu trong batch.
+
+**Speaker Script:**
+
+Tại thời điểm t, tức sau khi phiên giao dịch kết thúc, mô hình chỉ nhận thông tin đã quan sát được. Cửa sổ đầu vào gồm sáu mươi giá Close gần nhất. Sáu mươi là độ dài lịch sử, còn năm là số phiên cần dự báo. Feature là biến mô hình được phép nhìn; ở cấu hình cơ sở chỉ có Close nên số feature bằng một. Target là giá Close tương lai. Đầu ra một bước là một giá trị; đầu ra đa bước là năm giá trị liên tiếp. Khi gom mẫu thành batch, LSTM nhận tensor B, sáu mươi, một. CNN đổi trục để phép tích chập chạy dọc chiều thời gian. Đây là hồi quy giá, không phải phân loại tăng giảm. Horizon đánh giá sẽ báo từng bước từ một đến năm, giúp phân biệt sai số gần và xa.
+
+**Source Evidence:** R2 §4.1–4.3; R3 §5.8; R4 §1.1, §2.3.
+
+**Transition:** Sau hợp đồng bài toán, cần xác định dữ liệu nào có thể đáp ứng nó.
+
+### Slide 04 - Data Understanding
+
+**Duration:** 01:00
+
+**Main message:** Nguồn và phạm vi dữ liệu đã chốt; kích thước và chất lượng thực tế còn cần thu thập.
+
+**Objective:** Làm rõ WHERE, WHEN, dữ liệu thô và features thực dùng.
+
+**On-slide Content:**
+
+- [PLANNED] Yahoo Finance qua yfinance; NVDA, NASDAQ, USD.
+- 5 năm gần nhất lấy được; interval=1d: một dòng mỗi phiên.
+- Raw: Date, OHLCV, Adj Close; lưu corporate actions để đối chiếu.
+- Target và feature cơ sở: Close; auto_adjust=False.
+- [NEEDS VERIFICATION: ngày đầu/cuối, số dòng/cột thực tải, missing, duplicate, outlier].
+
+**Visual Direction:** Dataset facts bên trái; raw → selected feature bên phải.
+
+**Diagram / Chart Specification:** OHLCV / Adj Close / actions → chọn lịch sử Close; không vẽ bảng hàng dữ liệu hoặc đường giá giả.
+
+**Speaker Script:**
+
+Nguồn dự kiến là Yahoo Finance thông qua thư viện yfinance, với mã NVDA trên sàn NASDAQ và đơn vị đô la Mỹ. Khoảng thu thập là năm năm gần nhất lấy được tại thời điểm chạy. Interval một ngày có nghĩa mỗi hàng tương ứng một phiên giao dịch, không phải mọi ngày lịch. Các trường OHLCV gồm giá mở cửa, cao nhất, thấp nhất, đóng cửa và khối lượng. Tuy nhiên, có cột trong dữ liệu thô không đồng nghĩa cột đó được đưa vào mô hình. Cấu hình cơ sở chỉ dùng lịch sử Close. Nhóm đã chọn auto_adjust bằng false và lưu thêm Adj Close cùng sự kiện doanh nghiệp để đối chiếu. Close từ Yahoo vẫn có điều chỉnh chia tách, nên không gọi là giá hoàn toàn nguyên gốc. Hiện chưa có snapshot thật; do đó chưa thể công bố số hàng, ngày cuối hoặc chất lượng dữ liệu.
+
+**Source Evidence:** R2 §4.1A–D; R5 mục 5; R6 data; R7 inventory.
+
+**Transition:** Khi tải được dữ liệu, quy trình xử lý phải bảo vệ tập đánh giá ngay từ đầu.
+
+### Slide 05 - Data Preparation
 
 **Duration:** 01:10
 
-**Main message:** Chia và khóa biên ngày trước EDA; mọi phép học thống kê chỉ dựa trên train.
+**Main message:** Chia trước EDA, học mọi phép biến đổi từ train và giữ nguyên biên ngày.
 
-**Objective:** Data Preparation: giải thích nội dung qua visual có nguồn và đúng trạng thái triển khai.
+**Objective:** Giải thích raw → features → tensor, human gate và chống leakage.
 
 **On-slide Content:**
 
-- Thu thập/cache → kiểm tối thiểu ngày/schema → fixed split.
-- 70% Train | 15% Validation | 15% Test; giữ thứ tự thời gian.
-- Train EDA → human duyệt policy → cleaning/features.
-- Fit MinMaxScaler trên train → transform val/test → windows X/Y.
-- Giữ biên ngày sau cleaning; không lấy tương lai; target nằm trọn trong split.
+- Tải/cache → kiểm tối thiểu ngày/schema → khóa split 70/15/15.
+- EDA trên train → human duyệt missing/duplicate/outlier/features.
+- Cleaning từng tập; giữ biên ngày, báo lại counts và gaps.
+- MinMaxScaler fit train → transform validation/test → windows.
+- Mọi nhãn nằm trọn trong split đích; input chỉ dùng dữ liệu đã có tại origin.
 
-**Visual Direction:** Hai hàng pipeline nối bằng mũi tên; thanh split theo tỷ lệ; human gate amber; ba invariants ở đáy, không chép lại toàn flow thành bullets.
+**Visual Direction:** Pipeline hai hàng với điểm dừng human review màu amber, các stage còn lại lavender.
 
-**Diagram / Chart Specification:** Hai hàng pipeline nối bằng mũi tên; thanh split theo tỷ lệ; human gate amber; ba invariants ở đáy, không chép lại toàn flow thành bullets. Dùng header/title/footer cùng tọa độ; không có chart số liệu thực nghiệm khi chưa có artifact.
+**Diagram / Chart Specification:** Raw → minimal validation → fixed split → train EDA → HUMAN REVIEW → clean/features → scale → X/Y. Mũi tên từ train tới scaler.fit, val/test chỉ tới transform.
 
 **Speaker Script:**
 
-Trước EDA, nhóm kiểm tối thiểu để đọc đúng schema và trục ngày, rồi chia theo thời gian bảy mươi, mười lăm, mười lăm và khóa biên. EDA chỉ khảo sát train để đề xuất cách xử lý dữ liệu. Những giá trị thiếu, bản ghi trùng hoặc outlier phải được hiển thị cho human xem trước khi chọn policy. Một điểm giá khác thường chưa chắc là lỗi nên không tự động xóa theo IQR. Sau khi được duyệt, policy được áp dụng cho từng tập. Nếu số dòng thay đổi, nhóm giữ nguyên biên ngày và báo lại counts, không chuyển ngày validation sang train để bù tỷ lệ. MinMaxScaler chỉ fit train, sau đó transform validation và test. Cuối cùng tạo windows theo hợp đồng sáu mươi đến năm. Mọi target phải nằm trọn trong tập đích và mọi feature phải có sẵn tại origin. Cách xử lý window qua khoảng thiếu phiên cần dựa trên EDA và được duyệt.
+Thứ tự xử lý là một quyết định quan trọng của dự án. Sau khi tải và kiểm tối thiểu để đọc đúng ngày cùng schema, nhóm chia theo thời gian bảy mươi, mười lăm, mười lăm và khóa biên ngày. Chỉ sau đó mới EDA trên train. Những dòng thiếu, trùng hoặc có giá bất thường phải được hiển thị để human xem trước khi duyệt cách xử lý. Một giá vượt IQR chưa chắc là lỗi; có thể đó là biến động thật của thị trường. Policy đã duyệt được áp dụng cho từng tập. Nếu xóa dòng, nhóm giữ biên ngày và báo lại số mẫu, không kéo validation vào train để bù tỷ lệ. MinMaxScaler học min và max trên train rồi dùng lại cho hai tập sau. Cuối cùng tạo cửa sổ, kiểm tra toàn bộ nhãn thuộc đúng split. Lịch sử đầu vào được phép nằm trước biên nếu đã quan sát tại thời điểm dự báo. Cách xử lý cửa sổ đi qua khoảng thiếu phiên còn phải được duyệt sau EDA.
 
-**Source Evidence:** DEFINE §4.2–4.3; DESIGN §4; walkthrough §2.1–2.2.
+**Source Evidence:** R2 §4.2–4.3; R3 §2, §4.1–4.3; R4 §2.1–2.2.
 
-**Transition:** Các windows đó trở thành đầu vào chung cho hai mạng học sâu.
+**Transition:** Từ tensor đã chuẩn bị, hai mạng sẽ xử lý cùng lịch sử theo hai cách khác nhau.
 
-### Slide 05 - Thiết kế mô hình LSTM và 1D-CNN
+### Slide 06 - Deep Learning Model Design
 
 **Duration:** 01:20
 
-**Main message:** Hai cách xử lý cùng chuỗi Close; so sánh bằng thực nghiệm, chưa kết luận mô hình thắng.
+**Main message:** LSTM học theo trình tự; 1D-CNN học mẫu cục bộ theo thời gian; hiệu quả cần thực nghiệm.
 
-**Objective:** Model Design: giải thích nội dung qua visual có nguồn và đúng trạng thái triển khai.
-
-**On-slide Content:**
-
-- LSTM: (B,60,1) → 2 lớp LSTM → bước cuối → Linear(H). Hidden cơ sở64; dropout0.2.
-- CNN: Conv1d(1,C,3,pad1) → BN/ReLU/MaxPool2 → Conv1d(C,C/2,3,pad1) → BN/ReLU → AdaptiveAvgPool1/Flatten → Dropout0.2/Linear(H). C cơ sở64.
-- Recursive: H=1 → đưa giá dự báo vào window → lặp5 bước; không đọc actual tương lai.
-- Direct multi-output: model H=5 → trả5 giá trong một lần.
-
-**Visual Direction:** Hai lane mạng có shape/layer/group rõ; phần dưới hai mini-flow recursive/direct. Không dùng neuron trang trí thay sơ đồ layer.
-
-**Diagram / Chart Specification:** Hai lane mạng có shape/layer/group rõ; phần dưới hai mini-flow recursive/direct. Không dùng neuron trang trí thay sơ đồ layer. Dùng header/title/footer cùng tọa độ; không có chart số liệu thực nghiệm khi chưa có artifact.
-
-**Speaker Script:**
-
-LSTM xử lý các quan sát theo trình tự và duy trì trạng thái giữa các bước. Thiết kế cơ sở dùng hai lớp với hidden size sáu mươi tư và dropout không phẩy hai. Output tại bước cuối đi qua lớp linear để tạo một hoặc năm giá. CNN một chiều áp bộ lọc dọc chiều thời gian để học các mẫu cục bộ. Block đầu có convolution, BatchNorm, ReLU rồi MaxPool. Block thứ hai cũng có BatchNorm và ReLU. Sau đó Adaptive Average Pooling, Flatten, Dropout và Linear tạo đầu ra. Kernel bằng ba, padding bằng một; số kênh cơ sở là sáu mươi tư rồi ba mươi hai. Phần dưới mô tả hai chiến lược: recursive dùng model một bước, lấy giá dự báo đưa vào cửa sổ rồi dự báo tiếp. Direct multi-output trả cả năm giá trong một lần. Recursive có thể truyền sai số qua các bước; direct gắn với horizon huấn luyện. Chưa có bằng chứng để nói mạng hoặc chiến lược nào tốt hơn.
-
-**Source Evidence:** DESIGN §5.7 models; walkthrough §2.3; DEFINE F03/F07/F08.
-
-**Transition:** Kiến trúc mạng là một phần của hệ thống từ nguồn dữ liệu đến kết quả.
-
-### Slide 06 - Kiến trúc tổng thể của hệ thống
-
-**Duration:** 00:55
-
-**Main message:** Pipeline phân lớp, tách trách nhiệm, giao tiếp qua interface/artifact; áp dụng các nguyên tắc phù hợp của Clean Architecture.
-
-**Objective:** System Architecture: giải thích nội dung qua visual có nguồn và đúng trạng thái triển khai.
+**Objective:** Giải thích model architecture và hai cách multi-step gắn với tensor của dự án.
 
 **On-slide Content:**
 
-- Pipeline phân lớp, tách trách nhiệm, giao tiếp qua interface/artifact; áp dụng các nguyên tắc phù hợp của Clean Architecture.
-- L5 Presentation: Notebook + pipeline.py; điều phối và hiển thị.
-- L1 Data → L2 Modeling → L3 Inference → L4 Evaluation.
-- Cạnh dữ liệu: snapshot/X,Y → checkpoint+scaler → predictions → metrics/plots.
-- L0 Foundation: config, seed, IO, hash, provenance, errors.
-- Raw snapshot: data/raw/; artifact theo run: outputs/runs/<run_id>/.
+- [PLANNED] LSTM: 2 lớp, hidden cơ sở 64, dropout 0.2 → bước cuối → Linear(H).
+- [PLANNED] CNN: Conv(1→C) → BN/ReLU/Pool → Conv(C→C/2) → BN/ReLU → GAP → Dropout → Linear(H).
+- CNN: kernel=3, padding=1; C cơ sở 64; output (B,H).
+- Recursive: model H=1 lặp 5 lần, đưa giá dự báo trở lại window.
+- Direct multi-output: model H=5 trả cả chuỗi trong một lần.
 
-**Visual Direction:** L5 orchestration rail ở trên; 4 khối L1→L4 ở giữa với arrow labels; L0 shared services ở dưới; storage band cuối. Không giả phụ thuộc import theo thứ tự flow.
+**Visual Direction:** Hai sơ đồ mạng song song; dưới cùng hai dải Recursive và Direct.
 
-**Diagram / Chart Specification:** L5 orchestration rail ở trên; 4 khối L1→L4 ở giữa với arrow labels; L0 shared services ở dưới; storage band cuối. Không giả phụ thuộc import theo thứ tự flow. Dùng header/title/footer cùng tọa độ; không có chart số liệu thực nghiệm khi chưa có artifact.
+**Diagram / Chart Specification:** CNN MaxPool(2) sau conv đầu, AdaptiveAvgPool(1), Flatten, Dropout(0.2); không bỏ BN/ReLU sau conv thứ hai. LSTM lấy output bước cuối. Recursive không nhận actual bên trong horizon.
 
 **Speaker Script:**
 
-Sơ đồ này mô tả kiến trúc hệ thống, khác với các lớp bên trong mạng vừa trình bày. Nhóm thiết kế pipeline phân lớp, tách trách nhiệm và giao tiếp qua interface hoặc artifact; áp dụng các nguyên tắc phù hợp của Clean Architecture. DESIGN có sáu lớp. Presentation gồm Notebook và pipeline điều phối, không chứa toàn bộ thuật toán. Data xử lý nguồn, split và preprocessing. Modeling gồm kiến trúc và huấn luyện. Inference dùng model đã chọn để tạo dự báo; Evaluation đọc dự báo cùng actual để tính chỉ số và biểu đồ. Foundation hỗ trợ xuyên suốt bằng cấu hình, seed, IO và thông tin truy vết. Mũi tên giữa các lớp có nhãn đầu ra cụ thể: windows, checkpoint kèm scaler, prediction rồi metrics. Đây là luồng dữ liệu, không phải sơ đồ import. Evaluation không cần import trainer hay model để đọc prediction CSV. Raw snapshot và artifacts theo run giúp truy ngược kết quả về dữ liệu và cấu hình. Đây là kiến trúc mục tiêu, chưa phải hệ thống ML đã chạy.
+Nhóm xét học sâu vì muốn kiểm tra khả năng học quan hệ phi tuyến từ lịch sử giá, chứ chưa có bằng chứng rằng cách này tốt hơn baseline. LSTM xử lý chuỗi theo trình tự và duy trì trạng thái giữa các bước. Thiết kế cơ sở dùng hai lớp, hidden size sáu mươi tư, dropout không phẩy hai; đầu ra tại bước cuối được chiếu thành một hoặc năm giá. CNN một chiều áp bộ lọc dọc trục thời gian để học mẫu cục bộ. Mạng có hai tầng tích chập, số kênh cơ sở sáu mươi tư rồi ba mươi hai, kết hợp BatchNorm, ReLU và pooling trước lớp dự báo. Cả hai dùng cùng lịch sử Close. Với recursive, model một bước dự báo rồi đưa chính giá dự báo vào cửa sổ để đi tiếp. Không được dùng actual tương lai trong chuỗi năm bước này. Với direct multi-output, model học trả cả năm giá cùng lúc. Recursive có nguy cơ truyền sai số qua từng bước; direct gắn đầu ra với horizon đã huấn luyện. Chưa thể kết luận phương án nào chính xác hoặc nhanh hơn.
 
-**Source Evidence:** DESIGN §1.2–1.5; §4; §5.3.
+**Source Evidence:** R3 §5.7 models; R4 §2.3; R2 F03/F07, §4.2.
 
-**Transition:** Từ các lớp lớn, ta xác định module cụ thể đảm nhận từng công việc.
+**Transition:** Kiến trúc mạng cần được đặt trong một hệ thống xử lý dữ liệu và lưu bằng chứng.
 
-### Slide 07 - Thiết kế module và luồng thực thi
+### Slide 07 - System Architecture & Modules
 
 **Duration:** 01:00
 
-**Main message:** Mỗi module nhận dữ liệu tường minh và xuất artifact cho bước kế tiếp.
+**Main message:** Thiết kế chia trách nhiệm rõ; cây thư mục hiện có chưa phải pipeline đã chạy.
 
-**Objective:** Implementation Modules: giải thích nội dung qua visual có nguồn và đúng trạng thái triển khai.
+**Objective:** Phân biệt system architecture, thiết kế module và implementation status.
 
 **On-slide Content:**
 
-- src/datasets/: collect/validate → split → EDA/review → clean/scale/windows.
-- src/models/ + src/training/: LSTM/CNN, LR/ARIMA; train/validation, tuning, checkpoint.
-- src/predict/: single-step, recursive, direct, rolling-origin → prediction CSV.
-- src/evaluation/: alignment, metrics, residuals, plots → metrics/plots.
-- src/pipeline.py điều phối, src/utils/ + config/ dùng chung. Khung hiện có; module thuật toán còn planned.
+- L0 Foundation: src/utils/, config/ — cấu hình, seed, IO, provenance.
+- L1 Data: src/datasets/ — collection, split, EDA, clean, scale, windows.
+- L2 Modeling: src/models/, src/training/ — kiến trúc, baseline, training/tuning.
+- L3 Inference: src/predict/; L4 Evaluation: src/evaluation/.
+- L5 Presentation: Notebook + src/pipeline.py điều phối [PLANNED].
+- [IMPLEMENTED] Khung package/config/tài liệu; chưa có module ML thực thi.
 
-**Visual Direction:** Bảng/sơ đồ 4 hàng: module | trách nhiệm + tên hàm tiêu biểu | output. Luồng đọc từ trên xuống, xuất artifacts bên phải; orchestration/shared utilities ở dải trên.
+**Visual Direction:** Sáu lớp theo DESIGN, trạng thái khung hiện có và code dự kiến dùng nhãn khác nhau.
 
-**Diagram / Chart Specification:** Bảng/sơ đồ 4 hàng: module | trách nhiệm + tên hàm tiêu biểu | output. Luồng đọc từ trên xuống, xuất artifacts bên phải; orchestration/shared utilities ở dải trên. Dùng header/title/footer cùng tọa độ; không có chart số liệu thực nghiệm khi chưa có artifact.
+**Diagram / Chart Specification:** Data → Modeling → Inference → Evaluation → Notebook; Foundation hỗ trợ xuyên suốt. Trên cạnh ghi snapshot, X/Y, checkpoint/scaler, prediction CSV, metrics/plots. Pipeline gọi split trước EDA, truyền policy cho cleaning; không tạo vòng import QA–PREP.
 
 **Speaker Script:**
 
-Tại cấp module, datasets nhận request và raw data, khóa split trước EDA rồi tạo windows cùng scaler và manifest. EDA và cleaning không gọi qua lại: pipeline truyền train cho EDA, dừng human review rồi truyền policy được duyệt cho cleaning. Models định nghĩa mạng và baseline; training quản lý vòng học, validation, tuning và checkpoint. Predict nhận lịch sử tới origin cùng model/scaler để tạo prediction CSV. Evaluation căn chỉnh prediction với actual, tính metrics và xuất biểu đồ. Các tên hàm trên sơ đồ là hợp đồng thiết kế trong DESIGN, không phải bằng chứng code đã tồn tại. Hiện src chỉ có initializer và README module. Điểm cần xây dựng tiếp là các implementation và tests cho cutoff, shapes, xử lý input sai, save/load và tính metrics. Notebook sẽ gọi chung pipeline thay vì viết lại logic.
+Model architecture là các lớp bên trong mạng; system architecture là toàn bộ luồng từ nguồn dữ liệu đến kết quả. DESIGN chia hệ thống thành sáu lớp. Foundation cung cấp cấu hình và thông tin truy vết. Data tạo snapshot, split, scaler và windows. Modeling chứa mạng, baseline cùng huấn luyện. Inference tạo dự báo, còn evaluation căn chỉnh bảng giá và tính chỉ số. Notebook là lớp trình diễn; pipeline chỉ điều phối các module, không chứa hết thuật toán. Các stage giao tiếp bằng dữ liệu và artifact có tham chiếu. Ví dụ evaluation đọc prediction CSV thay vì phụ thuộc vào trainer. Cần nhấn mạnh đây là thiết kế mục tiêu. Kiểm tra hiện tại chỉ thấy initializer và README trong src, chưa có collection, trainer hay pipeline thực thi. Vì vậy nhóm không trình bày sơ đồ này như hệ thống đã chạy end-to-end.
 
-**Source Evidence:** DESIGN §2.1, §4, §5.7; src/ inventory; README §4.2.
+**Source Evidence:** R3 §1.2, §2, §3, §4; R7 src/tests inventory; R8 §4.2.
 
-**Transition:** Những module này phải tạo đủ bằng chứng cho thiết kế thực nghiệm.
+**Transition:** Từ kiến trúc đó, bước tiếp theo là xác định cách huấn luyện và kiểm chứng công bằng.
 
-### Slide 08 - Thiết kế thực nghiệm và phương pháp đánh giá
+### Slide 08 - Experiments & Evaluation
 
 **Duration:** 01:25
 
-**Main message:** Chọn bằng validation; khóa lựa chọn rồi đánh giá cùng origins trên test.
+**Main message:** Chọn bằng validation, khóa lựa chọn rồi mới test trên cùng forecast origins.
 
-**Objective:** Experiment & Evaluation: giải thích nội dung qua visual có nguồn và đúng trạng thái triển khai.
+**Objective:** Làm rõ ngân sách, baseline, metric và bằng chứng cần thu.
 
 **On-slide Content:**
 
-- Ma trận: LSTM/CNN × single-step/Direct-5; 10 trial mỗi ô, tối đa40; recursive reuse single.
-- AdamW; MSE scaled; tối đa50 epoch/trial; patience10.
-- Baseline LR dùng60 Close; ARIMA A (5,1,0), trend='n', toàn train, append(refit=False).
-- Rolling-origin H5: actual mới chỉ khi xuất hiện; không retrain test.
-- Inverse scaling → MAE/RMSE USD; MSE USD² chi tiết; bổ sung MAPE/R²/DA. Chưa có kết quả.
-- **Mục tiêu cần đạt:** MAPE < 5% · R² > 0,85 · DA > 55% · Mục tiêu DL vượt baseline.
-- **Mục tiêu nghiên cứu — chưa phải kết quả thực nghiệm.**
+- 4 study: LSTM/CNN × single-step/Direct-5; 10 trial/study, tối đa 40 trial.
+- AdamW; MSE scaled; tối đa 50 epoch/trial, patience=10, batch=32, seed=42.
+- Baseline: Linear Regression và ARIMA A (5,1,0), trend='n'.
+- Rolling-origin H=5; actual mới chỉ dùng sau khi xuất hiện; không retrain trên test.
+- Inverse scaling → MAE/RMSE (USD) chính; MSE (USD²) chi tiết; thêm MAPE/R²/DA.
+- [NEEDS VERIFICATION: chưa có bảng metrics, loss curves hoặc model thắng].
 
-**Visual Direction:** 2×2 experiment matrix; baseline strip; rolling-origin hai hàng; LaTeX MAE/RMSE; không có số liệu kết quả giả.
+**Visual Direction:** Trái: experiment matrix 2×2; phải: timeline rolling-origin và nhóm metric; không dựng bảng số giả.
 
-**Diagram / Chart Specification:** 2×2 experiment matrix; baseline strip; rolling-origin hai hàng; LaTeX MAE/RMSE; không có số liệu kết quả giả. Dùng header/title/footer cùng tọa độ; không có chart số liệu thực nghiệm khi chưa có artifact.
+**Diagram / Chart Specification:** Origin t dự báo t+1…t+5; origin t+1 dùng actual mới quan sát rồi dự báo t+2…t+6. Cùng origins đủ H cho LR/ARIMA/LSTM/CNN. Ghi artifact dự kiến: predictions, metrics, loss/trials/checkpoints.
 
 **Speaker Script:**
 
-Ma trận thực nghiệm gồm hai họ mạng nhân hai đầu ra: single-step và direct năm bước. Mỗi ô là mười trial Optuna, tổng tối đa bốn mươi. Recursive dùng lại model single-step. Huấn luyện dùng AdamW, objective MSE scaled, tối đa năm mươi epoch với early stopping patience mười. Validation chọn cấu hình và checkpoint; chỉ sau khi khóa lựa chọn mới mở test. Hai baseline là Linear Regression và ARIMA A. LR nhìn cửa sổ sáu mươi Close; ARIMA fit toàn train với order năm, một, không và không drift. Khác biệt lịch sử này cần công bố. Rolling-origin dự báo năm bước tại t; sang t cộng một mới được thêm actual vừa xuất hiện. ARIMA chỉ cập nhật trạng thái bằng refit false, không học lại tham số. Trước metric, giá phải inverse-scale về USD. MAE là độ lệch tuyệt đối trung bình; RMSE nhạy hơn với lỗi lớn. MSE giá gốc dùng USD bình phương, khác loss scaled. Báo từng bước và tổng hợp; chưa có kết quả để xác định model thắng. Mục tiêu nghiên cứu là MAPE dưới năm phần trăm, R bình phương trên không phẩy tám mươi lăm, DA trên năm mươi lăm phần trăm và Deep Learning vượt baseline. Đây là mục tiêu cần kiểm chứng, chưa phải kết quả thực nghiệm. Nếu không đạt hoặc thua baseline, nhóm vẫn báo cáo kết quả thực tế và phân tích nguyên nhân.
+Ngân sách đã chốt là bốn study, tương ứng hai họ mạng nhân hai kiểu đầu ra một bước và direct năm bước. Mỗi study tối đa mười trial; recursive dùng lại model một bước nên không mở thêm study. Mỗi trial dùng AdamW, loss MSE trên thang scaled, tối đa năm mươi epoch và early stopping patience mười. Optuna chọn cấu hình theo validation; test chỉ được mở sau khi khóa lựa chọn. Hai baseline là Linear Regression và ARIMA phương án A. ARIMA fit toàn train, khác cửa sổ sáu mươi giá của mạng; nhóm phải công bố khác biệt này. Khi rolling-origin, ARIMA cập nhật trạng thái bằng quan sát mới với refit bằng false, không học lại tham số trên test. Các mô hình được so trên cùng origins có đủ năm nhãn. Trước tính metric, dự báo và actual được đưa về USD. MAE dễ đọc như sai số tuyệt đối trung bình; RMSE nhấn mạnh lỗi lớn. MSE giá gốc có đơn vị USD bình phương, khác loss scaled. Nhóm còn báo MAPE, R bình phương và độ đúng hướng. Hiện chưa có kết quả để khẳng định học sâu cải thiện.
 
-**Source Evidence:** DEFINE §6.2, §7.2–7.6; DESIGN §4.4, §5.7; walkthrough §2.4.
+**Source Evidence:** R2 §6.2, §7.2–7.6; R3 §5.7 baseline/trainer/tuning, §6; R4 §2.4, §3.
 
-**Transition:** Để tạo được evidence đó, dự án cần các mốc triển khai và kiểm soát rủi ro.
+**Transition:** Để thực hiện kế hoạch kiểm chứng, cần theo dõi mốc công việc và rủi ro.
 
-### Slide 09 - Kế hoạch triển khai và quản lý rủi ro
+### Slide 09 - Milestones, Risks & Limitations
 
 **Duration:** 00:55
 
-**Main message:** Core triển khai trước, Required Extensions triển khai sau; phải hoàn thành cả hai.
+**Main message:** Tiến độ được xác nhận bằng artifact và kiểm thử, không bằng việc đã viết thiết kế.
 
-**Objective:** Milestones & Risks: giải thích nội dung qua visual có nguồn và đúng trạng thái triển khai.
+**Objective:** Trình bày lộ trình và cách kiểm soát rủi ro quan trọng.
 
 **On-slide Content:**
 
-- Khảo sát nghiệp vụ/chốt phạm vi → phiếu đăng ký, tình huống sử dụng.
-- Chuẩn bị dữ liệu → snapshot/dữ liệu mẫu, mô tả trường.
-- Thiết kế đánh giá → kịch bản test, giao thức so sánh.
-- **Giai đoạn 1 — Core:** dữ liệu, LSTM single-step, LR/ARIMA, Optuna, đánh giá và Notebook.
-- **Giai đoạn 2 — Required Extensions:** dự báo 5 phiên Recursive/Direct và so sánh 1D-CNN.
-- **Core triển khai trước, Required Extensions triển khai sau; phải hoàn thành cả hai.**
-- Leakage → split/scaler train-only; overfit → validation/early stopping; API/regime shift → snapshot/cache, phân tích giới hạn.
+- Hiện có: tài liệu, config, khung src/tests; chưa xác nhận hoàn thành milestone ML.
+- M0–M3: môi trường → thu thập/split → EDA/human review → preprocessing.
+- M4–M7: model/training → kiểm single-step/baselines → tuning → multi-step.
+- M8–M10: test sau khóa → Notebook/tái lập → bàn giao.
+- Leakage → khóa split/scaler train-only; overfit → validation/early stopping.
+- API/revision → snapshot/hash; regime shift → phân tích lỗi và giới hạn kết luận.
 
-**Visual Direction:** Bảng công việc→deliverable với hai giai đoạn bắt buộc Core/Required Extensions; sidebar 3 risk→mitigation. Không ghi done/% giả cho mốc ML.
+**Visual Direction:** Timeline 4 nhóm mốc và bảng risk → impact → mitigation tối đa 4 dòng.
 
-**Diagram / Chart Specification:** Bảng công việc→deliverable với hai giai đoạn bắt buộc Core/Required Extensions; sidebar 3 risk→mitigation. Không ghi done/% giả cho mốc ML. Dùng header/title/footer cùng tọa độ; không có chart số liệu thực nghiệm khi chưa có artifact.
+**Diagram / Chart Specification:** M5 dùng fixture/train/validation; không đánh dấu test ở M5. M8 mới đánh giá test sau M6–M7. Tất cả mốc ML hiển thị planned, không dùng % hoàn thành.
 
 **Speaker Script:**
 
-Các công việc được gắn với sản phẩm bàn giao cụ thể. Khảo sát nghiệp vụ và chốt phạm vi tạo phiếu đăng ký cùng tình huống sử dụng. Chuẩn bị dữ liệu phải có snapshot hoặc mẫu thật và mô tả trường. Thiết kế đánh giá tạo kịch bản test cùng giao thức so sánh. Baseline cần tạo kết quả làm mốc. Core được triển khai trước, gồm dữ liệu, LSTM single-step, LR và ARIMA, Optuna, đánh giá và Notebook. Required Extensions triển khai sau, gồm dự báo năm phiên bằng Recursive và Direct cùng so sánh 1D-CNN. Cả hai giai đoạn đều bắt buộc hoàn thành. Hiện tài liệu và config đã có nhưng chưa có evidence hoàn thành các đầu việc ML. Leakage có thể làm sai số tốt giả nên cần kiểm split và scaler. Overfit được theo dõi qua validation và early stopping. API lỗi hoặc dữ liệu bị sửa cần snapshot có hash; biến động chế độ thị trường cần được phân tích như giới hạn mô hình.
+DESIGN chia công việc từ M không đến M mười. Trước hết phải kiểm môi trường và tải được snapshot thật, sau đó EDA train và duyệt preprocessing. Tiếp theo mới triển khai model, kiểm pipeline một bước, tuning và đa bước. Test chính thức nằm sau khi khóa model, rồi mới hoàn thiện Notebook và bàn giao. Hiện chưa có bằng chứng hoàn thành các mốc ML này. Rủi ro leakage có thể làm sai số nhìn tốt giả; cách giảm là khóa split và kiểm scaler chỉ học train. Overfit được theo dõi bằng validation, early stopping và baseline. API lỗi hoặc dữ liệu bị sửa cần snapshot có checksum. Thị trường thay đổi có thể khiến quan hệ cũ mất tác dụng, nên phải phân tích sai số theo giai đoạn. Một ticker, mười trial mỗi study và một seed cũng chưa đủ để khái quát cho mọi thị trường.
 
-**Source Evidence:** DESCRIPTION mục10 và bảng Công việc/Kết quả; DESIGN §6–7; inventory outputs/.
+**Source Evidence:** R3 §6–7; R2 §7.7; R5 mục 10; R7 inventory.
 
-**Transition:** Cuối cùng, đề tài đã xác lập được gì và còn cần chứng minh gì?
+**Transition:** Vậy ở trạng thái hiện tại, đề tài đã có gì và còn phải chứng minh điều gì?
 
-### Slide 10 - Kết luận và định hướng triển khai
+### Slide 10 - Conclusion & Future Work
 
 **Duration:** 01:00
 
-**Main message:** Giá trị nghiên cứu nằm ở dự báo đi cùng một quy trình kiểm chứng truy vết được.
+**Main message:** Giá trị hướng tới là phép so sánh dự báo đa bước truy vết được; hiệu quả còn phải chứng minh.
 
-**Objective:** Conclusion: giải thích nội dung qua visual có nguồn và đúng trạng thái triển khai.
+**Objective:** Kết luận đúng mức bằng chứng và nêu bước tiếp theo trong phạm vi.
 
 **On-slide Content:**
 
-- Đã xác lập: NVDA Close,60→1/5; LSTM/CNN; LR/ARIMA; giao thức đánh giá.
-- Cần chứng minh: sai số so baseline, recursive vs direct, runtime và giới hạn.
-- Hướng tới: pipeline+Notebook, checkpoint+scaler, predictions/metrics và phân tích lỗi.
-- Tiếp theo: snapshot → EDA/human review → implementation/tests → experiments.
-- Một ticker, dữ liệu lịch sử; chưa chứng minh hiệu quả đầu tư.
+- Đã xác lập trong tài liệu: NVDA Close, 60→1/5, LSTM/1D-CNN, LR/ARIMA.
+- [PLANNED] Pipeline tái lập: snapshot → model/scaler → predictions → metrics.
+- Chưa chứng minh: DL thắng baseline, độ ổn định, tốc độ hoặc hiệu quả đầu tư.
+- Tiếp theo: kiểm môi trường → snapshot/EDA review → triển khai/test → thực nghiệm.
+- Bàn giao dự kiến: Notebook, checkpoint, bảng so sánh, biểu đồ và phân tích giới hạn.
 
-**Visual Direction:** Ba cột Đã xác lập / Cần chứng minh / Sản phẩm; cuối là next-step pipeline. Không kết luận model superiority.
+**Visual Direction:** Ba cột: Đã xác lập / Chưa chứng minh / Bước tiếp theo; kết một câu takeaway.
 
-**Diagram / Chart Specification:** Ba cột Đã xác lập / Cần chứng minh / Sản phẩm; cuối là next-step pipeline. Không kết luận model superiority. Dùng header/title/footer cùng tọa độ; không có chart số liệu thực nghiệm khi chưa có artifact.
+**Diagram / Chart Specification:** Chuỗi evidence snapshot → split/policy → checkpoint → predictions/metrics. Không dùng huy hiệu success cho model chưa chạy; không mở thêm model family.
 
 **Speaker Script:**
 
-Kết lại, dự án đặt một bài toán cụ thể: dùng lịch sử Close NVDA để dự báo giá nhiều phiên và kiểm chứng LSTM cùng CNN so với Linear Regression, ARIMA. Những gì đã xác lập là hợp đồng dữ liệu, kiến trúc, ngân sách và giao thức đánh giá. Những điều còn phải chứng minh là sai số thực tế, khác biệt recursive với direct, thời gian chạy và giới hạn tổng quát hóa. Sản phẩm hướng tới gồm pipeline, Notebook, checkpoint đi kèm scaler cùng predictions và metrics truy vết được. Bước tiếp theo là lấy snapshot thật, EDA và duyệt policy rồi triển khai, kiểm thử và chạy thí nghiệm. Chỉ khi có kết quả trên dữ liệu chưa dùng để lựa chọn mô hình mới có thể bàn về cải thiện. Một ticker và một giai đoạn lịch sử không đại diện mọi thị trường. Đây không phải bằng chứng hiệu quả đầu tư. Xin cảm ơn thầy cô và các bạn.
+Tóm lại, đề tài đặt một câu hỏi cụ thể: từ sáu mươi giá Close của NVDA, LSTM và CNN một chiều có dự báo năm phiên tới tốt hơn Linear Regression và ARIMA hay không. Phần đã xác lập là hợp đồng dữ liệu, thiết kế mạng, ngân sách thí nghiệm và cách đánh giá có kiểm soát thời gian. Đó là kết quả thiết kế, chưa phải bằng chứng mô hình dự báo tốt. Dự án hiện chưa chứng minh cải thiện sai số, tốc độ, độ ổn định hay hiệu quả đầu tư. Công việc tiếp theo là kiểm môi trường, lấy snapshot, EDA và duyệt policy trước khi triển khai, kiểm thử rồi chạy thí nghiệm. Sản phẩm kỳ vọng gồm Notebook demo, checkpoint đi kèm scaler, dự báo theo ngày và bảng sai số có thể truy ngược về run. Hướng mở rộng feature chỉ xem xét sau EDA và được duyệt. Thông điệp cuối là: dự báo có giá trị nghiên cứu khi đi cùng quy trình kiểm chứng đáng tin. Xin cảm ơn thầy cô và các bạn.
 
-**Source Evidence:** DEFINE §4.4, §7.6–7.7; DESIGN §6; walkthrough §3; human review.
+**Source Evidence:** R2 §4.4, §7.6–7.7; R3 §6; R4 §3; R7 inventory.
 
-**Transition:** Kết thúc10 phút; Q&A ngoài ngân sách.
+**Transition:** Kết thúc phần trình bày 10 phút; chuyển sang Q&A ngoài ngân sách.
 
 ## 4. Complete 10-Minute Speaker Script
 
-Bài nói ghép notes và transitions cùng thứ tự. Timing là ngân sách600 giây, cần tập nói thực tế để xác nhận; sơ đồ được giải thích trong thời gian của từng slide.
+Bài nói dưới đây ghép nguyên phần Speaker Script của 10 slide và nối bằng Transition. Không thêm facts mới. Mốc thời gian là ngân sách tập nói, không phải kết quả đo giọng đọc; cần rehearsal và điều chỉnh nhịp/ngắt theo sơ đồ để đạt 10 phút, không đọc dồn chữ.
 
-**00:00–00:20 · Slide 01 — Stock Price Forecasting For Deep Learning**
+**00:00–00:20 · Slide 01 — Project Introduction**
 
-Kính chào thầy cô và các bạn. Đề tài nghiên cứu dự báo giá cổ phiếu bằng học sâu, thực nghiệm trên NVIDIA. Đây là bài toán hồi quy chuỗi thời gian, phục vụ tham khảo diễn biến giá cho người phân tích. Nhóm so sánh LSTM và CNN một chiều với Linear Regression và ARIMA. Nội dung hôm nay trình bày thiết kế; chưa có kết quả huấn luyện.
+Kính chào thầy cô và các bạn. Đề tài của nhóm là dự báo giá cổ phiếu đa bước bằng LSTM và CNN một chiều, thực nghiệm trên NVIDIA. Trong mười phút, nhóm trình bày từ bài toán đến thiết kế kiểm chứng. Hiện dự án chưa có kết quả huấn luyện để kết luận mô hình nào tốt hơn.
 
-Trước tiên, dữ liệu nào sẽ được sử dụng?
+Trước hết, vì sao cần nghiên cứu dự báo nhiều phiên?
 
-**00:20–01:20 · Slide 02 — Nguồn dữ liệu và đặc điểm bộ dữ liệu**
+**00:20–01:15 · Slide 02 — Problem Understanding**
 
-Nguồn dự kiến là Yahoo Finance thông qua yfinance. Mã nghiên cứu là NVDA trên NASDAQ, đơn vị USD, lấy năm năm gần nhất có thể thu thập. Interval một ngày nghĩa là một dòng mỗi phiên giao dịch, không phải mọi ngày lịch. Bảng bên trái nêu phạm vi đã chốt; số dòng cùng ngày đầu và cuối chỉ được điền sau khi có snapshot. OHLCV là giá mở cửa, cao nhất, thấp nhất, đóng cửa và khối lượng. Dữ liệu có nhiều cột nhưng feature cơ sở chỉ là lịch sử Close. Auto adjust bằng false nghĩa là không yêu cầu yfinance tự điều chỉnh các cột OHLC theo Adj Close; Close Yahoo vẫn có điều chỉnh chia tách. Missing, trùng phiên và outlier hiện là danh sách cần kiểm tra, chưa phải lỗi đã phát hiện.
+Vấn đề cụ thể là chuyển lịch sử giá thành một chuỗi dự báo ngắn hạn và kiểm tra sai số của chuỗi đó. Một con số cho ngày mai chưa cho thấy diễn biến của cả năm phiên tiếp theo. Người dùng định hướng là nhà đầu tư cá nhân và chuyên viên phân tích, nhưng bài này được thực hiện trong khuôn khổ nghiên cứu học phần. Giá cổ phiếu chịu ảnh hưởng của các sự kiện chưa xuất hiện trong lịch sử đầu vào. Vì vậy, nhóm không giả định mạng học sâu chắc chắn dự báo tốt. Câu hỏi là trên cùng dữ liệu kiểm thử, LSTM hoặc CNN có giảm MAE và RMSE so với Linear Regression và ARIMA hay không. Dù không cải thiện, kết quả vẫn cần được công bố và phân tích. Sản phẩm phục vụ tham khảo, không phát lệnh giao dịch.
 
-Sau khi xác định nguồn, ta phát biểu chính xác mô hình nhận gì và dự báo gì.
+Để kiểm chứng câu hỏi đó, cần định nghĩa chính xác đầu vào và đầu ra.
 
-**01:20–02:15 · Slide 03 — Phát biểu bài toán dự báo chuỗi thời gian**
+**01:15–02:10 · Slide 03 — Problem Formulation**
 
-Gọi c tại t là giá đóng cửa của phiên t. Tại origin t, mô hình nhận sáu mươi giá đã quan sát, từ t trừ năm mươi chín đến t. Đó là vector đầu vào x. Hàm dự báo có tham số theta trả về chuỗi giá ước lượng; nhãn cần đối chiếu là năm Close thực tế sau origin. Vì target là giá trị liên tục, đây là hồi quy, không phải phân loại tăng giảm. Trên timeline, vùng lịch sử và vùng tương lai được tách bằng biên t. Khi gom thành batch, LSTM nhận B, sáu mươi, một; CNN đổi chiều để convolve theo thời gian. B là số mẫu, còn một là số feature Close. Ngoài bài toán năm bước, nhóm còn học model một bước để dùng cho recursive.
+Tại thời điểm t, tức sau khi phiên giao dịch kết thúc, mô hình chỉ nhận thông tin đã quan sát được. Cửa sổ đầu vào gồm sáu mươi giá Close gần nhất. Sáu mươi là độ dài lịch sử, còn năm là số phiên cần dự báo. Feature là biến mô hình được phép nhìn; ở cấu hình cơ sở chỉ có Close nên số feature bằng một. Target là giá Close tương lai. Đầu ra một bước là một giá trị; đầu ra đa bước là năm giá trị liên tiếp. Khi gom mẫu thành batch, LSTM nhận tensor B, sáu mươi, một. CNN đổi trục để phép tích chập chạy dọc chiều thời gian. Đây là hồi quy giá, không phải phân loại tăng giảm. Horizon đánh giá sẽ báo từng bước từ một đến năm, giúp phân biệt sai số gần và xa.
 
-Hợp đồng đầu vào và target này quyết định các bước chuẩn bị dữ liệu.
+Sau hợp đồng bài toán, cần xác định dữ liệu nào có thể đáp ứng nó.
 
-**02:15–03:25 · Slide 04 — Chuẩn bị dữ liệu và kiểm soát rò rỉ thông tin**
+**02:10–03:10 · Slide 04 — Data Understanding**
 
-Trước EDA, nhóm kiểm tối thiểu để đọc đúng schema và trục ngày, rồi chia theo thời gian bảy mươi, mười lăm, mười lăm và khóa biên. EDA chỉ khảo sát train để đề xuất cách xử lý dữ liệu. Những giá trị thiếu, bản ghi trùng hoặc outlier phải được hiển thị cho human xem trước khi chọn policy. Một điểm giá khác thường chưa chắc là lỗi nên không tự động xóa theo IQR. Sau khi được duyệt, policy được áp dụng cho từng tập. Nếu số dòng thay đổi, nhóm giữ nguyên biên ngày và báo lại counts, không chuyển ngày validation sang train để bù tỷ lệ. MinMaxScaler chỉ fit train, sau đó transform validation và test. Cuối cùng tạo windows theo hợp đồng sáu mươi đến năm. Mọi target phải nằm trọn trong tập đích và mọi feature phải có sẵn tại origin. Cách xử lý window qua khoảng thiếu phiên cần dựa trên EDA và được duyệt.
+Nguồn dự kiến là Yahoo Finance thông qua thư viện yfinance, với mã NVDA trên sàn NASDAQ và đơn vị đô la Mỹ. Khoảng thu thập là năm năm gần nhất lấy được tại thời điểm chạy. Interval một ngày có nghĩa mỗi hàng tương ứng một phiên giao dịch, không phải mọi ngày lịch. Các trường OHLCV gồm giá mở cửa, cao nhất, thấp nhất, đóng cửa và khối lượng. Tuy nhiên, có cột trong dữ liệu thô không đồng nghĩa cột đó được đưa vào mô hình. Cấu hình cơ sở chỉ dùng lịch sử Close. Nhóm đã chọn auto_adjust bằng false và lưu thêm Adj Close cùng sự kiện doanh nghiệp để đối chiếu. Close từ Yahoo vẫn có điều chỉnh chia tách, nên không gọi là giá hoàn toàn nguyên gốc. Hiện chưa có snapshot thật; do đó chưa thể công bố số hàng, ngày cuối hoặc chất lượng dữ liệu.
 
-Các windows đó trở thành đầu vào chung cho hai mạng học sâu.
+Khi tải được dữ liệu, quy trình xử lý phải bảo vệ tập đánh giá ngay từ đầu.
 
-**03:25–04:45 · Slide 05 — Thiết kế mô hình LSTM và 1D-CNN**
+**03:10–04:20 · Slide 05 — Data Preparation**
 
-LSTM xử lý các quan sát theo trình tự và duy trì trạng thái giữa các bước. Thiết kế cơ sở dùng hai lớp với hidden size sáu mươi tư và dropout không phẩy hai. Output tại bước cuối đi qua lớp linear để tạo một hoặc năm giá. CNN một chiều áp bộ lọc dọc chiều thời gian để học các mẫu cục bộ. Block đầu có convolution, BatchNorm, ReLU rồi MaxPool. Block thứ hai cũng có BatchNorm và ReLU. Sau đó Adaptive Average Pooling, Flatten, Dropout và Linear tạo đầu ra. Kernel bằng ba, padding bằng một; số kênh cơ sở là sáu mươi tư rồi ba mươi hai. Phần dưới mô tả hai chiến lược: recursive dùng model một bước, lấy giá dự báo đưa vào cửa sổ rồi dự báo tiếp. Direct multi-output trả cả năm giá trong một lần. Recursive có thể truyền sai số qua các bước; direct gắn với horizon huấn luyện. Chưa có bằng chứng để nói mạng hoặc chiến lược nào tốt hơn.
+Thứ tự xử lý là một quyết định quan trọng của dự án. Sau khi tải và kiểm tối thiểu để đọc đúng ngày cùng schema, nhóm chia theo thời gian bảy mươi, mười lăm, mười lăm và khóa biên ngày. Chỉ sau đó mới EDA trên train. Những dòng thiếu, trùng hoặc có giá bất thường phải được hiển thị để human xem trước khi duyệt cách xử lý. Một giá vượt IQR chưa chắc là lỗi; có thể đó là biến động thật của thị trường. Policy đã duyệt được áp dụng cho từng tập. Nếu xóa dòng, nhóm giữ biên ngày và báo lại số mẫu, không kéo validation vào train để bù tỷ lệ. MinMaxScaler học min và max trên train rồi dùng lại cho hai tập sau. Cuối cùng tạo cửa sổ, kiểm tra toàn bộ nhãn thuộc đúng split. Lịch sử đầu vào được phép nằm trước biên nếu đã quan sát tại thời điểm dự báo. Cách xử lý cửa sổ đi qua khoảng thiếu phiên còn phải được duyệt sau EDA.
 
-Kiến trúc mạng là một phần của hệ thống từ nguồn dữ liệu đến kết quả.
+Từ tensor đã chuẩn bị, hai mạng sẽ xử lý cùng lịch sử theo hai cách khác nhau.
 
-**04:45–05:40 · Slide 06 — Kiến trúc tổng thể của hệ thống**
+**04:20–05:40 · Slide 06 — Deep Learning Model Design**
 
-Sơ đồ này mô tả kiến trúc hệ thống, khác với các lớp bên trong mạng vừa trình bày. Nhóm thiết kế pipeline phân lớp, tách trách nhiệm và giao tiếp qua interface hoặc artifact; áp dụng các nguyên tắc phù hợp của Clean Architecture. DESIGN có sáu lớp. Presentation gồm Notebook và pipeline điều phối, không chứa toàn bộ thuật toán. Data xử lý nguồn, split và preprocessing. Modeling gồm kiến trúc và huấn luyện. Inference dùng model đã chọn để tạo dự báo; Evaluation đọc dự báo cùng actual để tính chỉ số và biểu đồ. Foundation hỗ trợ xuyên suốt bằng cấu hình, seed, IO và thông tin truy vết. Mũi tên giữa các lớp có nhãn đầu ra cụ thể: windows, checkpoint kèm scaler, prediction rồi metrics. Đây là luồng dữ liệu, không phải sơ đồ import. Evaluation không cần import trainer hay model để đọc prediction CSV. Raw snapshot và artifacts theo run giúp truy ngược kết quả về dữ liệu và cấu hình. Đây là kiến trúc mục tiêu, chưa phải hệ thống ML đã chạy.
+Nhóm xét học sâu vì muốn kiểm tra khả năng học quan hệ phi tuyến từ lịch sử giá, chứ chưa có bằng chứng rằng cách này tốt hơn baseline. LSTM xử lý chuỗi theo trình tự và duy trì trạng thái giữa các bước. Thiết kế cơ sở dùng hai lớp, hidden size sáu mươi tư, dropout không phẩy hai; đầu ra tại bước cuối được chiếu thành một hoặc năm giá. CNN một chiều áp bộ lọc dọc trục thời gian để học mẫu cục bộ. Mạng có hai tầng tích chập, số kênh cơ sở sáu mươi tư rồi ba mươi hai, kết hợp BatchNorm, ReLU và pooling trước lớp dự báo. Cả hai dùng cùng lịch sử Close. Với recursive, model một bước dự báo rồi đưa chính giá dự báo vào cửa sổ để đi tiếp. Không được dùng actual tương lai trong chuỗi năm bước này. Với direct multi-output, model học trả cả năm giá cùng lúc. Recursive có nguy cơ truyền sai số qua từng bước; direct gắn đầu ra với horizon đã huấn luyện. Chưa thể kết luận phương án nào chính xác hoặc nhanh hơn.
 
-Từ các lớp lớn, ta xác định module cụ thể đảm nhận từng công việc.
+Kiến trúc mạng cần được đặt trong một hệ thống xử lý dữ liệu và lưu bằng chứng.
 
-**05:40–06:40 · Slide 07 — Thiết kế module và luồng thực thi**
+**05:40–06:40 · Slide 07 — System Architecture & Modules**
 
-Tại cấp module, datasets nhận request và raw data, khóa split trước EDA rồi tạo windows cùng scaler và manifest. EDA và cleaning không gọi qua lại: pipeline truyền train cho EDA, dừng human review rồi truyền policy được duyệt cho cleaning. Models định nghĩa mạng và baseline; training quản lý vòng học, validation, tuning và checkpoint. Predict nhận lịch sử tới origin cùng model/scaler để tạo prediction CSV. Evaluation căn chỉnh prediction với actual, tính metrics và xuất biểu đồ. Các tên hàm trên sơ đồ là hợp đồng thiết kế trong DESIGN, không phải bằng chứng code đã tồn tại. Hiện src chỉ có initializer và README module. Điểm cần xây dựng tiếp là các implementation và tests cho cutoff, shapes, xử lý input sai, save/load và tính metrics. Notebook sẽ gọi chung pipeline thay vì viết lại logic.
+Model architecture là các lớp bên trong mạng; system architecture là toàn bộ luồng từ nguồn dữ liệu đến kết quả. DESIGN chia hệ thống thành sáu lớp. Foundation cung cấp cấu hình và thông tin truy vết. Data tạo snapshot, split, scaler và windows. Modeling chứa mạng, baseline cùng huấn luyện. Inference tạo dự báo, còn evaluation căn chỉnh bảng giá và tính chỉ số. Notebook là lớp trình diễn; pipeline chỉ điều phối các module, không chứa hết thuật toán. Các stage giao tiếp bằng dữ liệu và artifact có tham chiếu. Ví dụ evaluation đọc prediction CSV thay vì phụ thuộc vào trainer. Cần nhấn mạnh đây là thiết kế mục tiêu. Kiểm tra hiện tại chỉ thấy initializer và README trong src, chưa có collection, trainer hay pipeline thực thi. Vì vậy nhóm không trình bày sơ đồ này như hệ thống đã chạy end-to-end.
 
-Những module này phải tạo đủ bằng chứng cho thiết kế thực nghiệm.
+Từ kiến trúc đó, bước tiếp theo là xác định cách huấn luyện và kiểm chứng công bằng.
 
-**06:40–08:05 · Slide 08 — Thiết kế thực nghiệm và phương pháp đánh giá**
+**06:40–08:05 · Slide 08 — Experiments & Evaluation**
 
-Ma trận thực nghiệm gồm hai họ mạng nhân hai đầu ra: single-step và direct năm bước. Mỗi ô là mười trial Optuna, tổng tối đa bốn mươi. Recursive dùng lại model single-step. Huấn luyện dùng AdamW, objective MSE scaled, tối đa năm mươi epoch với early stopping patience mười. Validation chọn cấu hình và checkpoint; chỉ sau khi khóa lựa chọn mới mở test. Hai baseline là Linear Regression và ARIMA A. LR nhìn cửa sổ sáu mươi Close; ARIMA fit toàn train với order năm, một, không và không drift. Khác biệt lịch sử này cần công bố. Rolling-origin dự báo năm bước tại t; sang t cộng một mới được thêm actual vừa xuất hiện. ARIMA chỉ cập nhật trạng thái bằng refit false, không học lại tham số. Trước metric, giá phải inverse-scale về USD. MAE là độ lệch tuyệt đối trung bình; RMSE nhạy hơn với lỗi lớn. MSE giá gốc dùng USD bình phương, khác loss scaled. Báo từng bước và tổng hợp; chưa có kết quả để xác định model thắng. Mục tiêu nghiên cứu là MAPE dưới năm phần trăm, R bình phương trên không phẩy tám mươi lăm, DA trên năm mươi lăm phần trăm và Deep Learning vượt baseline. Đây là mục tiêu cần kiểm chứng, chưa phải kết quả thực nghiệm. Nếu không đạt hoặc thua baseline, nhóm vẫn báo cáo kết quả thực tế và phân tích nguyên nhân.
+Ngân sách đã chốt là bốn study, tương ứng hai họ mạng nhân hai kiểu đầu ra một bước và direct năm bước. Mỗi study tối đa mười trial; recursive dùng lại model một bước nên không mở thêm study. Mỗi trial dùng AdamW, loss MSE trên thang scaled, tối đa năm mươi epoch và early stopping patience mười. Optuna chọn cấu hình theo validation; test chỉ được mở sau khi khóa lựa chọn. Hai baseline là Linear Regression và ARIMA phương án A. ARIMA fit toàn train, khác cửa sổ sáu mươi giá của mạng; nhóm phải công bố khác biệt này. Khi rolling-origin, ARIMA cập nhật trạng thái bằng quan sát mới với refit bằng false, không học lại tham số trên test. Các mô hình được so trên cùng origins có đủ năm nhãn. Trước tính metric, dự báo và actual được đưa về USD. MAE dễ đọc như sai số tuyệt đối trung bình; RMSE nhấn mạnh lỗi lớn. MSE giá gốc có đơn vị USD bình phương, khác loss scaled. Nhóm còn báo MAPE, R bình phương và độ đúng hướng. Hiện chưa có kết quả để khẳng định học sâu cải thiện.
 
-Để tạo được evidence đó, dự án cần các mốc triển khai và kiểm soát rủi ro.
+Để thực hiện kế hoạch kiểm chứng, cần theo dõi mốc công việc và rủi ro.
 
-**08:05–09:00 · Slide 09 — Kế hoạch triển khai và quản lý rủi ro**
+**08:05–09:00 · Slide 09 — Milestones, Risks & Limitations**
 
-Các công việc được gắn với sản phẩm bàn giao cụ thể. Khảo sát nghiệp vụ và chốt phạm vi tạo phiếu đăng ký cùng tình huống sử dụng. Chuẩn bị dữ liệu phải có snapshot hoặc mẫu thật và mô tả trường. Thiết kế đánh giá tạo kịch bản test cùng giao thức so sánh. Baseline cần tạo kết quả làm mốc. Core được triển khai trước, gồm dữ liệu, LSTM single-step, LR và ARIMA, Optuna, đánh giá và Notebook. Required Extensions triển khai sau, gồm dự báo năm phiên bằng Recursive và Direct cùng so sánh 1D-CNN. Cả hai giai đoạn đều bắt buộc hoàn thành. Hiện tài liệu và config đã có nhưng chưa có evidence hoàn thành các đầu việc ML. Leakage có thể làm sai số tốt giả nên cần kiểm split và scaler. Overfit được theo dõi qua validation và early stopping. API lỗi hoặc dữ liệu bị sửa cần snapshot có hash; biến động chế độ thị trường cần được phân tích như giới hạn mô hình.
+DESIGN chia công việc từ M không đến M mười. Trước hết phải kiểm môi trường và tải được snapshot thật, sau đó EDA train và duyệt preprocessing. Tiếp theo mới triển khai model, kiểm pipeline một bước, tuning và đa bước. Test chính thức nằm sau khi khóa model, rồi mới hoàn thiện Notebook và bàn giao. Hiện chưa có bằng chứng hoàn thành các mốc ML này. Rủi ro leakage có thể làm sai số nhìn tốt giả; cách giảm là khóa split và kiểm scaler chỉ học train. Overfit được theo dõi bằng validation, early stopping và baseline. API lỗi hoặc dữ liệu bị sửa cần snapshot có checksum. Thị trường thay đổi có thể khiến quan hệ cũ mất tác dụng, nên phải phân tích sai số theo giai đoạn. Một ticker, mười trial mỗi study và một seed cũng chưa đủ để khái quát cho mọi thị trường.
 
-Cuối cùng, đề tài đã xác lập được gì và còn cần chứng minh gì?
+Vậy ở trạng thái hiện tại, đề tài đã có gì và còn phải chứng minh điều gì?
 
-**09:00–10:00 · Slide 10 — Kết luận và định hướng triển khai**
+**09:00–10:00 · Slide 10 — Conclusion & Future Work**
 
-Kết lại, dự án đặt một bài toán cụ thể: dùng lịch sử Close NVDA để dự báo giá nhiều phiên và kiểm chứng LSTM cùng CNN so với Linear Regression, ARIMA. Những gì đã xác lập là hợp đồng dữ liệu, kiến trúc, ngân sách và giao thức đánh giá. Những điều còn phải chứng minh là sai số thực tế, khác biệt recursive với direct, thời gian chạy và giới hạn tổng quát hóa. Sản phẩm hướng tới gồm pipeline, Notebook, checkpoint đi kèm scaler cùng predictions và metrics truy vết được. Bước tiếp theo là lấy snapshot thật, EDA và duyệt policy rồi triển khai, kiểm thử và chạy thí nghiệm. Chỉ khi có kết quả trên dữ liệu chưa dùng để lựa chọn mô hình mới có thể bàn về cải thiện. Một ticker và một giai đoạn lịch sử không đại diện mọi thị trường. Đây không phải bằng chứng hiệu quả đầu tư. Xin cảm ơn thầy cô và các bạn.
+Tóm lại, đề tài đặt một câu hỏi cụ thể: từ sáu mươi giá Close của NVDA, LSTM và CNN một chiều có dự báo năm phiên tới tốt hơn Linear Regression và ARIMA hay không. Phần đã xác lập là hợp đồng dữ liệu, thiết kế mạng, ngân sách thí nghiệm và cách đánh giá có kiểm soát thời gian. Đó là kết quả thiết kế, chưa phải bằng chứng mô hình dự báo tốt. Dự án hiện chưa chứng minh cải thiện sai số, tốc độ, độ ổn định hay hiệu quả đầu tư. Công việc tiếp theo là kiểm môi trường, lấy snapshot, EDA và duyệt policy trước khi triển khai, kiểm thử rồi chạy thí nghiệm. Sản phẩm kỳ vọng gồm Notebook demo, checkpoint đi kèm scaler, dự báo theo ngày và bảng sai số có thể truy ngược về run. Hướng mở rộng feature chỉ xem xét sau EDA và được duyệt. Thông điệp cuối là: dự báo có giá trị nghiên cứu khi đi cùng quy trình kiểm chứng đáng tin. Xin cảm ơn thầy cô và các bạn.
 
-Kết thúc10 phút; Q&A ngoài ngân sách.
+Kết thúc phần trình bày 10 phút; chuyển sang Q&A ngoài ngân sách.
 
 ### Timing Plan
 
 | Slide | Topic | Duration | Cumulative |
 |---|---|---|---|
-| 01 | Giới thiệu đề tài | 00:20 | 00:20 |
-| 02 | Data Understanding | 01:00 | 01:20 |
-| 03 | Problem Formulation | 00:55 | 02:15 |
-| 04 | Data Preparation | 01:10 | 03:25 |
-| 05 | Model Design | 01:20 | 04:45 |
-| 06 | System Architecture | 00:55 | 05:40 |
-| 07 | Implementation Modules | 01:00 | 06:40 |
-| 08 | Experiment & Evaluation | 01:25 | 08:05 |
-| 09 | Milestones & Risks | 00:55 | 09:00 |
-| 10 | Conclusion | 01:00 | 10:00 |
+| 01 | Project Introduction | 00:20 | 00:20 |
+| 02 | Problem Understanding | 00:55 | 01:15 |
+| 03 | Problem Formulation | 00:55 | 02:10 |
+| 04 | Data Understanding | 01:00 | 03:10 |
+| 05 | Data Preparation | 01:10 | 04:20 |
+| 06 | Deep Learning Model Design | 01:20 | 05:40 |
+| 07 | System Architecture & Modules | 01:00 | 06:40 |
+| 08 | Experiments & Evaluation | 01:25 | 08:05 |
+| 09 | Milestones, Risks & Limitations | 00:55 | 09:00 |
+| 10 | Conclusion & Future Work | 01:00 | 10:00 |
 | **TOTAL** | **10 slides; Q&A ngoài ngân sách** | **10:00** | **10:00** |
 
 ## 5. Technical Accuracy Checklist
@@ -460,7 +454,7 @@ Checklist này xác nhận **nội dung đã đối chiếu**, không xác nhậ
 - [x] Tên mới/tiêu đề phụ đúng human; giữ file hiện tại theo lựa chọn human.
 - [ ] Chưa thu thập snapshot, chạy ML, đánh giá test hoặc xác minh Kaggle trong task này.
 - [ ] Chưa đo thời gian nói thực; cần rehearsal trước trình bày.
-- [x] Nội dung mới được đồng bộ với HTML10 slide; kiểm browser/layout được ghi trong plan-progress.status.md.
+- [ ] Chưa áp dụng nội dung mới vào HTML hoặc kiểm layout10 slide.
 
 ## 6. Presentation Design Guidelines
 
@@ -482,18 +476,16 @@ Tham chiếu [DESIGN_TOKENS.md](DESIGN_TOKENS.md); tên thương hiệu cũ tron
 
 - Gradient chính: #7A2CFF → #B84DFF. Gradient mềm: #B84DFF → #E097FF → #FAF7FF.
 - Light Mode; nền white/lavender có phân vùng, chữ tối; tím dùng để nhấn và dẫn mắt.
-- Font đã duyệt: **Be Vietnam Pro**, có asset Regular400/SemiBold600/Bold700 local và OFL license; body/heading dùng cùng family. Không dùng font cũ làm default.
-- Khung16:9,1280×720. Header/title/content/footer cố định; padding52px ngang,34px trên/26px dưới, gap18px. H2=32px, cover=52px, nội dung chính15–20px; notes chứa phần diễn giải dài. Reading mode mobile bố cục cuộn riêng.
+- Font đề xuất từ tokens: Plus Jakarta Sans cho heading, Inter cho body, fallback system sans. Chưa coi font assets đã có.
+- Khung16:9; giá trị khởi đầu1280×720, safe margin56px ngang/40px dọc, gap24px. Heading44px/body24px; ưu tiên rút chữ thay vì thu nhỏ.
 - Tên dài ở cover được xuống dòng có chủ đích, giữ nguyên nguyên văn; tiêu đề phụ đứng riêng. Không tạo logo hoặc nhét tên đầy đủ vào mọi footer.
-- Công thức phát biểu bài toán và MAE/RMSE được viết bằng LaTeX, render qua **MathJax3.2.2 local SVG**; không cần CDN. Asset có license Apache2.0. Sơ đồ cover SVG là hình minh họa khái niệm, không phải mô hình đã train hoặc dữ liệu giá.
-- Template System Design đã kiểm tra preview và cấu trúc DOCX read-only; tham khảo hierarchy, architecture, request lifecycle và contracts. Human đã duyệt chuyển sang HTML, không tái tạo DOCX hoặc claim giữ nguyên page layout DOCX.
 - Một slide một trọng tâm. Dùng timeline cho window/origin; sơ đồ lớp cho architecture; experiment matrix cho studies; risk table cho tác động/mitigation.
 - Nét mũi tên và nhãn có nghĩa dữ liệu; chiều thời gian nhất quán trái→phải; human gate dễ nhận biết.
 - Chart tương lai cần trục/ngày/đơn vị, nguồn run và step/origin rõ. Không dựng đường NVDA, loss curve hoặc cột performance bằng dữ liệu giả.
 - Series mapping đề xuất: Actual #211335, LSTM #7A2CFF, CNN #1D4ED8, LR #716B7D, ARIMA #A16207; thêm nhãn/nét để không chỉ dựa màu.
 - Chỉ dùng glass/ánh sáng ở hình phụ; không blur chữ hoặc dữ liệu. Không dùng neon dày,3D không cần thiết hoặc nền tranh giành nội dung.
 - Nhãn trạng thái bằng chữ: [PLANNED], [IMPLEMENTED], [NEEDS VERIFICATION: …]; tím không đồng nghĩa kết quả đạt.
-- Kiểm xuống dòng, font, công thức và geometry của từng slide trên browser; không coi kiểm tra layout là chứng nhận accessibility toàn diện.
+- Kiểm contrast và xuống dòng trên trình duyệt khi làm HTML; không claim accessibility/layout đã đạt ở task Markdown.
 
 ## 7. References & Source Traceability
 
@@ -509,8 +501,8 @@ Tham chiếu [DESIGN_TOKENS.md](DESIGN_TOKENS.md); tên thương hiệu cũ tron
 | R6 | [config/default_config.yaml](../config/default_config.yaml), [requirements.txt](../requirements.txt) | Defaults50/10,batch32,seed42,L60/H5,model base; requirements lower bounds và chưa có Optuna |
 | R7 | [src/__init__.py](../src/__init__.py), [tests/__init__.py](../tests/__init__.py), inventory src/tests/data/notebooks/outputs | Khung package/README, outputs/runs chỉ placeholder; chưa thấy module ML hoặc kết quả. Tồn tại file không phải bằng chứng execution |
 | R8 | [README.md](../README.md), [AGENTS.md](../AGENTS.md) | README §4.2 xác nhận chưa có training/eval/predict; AGENTS quy tắc train-only và số liệu thật |
-| R9 | Chỉ dẫn human trong chat hiện tại và xác nhận redesign | Tên cover Stock Price Forecasting For Deep Learning; tiêu đề phụ không còn “đa bước”; đổi Be Vietnam Pro, LaTeX, visual và10 slide theo plan mới. Bài toán kỹ thuật vẫn H5, không đổi scope |
-| R10 | [DESIGN_TOKENS.md](DESIGN_TOKENS.md) | Palette xác nhận; font Be Vietnam Pro và layout theo human review, chart rules |
+| R9 | Chỉ dẫn human trong chat hiện tại | Tên mới + tiêu đề phụ; chọn soạn lại prompt mới nhưng cập nhật file hiện tại; ưu tiên hơn tên/đường dẫn trong attachment |
+| R10 | [DESIGN_TOKENS.md](DESIGN_TOKENS.md) | Palette xác nhận, typography/layout đề xuất, chart rules |
 | R11 | [.agents/skills/documentation-and-adrs/SKILL.md](../.agents/skills/documentation-and-adrs/SKILL.md) | Đã đọc; ghi lý do, trạng thái và discrepancy ngay trong file, không tạo ADR mới |
 | R12 | [.agents/skills/time-series-dl-pipeline/SKILL.md](../.agents/skills/time-series-dl-pipeline/SKILL.md) | Đã đọc; tham khảo anti-leakage/tensors/evaluation; yêu cầu project ưu tiên các gợi ý generic trái scope |
 
@@ -518,4 +510,4 @@ Tham chiếu [DESIGN_TOKENS.md](DESIGN_TOKENS.md); tên thương hiệu cũ tron
 
 **External academic references:** chưa bổ sung paper/web ở lượt này. Nội dung chỉ mô tả các lựa chọn đã có và câu hỏi nghiên cứu; không dùng citations nội bộ để tuyên bố LSTM/CNN hiệu quả hơn. Nếu cần slide literature review, phải có phạm vi và nguồn học thuật xác minh riêng.
 
-**Final verification boundary:** checklist/nguồn kiểm chứng nội dung tài liệu; không chứng minh dataset đã tải, tests ML đã pass, model đã train hoặc HTML đã đồng bộ. DEFINE/DESIGN/walkthrough và code ML giữ nguyên trong lượt này; chỉ các file presentation và tracking được cập nhật.
+**Final verification boundary:** checklist/nguồn kiểm chứng nội dung tài liệu; không chứng minh dataset đã tải, tests ML đã pass, model đã train hoặc HTML đã đồng bộ. Các tài liệu khác vẫn giữ nguyên trong lượt chỉnh sửa này.

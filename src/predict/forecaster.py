@@ -100,6 +100,8 @@ def forecast_recursive(
     steps: int = 5,
     batch_size: int = 64,
     device: Optional[torch.device] = None,
+    *,
+    logreturn_scaler: Optional[ScalerState] = None,
 ) -> np.ndarray:
     """Generate multi-step predictions via autoregressive recursive rollout.
     
@@ -141,6 +143,13 @@ def forecast_recursive(
             step_outs = []
             for _ in range(steps):
                 out = model_single(curr_x)  # shape: (B, 1)
+                if logreturn_scaler is not None:
+                    scaler = logreturn_scaler
+                    origin = (curr_x[:, -1, :] - scaler.min_) / scaler.scale_
+                    close = origin * out.exp()
+                    if not torch.isfinite(close).all() or (close <= 0).any():
+                        raise ValueError("Invalid Close in recursive log-return forecast.")
+                    out = close * scaler.scale_ + scaler.min_
                 step_outs.append(out)
                 # Roll window: shift by 1, drop oldest, append prediction
                 curr_x = torch.cat([curr_x[:, 1:, :], out.unsqueeze(1)], dim=1)

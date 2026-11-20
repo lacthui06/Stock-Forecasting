@@ -6,7 +6,7 @@ and .agents/skills/time-series-dl-pipeline/SKILL.md.
 
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Callable, Dict, List, Optional, Union
 import numpy as np
 import torch
 import torch.nn as nn
@@ -54,6 +54,9 @@ def fit(
     checkpoint_filename: str = "best_model.pt",
     trial: Optional[Any] = None,
     device: Optional[torch.device] = None,
+    *,
+    huber_delta: Optional[Union[float, List[float]]] = None,
+    validation_metric: Optional[Callable] = None,
 ) -> FitResult:
     """Train a forecasting model with AdamW, Cosine Annealing, and Early Stopping.
     
@@ -84,7 +87,15 @@ def fit(
     dev = device if device is not None else select_device(cfg.device)
     model.to(dev)
 
-    criterion = nn.MSELoss()
+    if isinstance(huber_delta, list):
+        delta = torch.tensor(huber_delta, device=dev)
+
+        def criterion(predicted, actual):
+            error = (predicted - actual).abs()
+            quadratic = torch.minimum(error, delta)
+            return (0.5 * quadratic.square() + delta * (error - quadratic)).mean()
+    else:
+        criterion = nn.MSELoss() if huber_delta is None else nn.HuberLoss(delta=huber_delta)
     optimizer = torch.optim.AdamW(
         model.parameters(),
         lr=cfg.learning_rate,
@@ -153,7 +164,10 @@ def fit(
                     batch_y = batch_y.to(dev)
 
                     preds = model(batch_x)
-                    loss = criterion(preds, batch_y)
+                    loss = (
+                        criterion(preds, batch_y) if validation_metric is None
+                        else validation_metric(batch_x, preds, batch_y)
+                    )
 
                     if torch.isnan(loss) or torch.isinf(loss):
                         raise NonFiniteLossError(

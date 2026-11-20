@@ -488,7 +488,27 @@ Bằng việc áp dụng **Bộ lọc Ngưỡng Tự Tin $\epsilon$** (chỉ m�
 
 ### Rolling H1 với Close và ΔClose
 
+`--experiment h1-h5-logreturn` dùng một lần chuẩn bị dữ liệu cho H1 và H5. H5 Direct học log-return tích lũy theo từng bước. H5 Recursive dùng checkpoint H1 và đưa Close dự báo đã chuẩn hóa vào cửa sổ kế tiếp. MSE và Huber cùng được chọn theo MAE giá USD trên validation. Huber dùng độ lệch chuẩn log-return của cửa sổ train riêng cho từng bước. Khóa loss theo fold, kiến trúc và phương thức dự báo trước test. Bảng H5 có sai số từng bước và tổng hợp.
+
+```sh
+python -m src.pipeline prepare --run-id nvda-h1-h5-logreturn-v1 --experiment h1-h5-logreturn
+python -m src.pipeline train --run-id nvda-h1-h5-logreturn-v1 --experiment h1-h5-logreturn --trials 5
+python -m src.pipeline test --run-id nvda-h1-h5-logreturn-v1 --experiment h1-h5-logreturn
+```
+
+Mỗi fold lưu lựa chọn theo validation tại `models/forecast_selection.json`. Các bảng `val_h1_scores.csv` và `val_h5_scores.csv` chứa cả MSE và Huber. Các bảng `test_h1_scores.csv` và `test_h5_scores.csv` dùng các cấu hình đã khóa và ba baseline. Với H5, `overall` gộp năm bước và `step_5` là kết quả riêng tại phiên thứ năm.
+
 Chế độ `--experiment h1-logreturn` so sánh hai LSTM học ΔClose và log-return với Last Close, Linear Regression và ARIMA. Hai LSTM dùng chung đầu vào Close của 60 phiên, cùng tập validation và ngân sách tuning. Log-return là `log(Close(t+1) / Close(t))`. Giá dự báo được khôi phục bằng `Close(t) * exp(log_return_dự_báo)` trước khi chấm bằng USD. Dùng validation để đánh giá thử nghiệm và giữ test cho bước đối chiếu sau khi chốt cấu hình.
+
+Chế độ `--experiment h1-logreturn-all` mở rộng so sánh ΔClose và log-return cho LSTM, CNN và BiLSTM. Sáu biến thể dùng chung snapshot, cửa sổ Close 60 phiên, các ngày mục tiêu H1 và ngân sách tuning trong mỗi fold. Báo MAE validation theo cặp kiến trúc và so với Last Close, Linear Regression và ARIMA. Chấm test sau khi chốt cấu hình trên validation. Dùng run ID riêng để giữ kết quả thử nghiệm LSTM trước đó.
+
+Chế độ `--experiment h1-logreturn-huber` huấn luyện lại cả MSE và Huber trên log-return cho từng kiến trúc, cùng đầu vào và ngân sách tuning. Ngưỡng Huber là độ lệch chuẩn tổng thể của log-return trong các cửa sổ train của fold. Hai loss dùng chung MAE giá USD trên validation để chọn checkpoint và trial. Các bảng điểm báo thêm RMSE và bias. Dùng run ID `nvda-3fold-h1-logreturn-huber-v1` với các bước prepare, train và test.
+
+```sh
+python -m src.pipeline prepare --run-id nvda-3fold-h1-logreturn-all-v1 --experiment h1-logreturn-all
+python -m src.pipeline train --run-id nvda-3fold-h1-logreturn-all-v1 --experiment h1-logreturn-all --trials 5
+python -m src.pipeline test --run-id nvda-3fold-h1-logreturn-all-v1 --experiment h1-logreturn-all
+```
 
 `--experiment h1` dùng cùng snapshot, ranh giới các fold và đầu vào 60 phiên. LSTM, CNN và BiLSTM lần lượt học Close và ΔClose. ΔClose là hiệu hai mức Close chuẩn hóa bằng scaler riêng của train. Cộng dự báo ΔClose vào Close phiên gốc trước khi đổi về USD. Bias là trung bình Actual − Predicted.
 
