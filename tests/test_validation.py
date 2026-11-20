@@ -58,3 +58,30 @@ def test_ohlc_logic_violation_flagged(clean_prices_df):
     assert report.is_clean is False
     checks = report.issues["check"].tolist()
     assert "ohlc_logic_violation" in checks
+
+
+def test_nasdaq_calendar_distinguishes_missing_sessions_and_market_closures(clean_prices_df):
+    prices = clean_prices_df.iloc[:4].copy()
+    prices.index = pd.to_datetime([
+        "2024-07-02 04:00", "2024-07-03 04:00",
+        "2024-07-06 04:00", "2024-07-08 04:00",
+    ])
+    report = validate_prices(prices, DataConfig(ticker="NVDA"), exchange_calendar="NASDAQ")
+
+    assert report.summary["expected_sessions"] == 4
+    assert report.summary["missing_session_count"] == 1
+    assert report.summary["unexpected_session_count"] == 1
+    assert dict(zip(report.issues["check"], report.issues["date"])) == {
+        "missing_session": "2024-07-05",
+        "unexpected_session": "2024-07-06",
+    }
+
+
+def test_validation_reports_missing_and_infinite_values_in_same_column(clean_prices_df):
+    prices = clean_prices_df.copy()
+    prices.loc[prices.index[0], "Close"] = np.nan
+    prices.loc[prices.index[1], "Close"] = np.inf
+
+    report = validate_prices(prices, DataConfig(ticker="NVDA"))
+
+    assert {"missing_value", "non_finite_value"} <= set(report.issues["check"])

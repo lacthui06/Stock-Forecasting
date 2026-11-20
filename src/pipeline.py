@@ -17,7 +17,7 @@ from src.datasets.eda import run_eda as datasets_run_eda
 from src.datasets.features import build_features
 from src.datasets.scaling import ScalerState, fit_scaler
 from src.datasets.schema import EDAReport, ReviewPolicy, Snapshot, SplitManifest
-from src.datasets.splitting import assert_no_leak, lock_split
+from src.datasets.splitting import assert_no_leak, lock_split, select_fold
 from src.datasets.validation import validate_prices
 from src.datasets.windows import WindowSet, make_windows
 from src.evaluation.metrics import metrics_to_dataframe
@@ -38,6 +38,7 @@ from src.predict.forecaster import ForecastResult, evaluate_model, forecast_dire
 from src.training.checkpoint import load_checkpoint
 from src.training.tuning import BudgetGuard, StudyResult, StudyStore, lock_selection_manifest, run_study
 from src.utils.config import AppConfig, load_config
+from src.utils.errors import ConfigError
 from src.utils.io import relpath_str, write_json
 from src.utils.logging_utils import get_logger
 from src.utils.provenance import RunContext, create_run
@@ -144,17 +145,48 @@ def run_preprocess(
     return train_ws, val_ws, test_ws, scaler
 
 
+def prepare_configured_fold(
+    cfg: AppConfig, df: pd.DataFrame, fold_name: str, ctx: RunContext
+) -> Tuple[pd.DataFrame, SplitManifest]:
+    """Select a configured fold and record its source before processing."""
+    if cfg.rolling_eda is None or fold_name not in cfg.rolling_eda.folds:
+        raise ConfigError(f"Unknown configured fold: {fold_name}")
+    fold_df = select_fold(df, *cfg.rolling_eda.folds[fold_name])
+    manifest = run_split(cfg, fold_df)
+    write_json(ctx.data_dir / "fold_source.json", {
+        "fold": fold_name, "snapshot_id": cfg.rolling_eda.snapshot_id,
+    })
+    return fold_df, manifest
+
+
+def run_fold_eda(cfg: AppConfig, df: pd.DataFrame, fold_name: str, ctx: RunContext):
+    """Run one configured fold and save its split, EDA and train-fitted scaler."""
+    fold_df, manifest = prepare_configured_fold(cfg, df, fold_name, ctx)
+    report = run_eda(cfg, fold_df, manifest, ctx)
+    windows = run_preprocess(cfg, fold_df, manifest, ctx)
+    return manifest, report, windows
+
+
 def run_baseline_validation(
     cfg: AppConfig,
     train_ws: WindowSet,
     val_ws: WindowSet,
     scaler: ScalerState,
     ctx: RunContext,
+    *,
+    arima_train_close: Optional[pd.Series] = None,
 ) -> Tuple[ForecastResult, ForecastResult]:
     """Stage 5: Train and evaluate baseline models (Linear Regression & ARIMA) on Validation set.
     
     Adheres strictly to DD-11: Test partition is never accessed during baseline benchmarking.
+    Pass unscaled train Close to fit ARIMA on every train session.
     """
+    if arima_train_close is not None and (
+        len(arima_train_close) != scaler.n_train
+        or arima_train_close.empty
+        or tuple(str(timestamp.date()) for timestamp in arima_train_close.index[[0, -1]]) != scaler.fit_range
+    ):
+        raise ConfigError("ARIMA train prices must match the scaler's fit count and date range.")
     logger.info("Stage 5: Benchmarking baselines (Linear Regression & ARIMA) on Validation partition...")
     pred_dir = ctx.predictions_dir
     rep_dir = ctx.metrics_dir
@@ -165,8 +197,10 @@ def run_baseline_validation(
     lr_result = evaluate_model(lr, val_ws, scaler, model_name="LinearRegression")
 
     # 2. Fit & Evaluate ARIMA(5,1,0)
-    # Extract 1D train series in scaled domain from train window origins
-    train_1d_scaled = train_ws.X[:, -1, 0]
+    train_1d_scaled = (
+        scaler.transform(arima_train_close.to_numpy()) if arima_train_close is not None
+        else train_ws.X[:, -1, 0]
+    )
     arima = ArimaBaseline(order=tuple(cfg.models.arima.order), horizon=cfg.data.horizon)
     arima.fit(train_1d_scaled)
     arima_result = evaluate_model(arima, val_ws, scaler, model_name="ARIMA(5,1,0)")
@@ -184,6 +218,7 @@ def run_baseline_validation(
         "split": "val",
         "cohort_samples": len(val_ws),
         "horizon": cfg.data.horizon,
+        "arima_train_sessions": len(train_1d_scaled),
         "models": {
             "LinearRegression": lr_result.to_dict()["metrics"],
             "ARIMA(5,1,0)": arima_result.to_dict()["metrics"],
@@ -267,6 +302,8 @@ def run_multistep_validation(
     scaler: ScalerState,
     ctx: RunContext,
     studies: Dict[str, StudyResult],
+    *,
+    arima_train_close: Optional[pd.Series] = None,
 ) -> Dict[str, ForecastResult]:
     """Stage 7: Evaluate all candidate models (baselines, direct, and recursive) on common Validation cohort.
     
@@ -287,7 +324,10 @@ def run_multistep_validation(
     lr.fit(train_ws.X, train_ws.Y)
     results["LinearRegression"] = evaluate_model(lr, val_ws, scaler, "LinearRegression", forecast_method="baseline")
 
-    train_1d_scaled = train_ws.X[:, -1, 0]
+    train_1d_scaled = (
+        scaler.transform(arima_train_close.to_numpy()) if arima_train_close is not None
+        else train_ws.X[:, -1, 0]
+    )
     arima = ArimaBaseline(order=tuple(cfg.models.arima.order), horizon=cfg.data.horizon)
     arima.fit(train_1d_scaled)
     results["ARIMA(5,1,0)"] = evaluate_model(arima, val_ws, scaler, "ARIMA(5,1,0)", forecast_method="baseline")
@@ -379,15 +419,15 @@ def run_multistep_validation(
             p_count = 5
         elif "BiLSTM" in name and "bilstm_direct5" in studies:
             s_name = "bilstm_direct5" if "Direct" in name else "bilstm_single"
-            h_val = test_ws.horizon if "Direct" in name else 1
+            h_val = val_ws.horizon if "Direct" in name else 1
             p_count = load_best_model(s_name, h_val).count_parameters()
         elif "LSTM" in name and "lstm_direct5" in studies:
             s_name = "lstm_direct5" if "Direct" in name else "lstm_single"
-            h_val = test_ws.horizon if "Direct" in name else 1
+            h_val = val_ws.horizon if "Direct" in name else 1
             p_count = load_best_model(s_name, h_val).count_parameters()
         elif "CNN" in name and "cnn_direct5" in studies:
             s_name = "cnn_direct5" if "Direct" in name else "cnn_single"
-            h_val = test_ws.horizon if "Direct" in name else 1
+            h_val = val_ws.horizon if "Direct" in name else 1
             p_count = load_best_model(s_name, h_val).count_parameters()
 
         comparison_rows.append({
@@ -491,6 +531,8 @@ def run_test_evaluation(
     scaler: ScalerState,
     ctx: RunContext,
     studies: Dict[str, StudyResult],
+    *,
+    arima_train_close: Optional[pd.Series] = None,
 ) -> Dict[str, ForecastResult]:
     """Milestone M8: Evaluate all final models on locked Test partition.
     
@@ -553,7 +595,10 @@ def run_test_evaluation(
     time_records["LinearRegression"] = time.perf_counter() - t0
 
     t0 = time.perf_counter()
-    train_1d_scaled = train_ws.X[:, -1, 0]
+    train_1d_scaled = (
+        scaler.transform(arima_train_close.to_numpy()) if arima_train_close is not None
+        else train_ws.X[:, -1, 0]
+    )
     arima = ArimaBaseline(order=tuple(cfg.models.arima.order), horizon=cfg.data.horizon)
     arima.fit(train_1d_scaled)
     results["ARIMA(5,1,0)"] = evaluate_model(arima, test_ws, scaler, "ARIMA(5,1,0)", forecast_method="baseline")
@@ -761,4 +806,10 @@ def run_test_evaluation(
 
     logger.info("Saved Test evaluation artifacts and 8 publication visual charts to %s", relpath_str(plot_dir))
     return results
+
+
+if __name__ == "__main__":
+    from src.rolling_pipeline import main
+
+    main()
 

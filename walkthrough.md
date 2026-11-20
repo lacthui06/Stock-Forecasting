@@ -74,6 +74,24 @@ Trạng thái: Repository đã triển khai và nghiệm thu thành công các p
 
 ### 2.1. Phân tích khám phá dữ liệu (EDA)
 
+Pipeline cuốn chiếu gồm ba lệnh độc lập: `prepare` kiểm tra snapshot và lưu EDA, manifest, scaler theo fold; `train` chạy tuning, fit cuối và ghi metric train/validation; `test` đọc các checkpoint cuối đã khóa để chấm tập test. Notebook 03 và 04 tiêu thụ artifacts theo run ID sau khi người chạy xác nhận hoàn tất.
+
+Chạy lần lượt từ thư mục gốc `Stock-Forecasting` với môi trường Python đã cài dependencies:
+
+```bash
+python -m src.pipeline prepare --run-id nvda-3fold-v1
+python -m src.pipeline train --run-id nvda-3fold-v1 --trials 5 --device cpu
+python -m src.pipeline test --run-id nvda-3fold-v1
+```
+
+`outputs/runs/nvda-3fold-v1/` lưu `prepared.json`, `training.json` và `test.json` để tra thư mục kết quả từng fold. `training.json` được cập nhật sau mỗi fold đã hoàn tất; lệnh test kiểm tra đủ toàn bộ fold và xác thực SHA-256 của dữ liệu, checkpoint và báo cáo train/validation trước khi chấm. Nếu train bị ngắt, chạy lại cùng ID, số trial và device để bỏ qua các fold hoàn tất và chạy lại fold còn dang dở. Khi đổi cấu hình hoặc snapshot, dùng run ID mới.
+
+Notebook báo cáo hai case và trình bày EDA theo từng fold. Phân rã chu kỳ 5 phiên, độ biến động trượt 20/60 phiên và hiệu ứng lịch được tính riêng từ train. Biểu đồ giá và timeline hiển thị ba tập để minh họa ranh giới.
+
+Đánh giá cuốn chiếu dùng Fold 1 (2022–2024), Fold 2 (2023–2025) và Fold 3 (2024–2026). Fold 3 có hai cutoff độc lập là 19/11/2026 và 31/08/2026. Mỗi fold chia 70/15/15 theo thứ tự phiên và fit scaler riêng trên train. Cửa sổ lấy 60 phiên đã quan sát để dự báo 5 phiên, với toàn bộ nhãn nằm trong cùng tập. Fold 1 và 2 dùng chung giữa hai case. Hai tập test của Fold 3 được báo cáo riêng vì có phiên trùng nhau.
+
+Trước khi chia tập, notebook đối chiếu ngày quan sát của NVDA với lịch phiên NASDAQ giữa hai đầu snapshot. Bảng chất lượng tách giá trị thiếu trong các cột khỏi phiên giao dịch bị thiếu hoặc ngày quan sát ngoài lịch. Kiểm tra này giữ nguyên các giá trị gốc.
+
 > **Xuân Thường bổ sung/chỉnh sửa — 2026-11-13:** Lấy dữ liệu → kiểm tối thiểu ngày/thứ tự → chia 70/15/15 và khóa biên ngày → EDA trên train → human duyệt policy → xử lý từng tập, giữ biên → scaling train-only → windows. Sau cleaning chỉ cập nhật số dòng/tỷ lệ thực, không kéo val/test sang train hoặc chia lại.
 
 Theo quy chuẩn tại [docs/time_series.md](docs/time_series.md):
@@ -132,6 +150,8 @@ Theo quy chuẩn tại [docs/dl_training.md](docs/dl_training.md):
 ## 3. Kết quả, thảo luận và kết luận
 
 ### 3.0. Ngưỡng đối chứng Thực nghiệm trên tập Validation (Baseline Benchmarking — Milestone M5)
+
+Notebook 02 bản cuốn chiếu dùng cùng snapshot và manifest theo cấu hình với notebook EDA 3 fold. Linear Regression fit trên cửa sổ train, ARIMA fit trên toàn bộ giá Close đã scale của train. Hai baseline chấm trên cùng cửa sổ validation, theo từng fold và từng bước dự báo. Fold 1 và 2 dùng chung giữa hai case. Tập test dành cho notebook 04.
 Theo nguyên tắc chống rò rỉ dữ liệu (DD-11), tập Test vẫn được khóa tuyệt đối. Dưới đây là kết quả đánh giá 2 mô hình đối chứng thống kê trên 184 cửa sổ trượt của tập Validation (giá trị thực USD sau khi inverse scaling):
 
 | Mô hình Đối chứng | Val RMSE (USD) | Val MAE (USD) | Val MAPE (%) | Val R² Score | Directional Acc (%) |
@@ -465,4 +485,18 @@ Bằng việc áp dụng **Bộ lọc Ngưỡng Tự Tin $\epsilon$** (chỉ m�
 - **Optimal Stacking Ensemble** thiết lập **kỷ lục toàn diện mới với DA = 52.38%** trên 100% các phiên giao dịch (không cần lọc bỏ phiên nào), kết hợp hoàn hảo giữa độ nhạy bắt hướng của mạng tích chập và sự ổn định phương sai của mô hình chuỗi thời gian thống kê.
 
 
+
+### Rolling H1 với Close và ΔClose
+
+Chế độ `--experiment h1-logreturn` so sánh hai LSTM học ΔClose và log-return với Last Close, Linear Regression và ARIMA. Hai LSTM dùng chung đầu vào Close của 60 phiên, cùng tập validation và ngân sách tuning. Log-return là `log(Close(t+1) / Close(t))`. Giá dự báo được khôi phục bằng `Close(t) * exp(log_return_dự_báo)` trước khi chấm bằng USD. Dùng validation để đánh giá thử nghiệm và giữ test cho bước đối chiếu sau khi chốt cấu hình.
+
+`--experiment h1` dùng cùng snapshot, ranh giới các fold và đầu vào 60 phiên. LSTM, CNN và BiLSTM lần lượt học Close và ΔClose. ΔClose là hiệu hai mức Close chuẩn hóa bằng scaler riêng của train. Cộng dự báo ΔClose vào Close phiên gốc trước khi đổi về USD. Bias là trung bình Actual − Predicted.
+
+```sh
+python -m src.pipeline prepare --run-id nvda-3fold-h1-v1 --experiment h1
+python -m src.pipeline train --run-id nvda-3fold-h1-v1 --experiment h1 --trials 5
+python -m src.pipeline test --run-id nvda-3fold-h1-v1 --experiment h1
+```
+
+Chọn cấu hình và checkpoint trên validation. Cả chín mô hình dùng cùng ngày mục tiêu H1. Test trên giai đoạn đã xem là kết quả đối chiếu. Notebook 03 và 04 được cập nhật sau khi có kết quả.
 

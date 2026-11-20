@@ -13,6 +13,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from scipy import stats
+from statsmodels.tsa.seasonal import seasonal_decompose
 from statsmodels.tsa.stattools import acf, adfuller, kpss, pacf
 
 from src.datasets.schema import ADFResult, AutocorrResult, EDAReport, KPSSResult, SplitManifest
@@ -35,7 +36,7 @@ def adf_report(series: Union[np.ndarray, pd.Series]) -> ADFResult:
     if len(clean_series) < 10:
         raise DataQualityError("Insufficient observations for ADF test.")
 
-    res = adfuller(clean_series, autolag="AIC", result_object=False)
+    res = adfuller(clean_series, autolag="AIC")
     stat = float(res[0])
     p_val = float(res[1])
     used_lag = int(res[2])
@@ -67,7 +68,7 @@ def kpss_report(series: Union[np.ndarray, pd.Series]) -> KPSSResult:
     # nlags='auto' is standard in statsmodels; suppress interpolation warning outside lookup table
     with warnings.catch_warnings():
         warnings.filterwarnings("ignore")
-        res = kpss(clean_series, regression="c", nlags="auto", result_object=False)
+        res = kpss(clean_series, regression="c", nlags="auto")
 
     stat = float(res[0])
     p_val = float(res[1])
@@ -97,6 +98,52 @@ def acf_pacf_report(series: Union[np.ndarray, pd.Series], nlags: int = 40) -> Au
         acf_values=[float(v) for v in acf_vals],
         pacf_values=[float(v) for v in pacf_vals]
     )
+
+
+def _plot_train_diagnostics(series: pd.Series, output_dir: Path) -> List[str]:
+    """Save train-only decomposition, volatility and calendar diagnostics."""
+    dates = f"{series.index[0]:%Y-%m-%d} to {series.index[-1]:%Y-%m-%d}"
+    decomposition = seasonal_decompose(series, model="additive", period=5, extrapolate_trend="freq")
+    fig, axes = plt.subplots(4, 1, figsize=(12, 8), sharex=True)
+    for axis, label, values in zip(
+        axes,
+        ("Observed", "Trend", "5-session seasonal", "Residual"),
+        (series, decomposition.trend, decomposition.seasonal, decomposition.resid),
+    ):
+        axis.plot(values.index, values, linewidth=0.8)
+        axis.set_ylabel(label)
+    fig.suptitle(f"Train price decomposition · {dates}")
+    decomposition_path = save_figure(fig, output_dir / "eda_decomposition.png")
+
+    returns = np.log(series.where(series > 0)).diff() * 100
+    fig, (returns_ax, volatility_ax) = plt.subplots(2, 1, figsize=(12, 6), sharex=True)
+    returns_ax.plot(returns.index, returns, linewidth=0.7)
+    returns_ax.axhline(0, color="gray", linewidth=0.7)
+    returns_ax.set_ylabel("Daily log return (%)")
+    for sessions in (20, 60):
+        volatility = returns.rolling(sessions).std() * np.sqrt(252)
+        volatility_ax.plot(volatility.index, volatility, label=f"{sessions} sessions")
+    volatility_ax.set_ylabel("Annualized volatility (%)")
+    volatility_ax.legend()
+    fig.suptitle(f"Train returns and rolling volatility · {dates}")
+    volatility_path = save_figure(fig, output_dir / "eda_rolling_volatility.png")
+
+    fig, axes = plt.subplots(2, 1, figsize=(12, 7))
+    for axis, labels, title in (
+        (axes[0], returns.index.dayofweek, "Log returns by weekday (0 = Monday)"),
+        (axes[1], returns.index.month, "Log returns by month"),
+    ):
+        groups = list(returns.dropna().groupby(pd.Series(labels, index=returns.index)))
+        if groups:
+            axis.boxplot([values.to_numpy() for _, values in groups])
+            axis.set_xticks(range(1, len(groups) + 1), [str(label) for label, _ in groups])
+        axis.axhline(0, color="gray", linewidth=0.7)
+        axis.set_title(title)
+        axis.set_ylabel("Daily log return (%)")
+    fig.suptitle(f"Train calendar distributions · {dates}")
+    fig.tight_layout()
+    calendar_path = save_figure(fig, output_dir / "eda_calendar_effects.png")
+    return [str(path) for path in (decomposition_path, volatility_path, calendar_path)]
 
 
 def run_eda(
@@ -338,6 +385,7 @@ def run_eda(
         save_figure(fig, p6)
         fig_paths.append(str(p6))
         plt.close(fig)
+        fig_paths.extend(_plot_train_diagnostics(train_series, out_p))
 
     report = EDAReport(
         original_adf=orig_adf,

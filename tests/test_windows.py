@@ -13,6 +13,7 @@ import pytest
 import torch
 
 from src.datasets.schema import SplitManifest
+from src.datasets.splitting import lock_split
 from src.datasets.windows import WindowDataset, create_dataloaders, make_windows
 from src.utils.errors import InsufficientSamplesError, ShapeError
 
@@ -34,6 +35,20 @@ def dummy_manifest() -> SplitManifest:
         ratios=(0.7, 0.15, 0.15),
         manifest_hash="hash_200"
     )
+
+
+def test_fold_3b_test_windows_keep_all_targets_in_test():
+    dates = pd.date_range("2024-01-02", periods=668, freq="B")
+    manifest = lock_split(dates)
+    series = np.arange(len(dates), dtype=np.float32)
+
+    test = make_windows(series, dates, manifest, "test", lookback=60, horizon=5)
+    test_start, test_end = manifest.test_indices
+
+    assert test.X.shape == (97, 60, 1)
+    assert test.X[0, -1, 0] == series[test_start - 1]
+    assert (test.target_dates[:, 0] >= dates[test_start]).all()
+    assert (test.target_dates[:, -1] <= dates[test_end - 1]).all()
 
 
 def test_make_windows_shapes_and_dates(dummy_manifest):

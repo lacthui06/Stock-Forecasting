@@ -247,7 +247,17 @@ def evaluate_model(
         batch_size=batch_size,
         device=device,
     )
+    return score_predictions(window_set, scaler, model_name, y_pred_scaled, forecast_method)
 
+
+def score_predictions(
+    window_set: WindowSet,
+    scaler: ScalerState,
+    model_name: str,
+    y_pred_scaled: np.ndarray,
+    forecast_method: str,
+) -> ForecastResult:
+    """Score predictions expressed as scaled Close on the original target dates."""
     # 2. Inverse scale to USD
     y_pred_usd = scaler.inverse_transform(y_pred_scaled)
     y_true_usd = scaler.inverse_transform(window_set.Y)

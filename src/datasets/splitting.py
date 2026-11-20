@@ -5,6 +5,7 @@ Implements Fixed Splitting, SplitManifest, and assert_no_leak defined in DESIGN.
 
 import json
 import math
+from datetime import date
 from typing import List, Tuple, Union
 import numpy as np
 import pandas as pd
@@ -12,6 +13,14 @@ import pandas as pd
 from src.datasets.schema import SplitManifest
 from src.utils.errors import ConfigError, InsufficientSamplesError, LeakageError
 from src.utils.io import sha256_text
+
+
+def select_fold(df: pd.DataFrame, start: date, cutoff: date) -> pd.DataFrame:
+    """Select sessions from start through cutoff, including the cutoff session."""
+    session_dates = df.index.date
+    if not (session_dates == cutoff).any():
+        raise InsufficientSamplesError(f"Snapshot does not contain cutoff session {cutoff}.")
+    return df.loc[(session_dates >= start) & (session_dates <= cutoff)].copy()
 
 
 def lock_split(

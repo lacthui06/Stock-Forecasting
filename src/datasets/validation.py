@@ -6,6 +6,7 @@ Implements F02, E02, and non-destructive quality reporting defined in DESIGN.md 
 from typing import Any, Dict, List
 import numpy as np
 import pandas as pd
+import pandas_market_calendars as market_calendars
 
 from src.datasets.schema import QualityIssue, QualityReport
 from src.utils.config import DataConfig
@@ -15,12 +16,15 @@ from src.utils.errors import SchemaMismatchError
 REQUIRED_COLS = ["Open", "High", "Low", "Close", "Volume"]
 
 
-def validate_prices(df: pd.DataFrame, cfg: DataConfig) -> QualityReport:
+def validate_prices(
+    df: pd.DataFrame, cfg: DataConfig, *, exchange_calendar: str | None = None
+) -> QualityReport:
     """Audit price dataset against quality rules and schema requirements without modifying data.
 
     Args:
         df: Input DataFrame with DatetimeIndex.
         cfg: DataConfig with expected target column.
+        exchange_calendar: Optional exchange calendar for daily session coverage.
 
     Returns:
         QualityReport with DataFrame of issues, summary counts, and is_clean flag.
@@ -82,7 +86,7 @@ def validate_prices(df: pd.DataFrame, cfg: DataConfig) -> QualityReport:
         # Check Inf / -Inf
         inf_mask = np.isinf(df[col].dropna())
         if inf_mask.any():
-            for d in df.index[inf_mask]:
+            for d in inf_mask.index[inf_mask]:
                 issues.append(QualityIssue(
                     check="non_finite_value",
                     date=str(d),
@@ -144,6 +148,27 @@ def validate_prices(df: pd.DataFrame, cfg: DataConfig) -> QualityReport:
                 severity="info"
             ))
 
+    expected_sessions = None
+    if exchange_calendar and cfg.interval == "1d" and isinstance(df.index, pd.DatetimeIndex):
+        calendar = market_calendars.get_calendar(exchange_calendar)
+        observed = df.index.dropna()
+        if len(observed):
+            if observed.tz is not None:
+                observed = observed.tz_convert(calendar.tz).tz_localize(None)
+            # Snapshot timestamps are naive UTC converted from exchange midnight.
+            observed = observed.normalize().unique()
+            expected = calendar.valid_days(observed.min(), observed.max()).tz_localize(None)
+            expected_sessions = len(expected)
+            for check, dates in (
+                ("missing_session", expected.difference(observed)),
+                ("unexpected_session", observed.difference(expected)),
+            ):
+                for day in dates:
+                    issues.append(QualityIssue(
+                        check=check, date=day.date().isoformat(), column="Date",
+                        value=exchange_calendar, severity="warning",
+                    ))
+
     # Format into DataFrame and Summary
     if issues:
         issues_df = pd.DataFrame([
@@ -173,6 +198,11 @@ def validate_prices(df: pd.DataFrame, cfg: DataConfig) -> QualityReport:
         "info_count": info_count,
         "date_range": (str(df.index[0].date()), str(df.index[-1].date())) if not df.empty else ("N/A", "N/A"),
     }
+
+    if expected_sessions is not None:
+        summary["expected_sessions"] = expected_sessions
+        for check in ("missing_session", "unexpected_session"):
+            summary[check + "_count"] = int(issues_df["check"].eq(check).sum())
 
     return QualityReport(
         issues=issues_df,

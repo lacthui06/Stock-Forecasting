@@ -1,9 +1,20 @@
 import pytest
 import pandas as pd
 import numpy as np
+from datetime import date
 
-from src.datasets.splitting import lock_split, recount_split, assert_no_leak
+from src.datasets.splitting import lock_split, recount_split, assert_no_leak, select_fold
 from src.utils.errors import LeakageError, InsufficientSamplesError, ConfigError
+
+
+def test_fold_cutoff_includes_the_full_trading_date():
+    index = pd.date_range("2026-01-01 04:00", "2026-09-03 04:00", freq="B")
+    prices = pd.DataFrame({"Close": 200.0}, index=index)
+    fold = select_fold(prices, date(2026, 2, 1), date(2026, 8, 31))
+    assert fold.index[0].date() == date(2026, 2, 2)
+    assert fold.index[-1].date() == date(2026, 8, 31)
+    with pytest.raises(InsufficientSamplesError, match="cutoff session"):
+        select_fold(prices, date(2026, 2, 1), date(2026, 9, 4))
 
 
 def test_lock_split_ratios_and_counts():

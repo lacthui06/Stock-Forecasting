@@ -268,7 +268,7 @@ def plot_residual_distribution(
         flierprops={"marker": "o", "markersize": 3, "alpha": 0.4},
     )
 
-    colors = ["#93C5FD", "#FDE68A", "#FCA5A5", "#FECACA", "#A7F3D0", "#D1FAE5", "#DDD6FE", "#EDE9FE"]
+    colors = ["#93C5FD", "#FDE68A", "#FCA5A5", "#FECACA", "#A7F3D0", "#D1FAE5", "#DDD6FE", "#EDE9FE", "#CBD5E1"]
     for patch, c in zip(box["boxes"], colors):
         patch.set_facecolor(c)
         patch.set_edgecolor("#374151")
@@ -318,8 +318,13 @@ def plot_test_actual_vs_predicted_series(
     }
 
     for name, preds in predicted_dict.items():
-        c = colors.get(name, "#6B7280")
-        ls = "-" if "Recursive" in name or name in ("ARIMA(5,1,0)", "LinearRegression") else "--"
+        family, _, target = name.partition("_")
+        if target in ("Close", "DeltaClose"):
+            c = colors.get(f"{family}_Recursive", "#6B7280")
+            ls = "-" if target == "Close" else "--"
+        else:
+            c = colors.get(name, "#6B7280")
+            ls = "-" if "Recursive" in name or name in ("ARIMA(5,1,0)", "LinearRegression") else "--"
         lw = 1.8 if "BiLSTM" in name or "ARIMA" in name else 1.2
         ax.plot(x_indices, preds, label=name, color=c, linestyle=ls, linewidth=lw, alpha=0.9)
 

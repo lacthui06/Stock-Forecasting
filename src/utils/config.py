@@ -4,6 +4,7 @@ Strictly validates configurations against invariants defined in DEFINE.md and DE
 """
 
 from dataclasses import dataclass, field
+from datetime import date
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Union
 import yaml
@@ -73,11 +74,18 @@ class OutputConfig:
 
 
 @dataclass(frozen=True)
+class RollingEDAConfig:
+    snapshot_id: str
+    folds: Dict[str, tuple[date, date]]
+
+
+@dataclass(frozen=True)
 class AppConfig:
     data: DataConfig = field(default_factory=DataConfig)
     training: TrainingConfig = field(default_factory=TrainingConfig)
     models: ModelConfig = field(default_factory=ModelConfig)
     outputs: OutputConfig = field(default_factory=OutputConfig)
+    rolling_eda: Optional[RollingEDAConfig] = None
 
 
 def validate_config(cfg: AppConfig) -> None:
@@ -138,7 +146,26 @@ def _dict_to_config(raw: Dict[str, Any]) -> AppConfig:
     models_cfg = ModelConfig(lstm=lstm_cfg, cnn=cnn_cfg, arima=arima_cfg)
     out_cfg = OutputConfig(**{k: v for k, v in out_dict.items() if hasattr(OutputConfig, k)})
 
-    return AppConfig(data=data_cfg, training=train_cfg, models=models_cfg, outputs=out_cfg)
+    rolling = raw.get("rolling_eda")
+    rolling_cfg = None
+    if rolling is not None:
+        try:
+            snapshot_id = rolling["snapshot_id"]
+            if not isinstance(snapshot_id, str) or not snapshot_id or Path(snapshot_id).name != snapshot_id or snapshot_id in (".", ".."):
+                raise ValueError("snapshot_id must be a snapshot directory name")
+            folds = {}
+            for name, bounds in rolling["folds"].items():
+                start, end = (date.fromisoformat(value) for value in bounds)
+                if not isinstance(name, str) or not name.replace("-", "").isalnum() or start > end:
+                    raise ValueError(f"invalid fold: {name}")
+                folds[name] = (start, end)
+            if not folds:
+                raise ValueError("folds must not be empty")
+            rolling_cfg = RollingEDAConfig(snapshot_id, folds)
+        except (AttributeError, KeyError, TypeError, ValueError) as exc:
+            raise ConfigError(f"Invalid rolling_eda configuration: {exc}") from exc
+
+    return AppConfig(data=data_cfg, training=train_cfg, models=models_cfg, outputs=out_cfg, rolling_eda=rolling_cfg)
 
 
 def load_config(path: Union[str, Path]) -> AppConfig:
