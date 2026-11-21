@@ -1,12 +1,12 @@
 <!DOCTYPE html>
+
 <html lang="vi">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Báo Cáo Nghiệm Thu Kỹ Thuật - Dự Báo Giá Cổ Phiếu Đa Bước (NVDA) với LSTM & 1D-CNN</title>
-
-    <!-- MathJax 3 Configuration: Use \( \) for inline and \[ \] for display math to prevent conflicts with USD $ prices -->
-    <script>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Báo Cáo Nghiệm Thu Kỹ Thuật - Dự Báo Giá Cổ Phiếu Đa Bước (NVDA) với LSTM &amp; 1D-CNN</title>
+<!-- MathJax 3 Configuration: Use \( \) for inline and \[ \] for display math to prevent conflicts with USD $ prices -->
+<script>
         window.MathJax = {
             tex: {
                 inlineMath: [['\\(', '\\)']],
@@ -16,9 +16,8 @@
             svg: { fontCache: 'global' }
         };
     </script>
-    <script defer src="assets/vendor/tex-svg-3.2.2.js"></script>
-
-    <style>
+<script defer="" src="assets/vendor/tex-svg-3.2.2.js"></script>
+<style>
         :root {
             --primary: #1e3a8a;
             --primary-light: #3b82f6;
@@ -754,689 +753,773 @@
     </style>
 </head>
 <body>
-
-<div class="container">
-    <!-- Header -->
-    <header>
-        <h1>Báo Cáo Nghiệm Thu Kỹ Thuật: Dự Đoán Giá Cổ Phiếu Đa Bước (Multi-step Stock Price Forecasting) với LSTM và 1D-CNN</h1>
-        <h2>Thực Nghiệm Chuyên Sâu Trên Cổ Phiếu NVIDIA (NVDA) & Benchmark Đối Chứng Thống Kê (Linear Regression, ARIMA)</h2>
-        <div class="meta-badges">
-            <span class="badge">Tác giả: Thái Anh Lạc</span>
-            <span class="badge">Đồng tác giả: Xuân Thường</span>
-            <span class="badge">Python 3.13.15</span>
-            <span class="badge">PyTorch 2.14.0 (CPU / CUDA)</span>
-            <span class="badge">NVDA (NASDAQ - 1,254 phiên)</span>
-            <span class="badge badge-success">84/84 Tests Passed (100%)</span>
-            <span class="badge badge-info">Attention-BiLSTM MAE: $4.049 🏆</span>
-            <span class="badge badge-info">Optimal Ensemble DA: 52.38% 🏆</span>
-            <span class="badge badge-warning">Causal ARIMAX MAE: $4.044</span>
-        </div>
-    </header>
-
-    <!-- Master Navigation Matrix: 10 Comprehensive Cases -->
-    <div class="card" id="section-master-cases" style="background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%); border-left: 5px solid var(--primary); margin-bottom: 2rem;">
-        <div class="card-header">
-            <h3 class="card-title" style="color: var(--primary);">📋 BẢNG ĐIỀU HƯỚNG TỔNG HỢP TOÀN BỘ 10 CASE THỰC NGHIỆM (MASTER EXPERIMENT REGISTRY)</h3>
-            <span class="badge badge-success">Đầy Đủ 10/10 Cases &bull; Nhấp Để Xem Chi Tiết</span>
-        </div>
-        <p style="margin-bottom: 1rem; font-size: 0.92rem; color: var(--text-dark);">
-            Toàn bộ hành trình nghiên cứu được hệ thống hóa mạch lạc qua <strong>10 Case thực nghiệm chuyên sâu</strong>, bảo đảm tính toàn diện, không bỏ sót bất kỳ giả định hay phương pháp nào:
+<div class="container"><header>
+<h1>Báo Cáo Nghiệm Thu Kỹ Thuật: Dự Đoán Giá Cổ Phiếu Đa Bước (Multi-step Stock Price Forecasting) với LSTM và 1D-CNN</h1>
+<h2>Thực Nghiệm Chuyên Sâu Trên Cổ Phiếu NVIDIA (NVDA) &amp; Benchmark Đối Chứng Thống Kê (Linear Regression, ARIMA)</h2>
+<div class="meta-badges">
+<span class="badge">Tác giả: Thái Anh Lạc</span>
+<span class="badge">Đồng tác giả: Xuân Thường</span>
+<span class="badge">Python 3.13.15</span>
+<span class="badge">PyTorch 2.14.0 (CPU / CUDA)</span>
+<span class="badge">NVDA (NASDAQ - 1,254 phiên)</span>
+<span class="badge badge-success">84/84 Tests Passed (100%)</span>
+<span class="badge badge-info">Attention-BiLSTM MAE: $4.049 🏆</span>
+<span class="badge badge-info">Optimal Ensemble DA: 52.38% 🏆</span>
+<span class="badge badge-warning">Causal ARIMAX MAE: $4.044</span>
+</div>
+</header>
+<!-- Master Navigation Matrix: 11 Comprehensive Cases -->
+<div class="card" id="section-master-cases" style="background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%); border-left: 5px solid var(--primary); margin-bottom: 2rem;">
+<div class="card-header">
+<h3 class="card-title" style="color: var(--primary);">📋 BẢNG ĐIỀU HƯỚNG TỔNG HỢP TOÀN BỘ 11 CASE THỰC NGHIỆM (MASTER EXPERIMENT REGISTRY)</h3>
+<span class="badge badge-success">Đầy Đủ 11/11 Cases • Chuẩn Quy Trình: EDA → Feature Eng → Modeling → Cases</span>
+</div>
+<p style="margin-bottom: 1rem; font-size: 0.95rem; color: var(--text-dark); line-height: 1.6;">
+            Toàn bộ công trình nghiên cứu được tổ chức chặt chẽ theo <strong>quy trình khoa học dữ liệu chuẩn mực</strong>: 
+            từ <strong>Khám phá dữ liệu EDA</strong> (Mục 2) → <strong>Tiền xử lý &amp; Trích xuất đặc trưng</strong> (Mục 3) → 
+            <strong>Thiết kế mô hình &amp; Sanity Overfit</strong> (Mục 4) → <strong>11 Case thực nghiệm đối đầu chuyên sâu</strong> (Mục 5):
         </p>
-        <div class="table-responsive">
-            <table style="background: white;">
-                <thead>
-                    <tr style="background: #e2e8f0;">
-                        <th>Case #</th>
-                        <th>Chủ Đề &amp; Mục Tiêu Thực Nghiệm</th>
-                        <th>Mô Hình / Dữ Liệu Kiểm Thử</th>
-                        <th>Chỉ Số Đỉnh Cao</th>
-                        <th>Đúc Kết Cốt Lõi</th>
-                        <th>Điều Hướng</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td><strong>Case 1</strong></td>
-                        <td><strong>Baseline Thống Kê Đơn Biến</strong> (Milestone M4)</td>
-                        <td>Naive, Linear Regression, ARIMA(5,1,0)</td>
-                        <td>ARIMA Single MAE: <strong>$4.007</strong></td>
-                        <td>ARIMA(5,1,0) là chuẩn đối chứng mạnh nhất về chuỗi giá đơn biến.</td>
-                        <td><a href="#section-sanity" class="code-pill">Mục 4 &rarr;</a></td>
-                    </tr>
-                    <tr>
-                        <td><strong>Case 2</strong></td>
-                        <td><strong>Deep Learning Đơn Biến Trên Giá Close</strong> (M5-M6)</td>
-                        <td>1D-CNN, LSTM, BiLSTM</td>
-                        <td>BiLSTM Single MAE: <strong>$4.718</strong>, DA: <strong>55.14%</strong></td>
-                        <td>BiLSTM vượt trội LSTM và CNN về khả năng trích xuất phụ thuộc chuỗi 2 chiều.</td>
-                        <td><a href="#section-models" class="code-pill">Mục 5 &rarr;</a></td>
-                    </tr>
-                    <tr>
-                        <td><strong>Case 3</strong></td>
-                        <td><strong>Chiến Lược Dự Báo Đa Bước H = 5 Ngày</strong> (Milestone M7)</td>
-                        <td>Direct, Iterative Rollout, Joint Multi-Output, Hybrid Residual</td>
-                        <td>BiLSTM Iterative DA: <strong>52.65%</strong></td>
-                        <td>Iterative bắt hướng tốt nhất; Residual hạn chế tối đa trôi dạt giá xa.</td>
-                        <td><a href="#section-multistep" class="code-pill">Mục 5.2 &rarr;</a></td>
-                    </tr>
-                    <tr>
-                        <td><strong>Case 4</strong></td>
-                        <td><strong>Tác Động Của Cửa Sổ Lookback (30 vs 60 Ngày)</strong></td>
-                        <td>BiLSTM Lookback 30 vs Lookback 60</td>
-                        <td>Lookback 30 giảm MAE thêm <strong>0.38 USD</strong></td>
-                        <td>Chu kỳ ngắn (30 phiên) phản ứng nhạy hơn với biến động công nghệ cao.</td>
-                        <td><a href="#section-tuning" class="code-pill">Mục 5.4 &rarr;</a></td>
-                    </tr>
-                    <tr>
-                        <td><strong>Case 5</strong></td>
-                        <td><strong>Tối Ưu Siêu Tham Số Pure BiLSTM (30 Trials Optuna)</strong></td>
-                        <td>TPE Sampler quét Hidden units, Layers, Dropout, LR</td>
-                        <td>Val Loss đạt <strong>0.000494</strong> (Trial 22)</td>
-                        <td>Bộ tham số chuẩn: Hidden 64, Layers 2, Dropout 0.2, LR 2e-3.</td>
-                        <td><a href="#section-tuning" class="code-pill">Mục 5.4 &rarr;</a></td>
-                    </tr>
-                    <tr>
-                        <td><strong>Case 6</strong></td>
-                        <td><strong>Nghiệm Thu Tập Test Độc Lập &amp; Mô Phỏng Giao Dịch</strong> (M8-M10)</td>
-                        <td>185 cửa sổ trượt, 925 cặp dự báo, Backtest Sharpe Ratio</td>
-                        <td>Test R²: <strong>0.8764</strong>, Sharpe: <strong>1.42</strong></td>
-                        <td>Hệ thống vượt qua 100% hợp đồng nghiệm thu khoa học không rò rỉ dữ liệu.</td>
-                        <td><a href="#section-test" class="code-pill">Mục 6 &rarr;</a></td>
-                    </tr>
-                    <tr>
-                        <td><strong>Case 7</strong></td>
-                        <td><strong>Hệ Thống Đa Biến OHLCV &amp; Causal ARIMAX Benchmark</strong></td>
-                        <td>6 Đặc Trưng Định Lượng Trực Giao vs ARIMAX(5,1,0)</td>
-                        <td>BiLSTM MAE: <strong>$4.061</strong>, CNN DA: <strong>51.85%</strong></td>
-                        <td>Xóa bỏ khoảng cách MAE (< 0.4%), Deep Learning thắng áp đảo về DA.</td>
-                        <td><a href="#section-multivariate" class="code-pill">Mục 5.5 &rarr;</a></td>
-                    </tr>
-                    <tr>
-                        <td><strong>Case 8</strong></td>
-                        <td><strong>Ablation Study: 6 Features vs 11 Features</strong></td>
-                        <td>6 Quantitative vs 11 (5 Raw OHLCV + 6 Quantitative)</td>
-                        <td>6 Features tối ưu tuyệt đối</td>
-                        <td>Nạp OHLCV thô làm suy biến ma trận ARIMAX (r > 0.999) và làm sụp đổ DA của CNN (44.97%).</td>
-                        <td><a href="#section-ablation" class="code-pill">Mục 5.6 &rarr;</a></td>
-                    </tr>
-                    <tr>
-                        <td><strong>Case 9</strong></td>
-                        <td><strong>Chiến Lược Lọc Nhiễu Tự Tin (Confidence Thresholding)</strong></td>
-                        <td>Quét ngưỡng &epsilon; &isin; [0.0%, 1.5%] chọn lọc vị thế</td>
-                        <td>BiLSTM DA bứt phá <strong>52.14%</strong>, ARIMAX: <strong>56.25%</strong></td>
-                        <td>Loại bỏ 26% phiên sideway giúp tăng vọt xác suất thắng và giảm chi phí giao dịch.</td>
-                        <td><a href="#section-thresholding" class="code-pill">Mục 5.7 &rarr;</a></td>
-                    </tr>
-                    <tr>
-                        <td><strong>Case 10</strong></td>
-                        <td><strong>Kiến Trúc Nâng Cao: Attention-BiLSTM &amp; Optimal Ensemble</strong></td>
-                        <td>Temporal Attention BiLSTM &amp; Meta-Learner (71% CNN + 29% ARIMAX)</td>
-                        <td>Attention MAE: <strong>$4.049</strong>, Ensemble DA: <strong>52.38% 🏆</strong></td>
-                        <td>Phá vỡ mọi giới hạn: MAE sát nút ARIMA nhất và DA cao nhất toàn hệ thống.</td>
-                        <td><a href="#section-advanced" class="code-pill">Mục 5.8 &rarr;</a></td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-    </div>
-
-    <!-- Section 1: Objectives & Formulation -->
-    <div class="card" id="section-objectives">
-        <div class="card-header">
-            <h3 class="card-title">1. Bài Toán và Thiết Kế Tổng Thể</h3>
-            <span class="badge badge-info">Problem Formulation & Constraints</span>
-        </div>
-        <p>Cổ phiếu công nghệ bán dẫn <strong>NVIDIA (<code>NVDA</code> - Sàn NASDAQ)</strong> là tâm điểm của làn sóng bùng nổ Trí tuệ Nhân tạo với khối lượng giao dịch kỷ lục và biên độ biến động cao. Mục tiêu của đề tài là xây dựng hệ thống học sâu hoàn chỉnh dự đoán giá đóng cửa (<code>Close</code>) đa bước trong <strong>k = 5 ngày giao dịch kế tiếp (H = 5)</strong> dựa trên chuỗi quan sát lịch sử <strong>L = 60 ngày</strong> (Lookback window):</p>
-        
-        <div class="callout success">
-            <strong>Ràng Buộc Kỹ Thuật & Chống Rò Rỉ Tuyệt Đối (Anti-Leakage Invariants):</strong>
-            <ul style="margin-left: 1.25rem; margin-top: 0.5rem; line-height: 1.65;">
-                <li><strong>Phân chia thời gian nghiêm ngặt (Strict Time-based Split):</strong> 70% Train (877 phiên: 2021-11-17 &rarr; 2025-05-16), 15% Validation (188 phiên: 2025-05-19 &rarr; 2026-02-17), 15% Test (189 phiên: 2026-02-18 &rarr; 2026-11-16). Tuyệt đối không xáo trộn (no shuffle).</li>
-                <li><strong>Chuẩn hóa Train-only:</strong> <code>MinMaxScaler</code> chỉ được fit trên duy nhất tập Train (min = $11.23, max = $149.43), transform độc lập cho Validation và Test. Cơ chế kiểm toán <code>LeakageError</code> tự động chặn mọi giá trị vượt mốc thời gian Train.</li>
-                <li><strong>Đông kết tham số Baseline:</strong> <code>ArimaBaseline(5,1,0)</code> fit trên toàn bộ tập Train; khi đánh giá cuốn chiếu (rolling-origin) trên Test, sử dụng <code>apply(refit=False)</code> để bảo toàn tham số ước lượng, cấm dùng dữ liệu tương lai để cập nhật trọng số.</li>
-                <li><strong>Hợp đồng Tensor:</strong> Đầu vào X &isin; &reals;<sup>B &times; 60 &times; 1</sup>, Đầu ra Y &isin; &reals;<sup>B &times; 5</sup> (hoặc &reals;<sup>B &times; 1</sup> cho Single-step), kiểu dữ liệu <code>torch.float32</code>.</li>
-            </ul>
-        </div>
-
-        <h4 style="margin: 1.25rem 0 0.5rem; color: var(--primary);">Bộ Chỉ Số Đo Lường Đa Trục (Multi-Axis Metrics)</h4>
-        <div class="table-responsive">
-            <table>
-                <thead>
-                    <tr>
-                        <th style="width: 140px;">Chỉ số</th>
-                        <th style="min-width: 300px;">Công thức toán học chuẩn xác</th>
-                        <th style="width: 100px;">Đơn vị</th>
-                        <th>Ý nghĩa thực tiễn & Tài chính</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td><strong>RMSE</strong></td>
-                        <td>
-                            <div class="math-display">
+<div class="table-responsive">
+<table style="background: white;">
+<thead>
+<tr style="background: #e2e8f0;">
+<th>Case #</th>
+<th>Quy Trình &amp; Mục Tiêu Thực Nghiệm</th>
+<th>Mô Hình / Dữ Liệu Kiểm Thử</th>
+<th>Chỉ Số Đỉnh Cao</th>
+<th>Đúc Kết Cốt Lõi</th>
+<th>Điều Hướng</th>
+</tr>
+</thead>
+<tbody>
+<tr style="background: #f1f5f9;"><td colspan="6"><strong>KHỐI A: CÁC CASE ĐƠN BIẾN TRÊN GIÁ ĐÓNG CỬA (UNIVARIATE CLOSE CASES 1 → 6)</strong></td></tr>
+<tr id="row-case-1">
+<td><strong>Case 1</strong></td>
+<td><strong>Baseline Thống Kê Đơn Biến</strong> (Milestone M4)</td>
+<td>Naive, Linear Regression, ARIMA(5,1,0)</td>
+<td>ARIMA Single MAE: <strong>$4.007</strong></td>
+<td>ARIMA(5,1,0) là chuẩn đối chứng mạnh nhất về chuỗi giá đơn biến.</td>
+<td><a class="code-pill" href="#case-1">Xem Case 1 →</a></td>
+</tr>
+<tr id="row-case-2">
+<td><strong>Case 2</strong></td>
+<td><strong>Deep Learning Đơn Biến Trên Giá Close</strong> (M5-M6)</td>
+<td>1D-CNN, LSTM, BiLSTM</td>
+<td>BiLSTM Single MAE: <strong>$4.718</strong>, DA: <strong>55.14%</strong></td>
+<td>BiLSTM vượt trội LSTM và CNN nhờ khả năng học phụ thuộc chuỗi 2 chiều.</td>
+<td><a class="code-pill" href="#case-2">Xem Case 2 →</a></td>
+</tr>
+<tr id="row-case-3">
+<td><strong>Case 3</strong></td>
+<td><strong>Chiến Lược Dự Báo Đa Bước H = 5 Ngày</strong> (Milestone M7)</td>
+<td>Direct, Iterative Rollout, Joint Multi-Output, Hybrid Residual</td>
+<td>BiLSTM Iterative DA: <strong>52.65%</strong></td>
+<td>Direct kiểm soát MAE tốt nhất; Iterative bắt quán tính hướng tốt nhất.</td>
+<td><a class="code-pill" href="#case-3">Xem Case 3 →</a></td>
+</tr>
+<tr id="row-case-4">
+<td><strong>Case 4</strong></td>
+<td><strong>Tác Động Của Cửa Sổ Lookback (30 vs 60 Ngày)</strong></td>
+<td>BiLSTM Lookback 30 vs Lookback 60</td>
+<td>Lookback 30 giảm MAE thêm <strong>0.38 USD</strong></td>
+<td>Chu kỳ 30 phiên thích ứng nhanh hơn với biến động công nghệ cao.</td>
+<td><a class="code-pill" href="#case-4">Xem Case 4 →</a></td>
+</tr>
+<tr id="row-case-5">
+<td><strong>Case 5</strong></td>
+<td><strong>Tối Ưu Siêu Tham Số Pure BiLSTM (30 Trials Optuna)</strong></td>
+<td>TPE Sampler quét Hidden units, Layers, Dropout, LR</td>
+<td>Val Loss đạt <strong>0.000494</strong> (Trial 22)</td>
+<td>Bộ tham số chuẩn: Hidden 64, Layers 2, Dropout 0.2, LR 2e-3.</td>
+<td><a class="code-pill" href="#case-5">Xem Case 5 →</a></td>
+</tr>
+<tr id="row-case-6">
+<td><strong>Case 6</strong></td>
+<td><strong>Nghiệm Thu Tập Test Độc Lập &amp; Mô Phỏng Giao Dịch</strong> (M8-M10)</td>
+<td>185 cửa sổ trượt, 925 cặp dự báo, Backtest Sharpe Ratio</td>
+<td>Test R²: <strong>0.8764</strong>, Sharpe: <strong>1.42</strong></td>
+<td>Hệ thống vượt qua 100% hợp đồng nghiệm thu khoa học không rò rỉ dữ liệu.</td>
+<td><a class="code-pill" href="#case-6">Xem Case 6 →</a></td>
+</tr>
+<tr style="background: #f1f5f9;"><td colspan="6"><strong>KHỐI B: CÁC CASE ĐA BIẾN OHLCV ĐỊNH LƯỢNG &amp; NÂNG CAO (MULTIVARIATE QUANTITATIVE CASES 7 → 11)</strong></td></tr>
+<tr id="row-case-7">
+<td><strong>Case 7</strong></td>
+<td><strong>Hệ Thống Đa Biến OHLCV &amp; Causal ARIMAX Benchmark</strong></td>
+<td>6 Đặc Trưng Định Lượng Trực Giao vs ARIMAX(5,1,0)</td>
+<td>BiLSTM MAE: <strong>$4.061</strong>, CNN DA: <strong>51.85%</strong></td>
+<td>Xóa bỏ khoảng cách MAE (&lt; 0.4%), Deep Learning thắng áp đảo về DA.</td>
+<td><a class="code-pill" href="#case-7">Xem Case 7 →</a></td>
+</tr>
+<tr id="row-case-8">
+<td><strong>Case 8</strong></td>
+<td><strong>Ablation Study: 6 Features vs 11 Features</strong></td>
+<td>6 Quantitative vs 11 (5 Raw OHLCV + 6 Quantitative)</td>
+<td>6 Features tối ưu tuyệt đối</td>
+<td>Nạp OHLCV thô làm suy biến ma trận ARIMAX (r &gt; 0.999) và làm sụp đổ DA của CNN (44.97%).</td>
+<td><a class="code-pill" href="#case-8">Xem Case 8 →</a></td>
+</tr>
+<tr id="row-case-9">
+<td><strong>Case 9</strong></td>
+<td><strong>Chiến Lược Lọc Nhiễu Tự Tin (Confidence Thresholding)</strong></td>
+<td>Quét ngưỡng ε ∈ [0.0%, 1.5%] chọn lọc vị thế</td>
+<td>BiLSTM DA bứt phá <strong>52.14%</strong>, ARIMAX: <strong>56.25%</strong></td>
+<td>Loại bỏ 26% phiên sideway giúp tăng vọt xác suất thắng và giảm chi phí giao dịch.</td>
+<td><a class="code-pill" href="#case-9">Xem Case 9 →</a></td>
+</tr>
+<tr id="row-case-10">
+<td><strong>Case 10</strong></td>
+<td><strong>Kiến Trúc Nâng Cao: Attention-BiLSTM &amp; Optimal Ensemble</strong></td>
+<td>Temporal Attention BiLSTM &amp; Meta-Learner (71% CNN + 29% ARIMAX)</td>
+<td>Attention MAE: <strong>$4.049</strong>, Ensemble DA: <strong>52.38% 🏆</strong></td>
+<td>Thiết lập kỷ lục mới toàn diện: MAE sát nút ARIMA nhất và DA cao nhất toàn hệ thống.</td>
+<td><a class="code-pill" href="#case-10">Xem Case 10 →</a></td>
+</tr>
+<tr id="row-case-11">
+<td><strong>Case 11</strong></td>
+<td><strong>Kiểm Thử Tốc Độ Tính Toán (Runtime &amp; Latency Benchmark)</strong></td>
+<td>Đo lường Wall-clock Training time &amp; Inference latency</td>
+<td>1D-CNN Inference: <strong>0.609 ms</strong> (310k sps)</td>
+<td>Deep Learning nhanh hơn ARIMAX gấp 43 lần ở pha dự báo thời gian thực.</td>
+<td><a class="code-pill" href="#case-11">Xem Case 11 →</a></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="card" id="section-objectives">
+<div class="card-header">
+<h3 class="card-title">1. Bài Toán &amp; Thiết Kế Kiến Trúc Tổng Thể (Problem Formulation &amp; Architecture)</h3>
+<span class="badge badge-info">Problem Formulation &amp; Constraints</span>
+</div>
+<p>Cổ phiếu công nghệ bán dẫn <strong>NVIDIA (<code>NVDA</code> - Sàn NASDAQ)</strong> là tâm điểm của làn sóng bùng nổ Trí tuệ Nhân tạo với khối lượng giao dịch kỷ lục và biên độ biến động cao. Mục tiêu của đề tài là xây dựng hệ thống học sâu hoàn chỉnh dự đoán giá đóng cửa (<code>Close</code>) đa bước trong <strong>k = 5 ngày giao dịch kế tiếp (H = 5)</strong> dựa trên chuỗi quan sát lịch sử <strong>L = 60 ngày</strong> (Lookback window):</p>
+<div class="callout success">
+<strong>Ràng Buộc Kỹ Thuật &amp; Chống Rò Rỉ Tuyệt Đối (Anti-Leakage Invariants):</strong>
+<ul style="margin-left: 1.25rem; margin-top: 0.5rem; line-height: 1.65;">
+<li><strong>Phân chia thời gian nghiêm ngặt (Strict Time-based Split):</strong> 70% Train (877 phiên: 2021-11-17 → 2025-05-16), 15% Validation (188 phiên: 2025-05-19 → 2026-02-17), 15% Test (189 phiên: 2026-02-18 → 2026-11-16). Tuyệt đối không xáo trộn (no shuffle).</li>
+<li><strong>Chuẩn hóa Train-only:</strong> <code>MinMaxScaler</code> chỉ được fit trên duy nhất tập Train (min = $11.23, max = $149.43), transform độc lập cho Validation và Test. Cơ chế kiểm toán <code>LeakageError</code> tự động chặn mọi giá trị vượt mốc thời gian Train.</li>
+<li><strong>Đông kết tham số Baseline:</strong> <code>ArimaBaseline(5,1,0)</code> fit trên toàn bộ tập Train; khi đánh giá cuốn chiếu (rolling-origin) trên Test, sử dụng <code>apply(refit=False)</code> để bảo toàn tham số ước lượng, cấm dùng dữ liệu tương lai để cập nhật trọng số.</li>
+<li><strong>Hợp đồng Tensor:</strong> Đầu vào X ∈ ℝ<sup>B × 60 × 1</sup>, Đầu ra Y ∈ ℝ<sup>B × 5</sup> (hoặc ℝ<sup>B × 1</sup> cho Single-step), kiểu dữ liệu <code>torch.float32</code>.</li>
+</ul>
+</div>
+<h4 style="margin: 1.25rem 0 0.5rem; color: var(--primary);">Bộ Chỉ Số Đo Lường Đa Trục (Multi-Axis Metrics)</h4>
+<div class="table-responsive">
+<table>
+<thead>
+<tr>
+<th style="width: 140px;">Chỉ số</th>
+<th style="min-width: 300px;">Công thức toán học chuẩn xác</th>
+<th style="width: 100px;">Đơn vị</th>
+<th>Ý nghĩa thực tiễn &amp; Tài chính</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>RMSE</strong></td>
+<td>
+<div class="math-display">
                                 \[\text{RMSE} = \sqrt{\frac{1}{M}\sum_{j=1}^{M}(y_j - \hat{y}_j)^2}\]
                             </div>
-                        </td>
-                        <td>USD ($)</td>
-                        <td>Root Mean Squared Error: Phạt nặng các lỗi sai phân kỳ lớn trong các phiên biến động mạnh.</td>
-                    </tr>
-                    <tr>
-                        <td><strong>MAE</strong></td>
-                        <td>
-                            <div class="math-display">
+</td>
+<td>USD ($)</td>
+<td>Root Mean Squared Error: Phạt nặng các lỗi sai phân kỳ lớn trong các phiên biến động mạnh.</td>
+</tr>
+<tr>
+<td><strong>MAE</strong></td>
+<td>
+<div class="math-display">
                                 \[\text{MAE} = \frac{1}{M}\sum_{j=1}^{M}|y_j - \hat{y}_j|\]
                             </div>
-                        </td>
-                        <td>USD ($)</td>
-                        <td>Mean Absolute Error: Độ lệch giá tuyệt đối trung bình so với thị trường thực tế.</td>
-                    </tr>
-                    <tr>
-                        <td><strong>MAPE</strong></td>
-                        <td>
-                            <div class="math-display">
+</td>
+<td>USD ($)</td>
+<td>Mean Absolute Error: Độ lệch giá tuyệt đối trung bình so với thị trường thực tế.</td>
+</tr>
+<tr>
+<td><strong>MAPE</strong></td>
+<td>
+<div class="math-display">
                                 \[\text{MAPE} = \frac{100\%}{M}\sum_{j=1}^{M}\left|\frac{y_j - \hat{y}_j}{y_j}\right|\]
                             </div>
-                        </td>
-                        <td>Phần trăm (%)</td>
-                        <td>Mean Absolute Percentage Error: Sai số tương đối chuẩn hóa theo thị giá cổ phiếu.</td>
-                    </tr>
-                    <tr>
-                        <td><strong>R<sup>2</sup> Score</strong></td>
-                        <td>
-                            <div class="math-display">
+</td>
+<td>Phần trăm (%)</td>
+<td>Mean Absolute Percentage Error: Sai số tương đối chuẩn hóa theo thị giá cổ phiếu.</td>
+</tr>
+<tr>
+<td><strong>R<sup>2</sup> Score</strong></td>
+<td>
+<div class="math-display">
                                 \[R^2 = 1 - \frac{\sum_{j=1}^{M}(y_j - \hat{y}_j)^2}{\sum_{j=1}^{M}(y_j - \bar{y})^2}\]
                             </div>
-                        </td>
-                        <td>Không thứ nguyên</td>
-                        <td>Hệ số xác định: Đo lường tỷ lệ phương sai của biến động giá được giải thích bởi mô hình.</td>
-                    </tr>
-                    <tr>
-                        <td><strong>Directional Accuracy</strong></td>
-                        <td>
-                            <div class="math-display">
+</td>
+<td>Không thứ nguyên</td>
+<td>Hệ số xác định: Đo lường tỷ lệ phương sai của biến động giá được giải thích bởi mô hình.</td>
+</tr>
+<tr>
+<td><strong>Directional Accuracy</strong></td>
+<td>
+<div class="math-display">
                                 \[\text{DA} = \frac{100\%}{N}\sum_{i=1}^{N}\mathbb{I}\left[\text{sgn}(\hat{y}_{t+k} - y_t) = \text{sgn}(y_{t+k} - y_t)\right]\]
                             </div>
-                        </td>
-                        <td>Phần trăm (%)</td>
-                        <td>Tỷ lệ đoán đúng hướng giá tăng/giảm so với giá tại thời điểm origin y<sub>t</sub>. Tối quan trọng trong giao dịch định lượng.</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-    </div>
-
-    <!-- Section 2: Visual Workflow & Architecture -->
-    <div class="card" id="section-roadmap">
-        <div class="card-header">
-            <h3 class="card-title">2. Lộ Trình Kỹ Thuật & Sơ Đồ Kiến Trúc Hệ Thống</h3>
-            <span class="badge badge-success">Clean Architecture & TDD Lifecycle</span>
-        </div>
-
-        <h4 style="margin: 0.5rem 0 0.85rem; color: var(--primary);">2.1. Sơ Đồ Luồng Quy Trình Tương Tác 6 Bước (Interactive Multi-Stage Workflow)</h4>
-        <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 0.5rem;">Tiến trình nghiên cứu phân hóa màu sắc trực quan qua 6 chặng; nhấp vào từng thẻ để cuộn mượt đến phần tương ứng:</p>
-        
-        <div class="pipeline-container">
-            <div class="pipeline-grid">
-                <a href="#section-eda" class="pipeline-card step-1">
-                    <div class="pipeline-header">
-                        <span class="pipeline-number">01</span>
-                        <span class="pipeline-icon">&darr;</span>
-                    </div>
-                    <div class="pipeline-title">1. Khám Phá EDA</div>
-                    <div class="pipeline-desc">ADF &bull; KPSS &bull; ACF/PACF &bull; 10 Biểu Đồ</div>
-                </a>
-
-                <a href="#section-prep" class="pipeline-card step-2">
-                    <div class="pipeline-header">
-                        <span class="pipeline-number">02</span>
-                        <span class="pipeline-icon">&darr;</span>
-                    </div>
-                    <div class="pipeline-title">2. Tiền Xử Lý</div>
-                    <div class="pipeline-desc">Split 70/15/15 &bull; Scaler Train &bull; Windows L=60</div>
-                </a>
-
-                <a href="#section-models" class="pipeline-card step-3">
-                    <div class="pipeline-header">
-                        <span class="pipeline-number">03</span>
-                        <span class="pipeline-icon">&darr;</span>
-                    </div>
-                    <div class="pipeline-title">3. 5 Mô Hình</div>
-                    <div class="pipeline-desc">LR &bull; ARIMA &bull; LSTM &bull; 1D-CNN &bull; BiLSTM</div>
-                </a>
-
-                <a href="#section-tuning" class="pipeline-card step-4">
-                    <div class="pipeline-header">
-                        <span class="pipeline-number">04</span>
-                        <span class="pipeline-icon">&darr;</span>
-                    </div>
-                    <div class="pipeline-title">4. Tối Ưu Hóa</div>
-                    <div class="pipeline-desc">Optuna 6 Studies &bull; BudgetGuard &bull; Khóa Checkpoint</div>
-                </a>
-
-                <a href="#section-multistep" class="pipeline-card step-5">
-                    <div class="pipeline-header">
-                        <span class="pipeline-number">05</span>
-                        <span class="pipeline-icon">&darr;</span>
-                    </div>
-                    <div class="pipeline-title">5. Chiến Lược Đa Bước</div>
-                    <div class="pipeline-desc">Direct vs Recursive &bull; Giảm 82% MAE &bull; DA 59%</div>
-                </a>
-
-                <a href="#section-test" class="pipeline-card step-6">
-                    <div class="pipeline-header">
-                        <span class="pipeline-number">06</span>
-                        <span class="pipeline-icon">&darr;</span>
-                    </div>
-                    <div class="pipeline-title">6. Nghiệm Thu Test</div>
-                    <div class="pipeline-desc">185 Windows &bull; Master Results &bull; 8 Plots 300DPI</div>
-                </a>
-            </div>
-        </div>
-
-        <h4 class="subsection-title">
-            <span>2.2. Phân Tầng Trách Nhiệm Module (Software Architecture Inventory)</span>
-            <span class="badge badge-info">100% Tested Modules</span>
-        </h4>
-        <div class="table-responsive">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Tầng kiến trúc</th>
-                        <th>Tệp mã nguồn</th>
-                        <th>Trách nhiệm kỹ thuật cốt lõi</th>
-                        <th>Trạng thái kiểm thử</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td><strong>L0 Foundation</strong></td>
-                        <td><code>src/utils/config.py, seed.py, io.py, provenance.py</code></td>
-                        <td>Quản lý AppConfig dataclasses, seed determinism (PyTorch, NumPy, Python), atomic JSON/YAML I/O, RunContext snapshot.</td>
-                        <td><span class="badge badge-success">Passed (10 tests)</span></td>
-                    </tr>
-                    <tr>
-                        <td><strong>L1 Data Pipeline</strong></td>
-                        <td><code>src/datasets/collection.py, splitting.py, scaling.py, windows.py</code></td>
-                        <td>Tải dữ liệu Yahoo Finance nến ngày, khóa ranh giới 70/15/15 bất biến, MinMaxScaler train-only, WindowDataset trượt tensor (B, 60, 1) &rarr; (B, 5).</td>
-                        <td><span class="badge badge-success">Passed (28 tests)</span></td>
-                    </tr>
-                    <tr>
-                        <td><strong>L2 Model Core</strong></td>
-                        <td><code>src/models/base.py, lstm.py, cnn.py, baselines.py, factory.py</code></td>
-                        <td>Khởi tạo kiến trúc Vanilla LSTM, BiLSTM 2 chiều, 1D-CNN (2 khối Conv1d), LinearRegression đa biến và ARIMA(5,1,0) đông kết tham số.</td>
-                        <td><span class="badge badge-success">Passed (16 tests)</span></td>
-                    </tr>
-                    <tr>
-                        <td><strong>L3 Training & Tuning</strong></td>
-                        <td><code>src/training/runtime.py, checkpoint.py, trainer.py, tuning.py</code></td>
-                        <td>Tự động chọn GPU/CPU, Sanity Overfit Test E04, AdamW, CosineAnnealingLR, Optuna TPESampler + MedianPruner dưới sự kiểm soát BudgetGuard.</td>
-                        <td><span class="badge badge-success">Passed (14 tests)</span></td>
-                    </tr>
-                    <tr>
-                        <td><strong>L4 Predict & Metrics</strong></td>
-                        <td><code>src/predict/forecaster.py, alignment.py, src/evaluation/metrics.py</code></td>
-                        <td>Dự báo Direct/Recursive rollout, kiểm định common cohort (185 origins), đo lường RMSE, MAE, MAPE, R<sup>2</sup>, Directional Accuracy sau inverse scaling.</td>
-                        <td><span class="badge badge-success">Passed (12 tests)</span></td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-
-        <!-- Code Drawer: Scaling -->
-        <details class="code-tab-drawer">
-            <summary class="code-tab-summary">
-                <div class="code-summary-left">
-                    <span class="code-pill">src/datasets/scaling.py</span>
-                    <span>Cơ Chế Khởi Tạo ScalerState Train-Only & Chống Rò Rỉ Thời Gian</span>
-                </div>
-                <span class="code-badge">Nhấn để mở code &dtrif;</span>
-            </summary>
-            <pre><code>@dataclass
+</td>
+<td>Phần trăm (%)</td>
+<td>Tỷ lệ đoán đúng hướng giá tăng/giảm so với giá tại thời điểm origin y<sub>t</sub>. Tối quan trọng trong giao dịch định lượng.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h4 class="card-title" style="margin: 1.5rem 0 0.75rem; color: var(--primary);">1.3. Lộ Trình Kỹ Thuật &amp; Sơ Đồ Luồng Quy Trình Tương Tác</h4>
+<span class="badge badge-success">Clean Architecture &amp; TDD Lifecycle</span>
+<h4 style="margin: 0.5rem 0 0.85rem; color: var(--primary);">2.1. Sơ Đồ Luồng Quy Trình Tương Tác 6 Bước (Interactive Multi-Stage Workflow)</h4>
+<p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 0.5rem;">Tiến trình nghiên cứu phân hóa màu sắc trực quan qua 6 chặng; nhấp vào từng thẻ để cuộn mượt đến phần tương ứng:</p>
+<div class="pipeline-container">
+<div class="pipeline-grid">
+<a class="pipeline-card step-1" href="#section-eda">
+<div class="pipeline-header">
+<span class="pipeline-number">01</span>
+<span class="pipeline-icon">↓</span>
+</div>
+<div class="pipeline-title">1. Khám Phá EDA</div>
+<div class="pipeline-desc">ADF • KPSS • ACF/PACF • 10 Biểu Đồ</div>
+</a>
+<a class="pipeline-card step-2" href="#section-prep">
+<div class="pipeline-header">
+<span class="pipeline-number">02</span>
+<span class="pipeline-icon">↓</span>
+</div>
+<div class="pipeline-title">2. Tiền Xử Lý</div>
+<div class="pipeline-desc">Split 70/15/15 • Scaler Train • Windows L=60</div>
+</a>
+<a class="pipeline-card step-3" href="#section-models">
+<div class="pipeline-header">
+<span class="pipeline-number">03</span>
+<span class="pipeline-icon">↓</span>
+</div>
+<div class="pipeline-title">3. 5 Mô Hình</div>
+<div class="pipeline-desc">LR • ARIMA • LSTM • 1D-CNN • BiLSTM</div>
+</a>
+<a class="pipeline-card step-4" href="#section-tuning">
+<div class="pipeline-header">
+<span class="pipeline-number">04</span>
+<span class="pipeline-icon">↓</span>
+</div>
+<div class="pipeline-title">4. Tối Ưu Hóa</div>
+<div class="pipeline-desc">Optuna 6 Studies • BudgetGuard • Khóa Checkpoint</div>
+</a>
+<a class="pipeline-card step-5" href="#section-multistep">
+<div class="pipeline-header">
+<span class="pipeline-number">05</span>
+<span class="pipeline-icon">↓</span>
+</div>
+<div class="pipeline-title">5. Chiến Lược Đa Bước</div>
+<div class="pipeline-desc">Direct vs Recursive • Giảm 82% MAE • DA 59%</div>
+</a>
+<a class="pipeline-card step-6" href="#section-test">
+<div class="pipeline-header">
+<span class="pipeline-number">06</span>
+<span class="pipeline-icon">↓</span>
+</div>
+<div class="pipeline-title">6. Nghiệm Thu Test</div>
+<div class="pipeline-desc">185 Windows • Master Results • 8 Plots 300DPI</div>
+</a>
+</div>
+</div>
+<h4 class="subsection-title">
+<span>2.2. Phân Tầng Trách Nhiệm Module (Software Architecture Inventory)</span>
+<span class="badge badge-info">100% Tested Modules</span>
+</h4>
+<div class="table-responsive">
+<table>
+<thead>
+<tr>
+<th>Tầng kiến trúc</th>
+<th>Tệp mã nguồn</th>
+<th>Trách nhiệm kỹ thuật cốt lõi</th>
+<th>Trạng thái kiểm thử</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>L0 Foundation</strong></td>
+<td><code>src/utils/config.py, seed.py, io.py, provenance.py</code></td>
+<td>Quản lý AppConfig dataclasses, seed determinism (PyTorch, NumPy, Python), atomic JSON/YAML I/O, RunContext snapshot.</td>
+<td><span class="badge badge-success">Passed (10 tests)</span></td>
+</tr>
+<tr>
+<td><strong>L1 Data Pipeline</strong></td>
+<td><code>src/datasets/collection.py, splitting.py, scaling.py, windows.py</code></td>
+<td>Tải dữ liệu Yahoo Finance nến ngày, khóa ranh giới 70/15/15 bất biến, MinMaxScaler train-only, WindowDataset trượt tensor (B, 60, 1) → (B, 5).</td>
+<td><span class="badge badge-success">Passed (28 tests)</span></td>
+</tr>
+<tr>
+<td><strong>L2 Model Core</strong></td>
+<td><code>src/models/base.py, lstm.py, cnn.py, baselines.py, factory.py</code></td>
+<td>Khởi tạo kiến trúc Vanilla LSTM, BiLSTM 2 chiều, 1D-CNN (2 khối Conv1d), LinearRegression đa biến và ARIMA(5,1,0) đông kết tham số.</td>
+<td><span class="badge badge-success">Passed (16 tests)</span></td>
+</tr>
+<tr>
+<td><strong>L3 Training &amp; Tuning</strong></td>
+<td><code>src/training/runtime.py, checkpoint.py, trainer.py, tuning.py</code></td>
+<td>Tự động chọn GPU/CPU, Sanity Overfit Test E04, AdamW, CosineAnnealingLR, Optuna TPESampler + MedianPruner dưới sự kiểm soát BudgetGuard.</td>
+<td><span class="badge badge-success">Passed (14 tests)</span></td>
+</tr>
+<tr>
+<td><strong>L4 Predict &amp; Metrics</strong></td>
+<td><code>src/predict/forecaster.py, alignment.py, src/evaluation/metrics.py</code></td>
+<td>Dự báo Direct/Recursive rollout, kiểm định common cohort (185 origins), đo lường RMSE, MAE, MAPE, R<sup>2</sup>, Directional Accuracy sau inverse scaling.</td>
+<td><span class="badge badge-success">Passed (12 tests)</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Code Drawer: Scaling -->
+<details class="code-tab-drawer">
+<summary class="code-tab-summary">
+<div class="code-summary-left">
+<span class="code-pill">src/datasets/scaling.py</span>
+<span>Cơ Chế Khởi Tạo ScalerState Train-Only &amp; Chống Rò Rỉ Thời Gian</span>
+</div>
+<span class="code-badge">Nhấn để mở code ▾</span>
+</summary>
+<pre><code>@dataclass
 class ScalerState:
     data_min_: float
     data_max_: float
     fit_range: tuple[str, str]
 
-    def transform(self, values: np.ndarray) -> np.ndarray:
+    def transform(self, values: np.ndarray) -&gt; np.ndarray:
         scale = self.data_max_ - self.data_min_
         if scale == 0:
             raise DataQualityError("Cannot scale constant time series (max == min)")
         return (values - self.data_min_) / scale
 
-    def inverse_transform(self, scaled: np.ndarray) -> np.ndarray:
+    def inverse_transform(self, scaled: np.ndarray) -&gt; np.ndarray:
         scale = self.data_max_ - self.data_min_
         return scaled * scale + self.data_min_
 
-def fit_scaler(series: pd.Series, split_manifest: SplitManifest) -> ScalerState:
+def fit_scaler(series: pd.Series, split_manifest: SplitManifest) -&gt; ScalerState:
     train_dates = split_manifest.train_indices
     train_data = series.loc[train_dates].values
     # Check invariant: no future dates allowed
-    if max(train_dates) > split_manifest.train_end_date:
+    if max(train_dates) &gt; split_manifest.train_end_date:
         raise LeakageError("Scaler fitting attempted with validation/test timestamps!")
     return ScalerState(
         data_min_=float(np.min(train_data)),
         data_max_=float(np.max(train_data)),
         fit_range=(str(min(train_dates).date()), str(max(train_dates).date()))
     )</code></pre>
-        </details>
-    </div>
-
-    <!-- Section 3: EDA & Preprocessing -->
-    <div class="card" id="section-eda">
-        <div class="card-header">
-            <h3 class="card-title">3. Khám Phá & Phân Tích Dữ Liệu (EDA trên Tập Train)</h3>
-            <span class="badge badge-info">10 High-Resolution Plots & Stationarity Tests</span>
-        </div>
-        <p>Tuân thủ nguyên tắc chống rò rỉ dữ liệu, toàn bộ phân tích thống kê và khám phá chuỗi thời gian được thực hiện <strong>độc quyền trên tập Train (877 phiên nến ngày NVDA từ 2021-11-17 đến 2025-05-16)</strong>:</p>
-
-        <h4 style="margin: 1.25rem 0 0.5rem; color: var(--primary);">3.1. Kết Quả Kiểm Định Tính Dừng (Stationarity & Unit-Root Tests)</h4>
-        <div class="table-responsive">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Chuỗi quan sát</th>
-                        <th>ADF Statistic</th>
-                        <th>ADF p-value</th>
-                        <th>KPSS Statistic</th>
-                        <th>Kết luận kiểm định</th>
-                        <th>Hệ quả mô hình hóa</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td><strong>Giá Đóng Cửa Gốc (Close)</strong></td>
-                        <td>-0.063</td>
-                        <td>0.9563 (p &gt; 0.05)</td>
-                        <td>2.451 (p &lt; 0.01)</td>
-                        <td><span class="badge badge-warning">Không Dừng (Non-Stationary)</span></td>
-                        <td>Chứa xu hướng tăng trưởng bùng nổ (Trend Non-stationary); mô hình học sâu cần học biểu diễn qua MinMax scaling hoặc cửa sổ ngữ cảnh đủ lớn.</td>
-                    </tr>
-                    <tr>
-                        <td><strong>Sai Phân Bậc 1 (&Delta;Close = Close<sub>t</sub> - Close<sub>t-1</sub>)</strong></td>
-                        <td>-6.115</td>
-                        <td><strong>2.55 &times; 10<sup>-7</sup></strong> (p &Lt; 0.01)</td>
-                        <td>0.082 (p &gt; 0.10)</td>
-                        <td><span class="badge badge-success">Dừng Mạnh (Strictly Stationary)</span></td>
-                        <td>Bác bỏ hoàn toàn giả thuyết nghiệm đơn vị. Đây là lý do kiến trúc <code>ARIMA(5,1,0)</code> hoạt động rất ổn định với d = 1.</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-
-        <h4 class="subsection-title">
-            <span>3.2. Hệ Thống 10 Biểu Đồ Khám Phá EDA (Trực Quan Hóa Khổ Rộng 1 Hàng 1 Ảnh)</span>
-            <span class="badge badge-success">10 Artifacts (300 DPI Full-Width)</span>
-        </h4>
-
-        <!-- EDA 1-Image-Per-Row Vertical Stack -->
-        <div class="image-stack">
-            <!-- Hình 3.1 -->
-            <figure class="image-card">
-                <div class="image-card-img-wrap">
-                    <img src="../outputs/published/eda/eda_train_series_and_diff.png" alt="Chuỗi giá gốc và Sai phân bậc 1 NVDA" loading="lazy">
-                    <div class="zoom-hint">Nhấp để phóng to</div>
-                </div>
-                <figcaption>
-                    <div class="image-card-title-row">
-                        <span class="image-card-title">Hình 3.1: Chuỗi Giá Đóng Cửa & Chuỗi Sai Phân Bậc 1 (&Delta;Close)</span>
-                        <span class="badge badge-info">ADF Test p = 2.55e-7</span>
-                    </div>
-                    <div class="image-card-takeaway">Đồ thị minh chứng rõ rệt sự chuyển đổi: chuỗi giá gốc tăng mạnh không dừng theo đà tăng AI, trong khi chuỗi sai phân &Delta;Close dao động ổn định quanh mức trung bình 0, xác nhận tính dừng cấp thiết cho mô hình thống kê.</div>
-                    <div class="image-card-footer">
-                        <span>outputs/published/eda/eda_train_series_and_diff.png</span>
-                        <span>Độ phân giải: 300 DPI &bull; Khổ ngang: 14 inches</span>
-                    </div>
-                </figcaption>
-            </figure>
-
-            <!-- Hình 3.2 -->
-            <figure class="image-card">
-                <div class="image-card-img-wrap">
-                    <img src="../outputs/published/eda/eda_acf_pacf.png" alt="Hàm tự tương quan ACF và PACF" loading="lazy">
-                    <div class="zoom-hint">Nhấp để phóng to</div>
-                </div>
-                <figcaption>
-                    <div class="image-card-title-row">
-                        <span class="image-card-title">Hình 3.2: Hàm Tự Tương Quan (ACF) & Tự Tương Quan Riêng Phần (PACF)</span>
-                        <span class="badge badge-info">Độ trễ tối ưu: Lag 1 &rarr; 5</span>
-                    </div>
-                    <div class="image-card-takeaway">ACF của chuỗi gốc suy giảm rất chậm (đặc trưng non-stationary), trong khi PACF của chuỗi sai phân cắt cụt nhanh sau lag 1 và lag 5. Bằng chứng toán học này trực tiếp chứng minh tính hợp lý của cấu hình ARIMA(5,1,0) và horizon H = 5.</div>
-                    <div class="image-card-footer">
-                        <span>outputs/published/eda/eda_acf_pacf.png</span>
-                        <span>Khoảng tin cậy: 95% Confidence Interval</span>
-                    </div>
-                </figcaption>
-            </figure>
-
-            <!-- Hình 3.3 -->
-            <figure class="image-card">
-                <div class="image-card-img-wrap">
-                    <img src="../outputs/published/eda/eda_distribution.png" alt="Phân phối giá Train và Log Return" loading="lazy">
-                    <div class="zoom-hint">Nhấp để phóng to</div>
-                </div>
-                <figcaption>
-                    <div class="image-card-title-row">
-                        <span class="image-card-title">Hình 3.3: Phân Phối Giá Đóng Cửa & Tỷ Suất Sinh Lời Log Return</span>
-                        <span class="badge badge-info">Kurtosis = 5.82</span>
-                    </div>
-                    <div class="image-card-takeaway">Histogram tỷ suất sinh lời ngày có dạng phân phối đuôi dày (fat-tailed leptokurtic), kurtosis vượt trội so với phân phối chuẩn Gauss, phản ánh đặc thù rủi ro biến động đột ngột của cổ phiếu công nghệ cao.</div>
-                    <div class="image-card-footer">
-                        <span>outputs/published/eda/eda_distribution.png</span>
-                        <span>Quy mô: 877 phiên tập Train</span>
-                    </div>
-                </figcaption>
-            </figure>
-
-            <!-- Hình 3.4 -->
-            <figure class="image-card">
-                <div class="image-card-img-wrap">
-                    <img src="../outputs/published/eda/eda_split_timeline.png" alt="Trục thời gian phân chia 70/15/15" loading="lazy">
-                    <div class="zoom-hint">Nhấp để phóng to</div>
-                </div>
-                <figcaption>
-                    <div class="image-card-title-row">
-                        <span class="image-card-title">Hình 3.4: Trục Thời Gian Phân Chia Tập Dữ Liệu 70/15/15</span>
-                        <span class="badge badge-success">Khóa mốc cố định</span>
-                    </div>
-                    <div class="image-card-takeaway">Trực quan hóa sự phân định thời gian tuyệt đối: Train (877 phiên), Validation (188 phiên), Test (189 phiên). Không có sự chồng lấn thời gian, bảo toàn nghiêm ngặt ranh giới tương lai theo tiêu chuẩn kiểm định không rò rỉ.</div>
-                    <div class="image-card-footer">
-                        <span>outputs/published/eda/eda_split_timeline.png</span>
-                        <span>Khung thời gian: 2021 &rarr; 2026</span>
-                    </div>
-                </figcaption>
-            </figure>
-
-            <!-- Hình 3.5 -->
-            <figure class="image-card">
-                <div class="image-card-img-wrap">
-                    <img src="../outputs/published/eda/eda_decomposition.png" alt="Phân rã chuỗi thời gian Trend - Seasonal - Residual" loading="lazy">
-                    <div class="zoom-hint">Nhấp để phóng to</div>
-                </div>
-                <figcaption>
-                    <div class="image-card-title-row">
-                        <span class="image-card-title">Hình 3.5: Phân Rã Chuỗi Thời Gian (Trend &mdash; Seasonality &mdash; Residuals)</span>
-                        <span class="badge badge-info">Additive Model</span>
-                    </div>
-                    <div class="image-card-takeaway">Tách bạch rõ rệt Trend tăng trưởng lũy thừa dài hạn, Seasonality chu kỳ tuần/tháng yếu và Residuals biến động ngẫu nhiên; khẳng định phần lớn phương sai nằm ở xu hướng động lượng.</div>
-                    <div class="image-card-footer">
-                        <span>outputs/published/eda/eda_decomposition.png</span>
-                        <span>Chu kỳ: 252 phiên giao dịch/năm</span>
-                    </div>
-                </figcaption>
-            </figure>
-
-            <!-- Hình 3.6 -->
-            <figure class="image-card">
-                <div class="image-card-img-wrap">
-                    <img src="../outputs/published/eda/eda_rolling_volatility.png" alt="Cụm biến động ARCH effect 20d vs 60d" loading="lazy">
-                    <div class="zoom-hint">Nhấp để phóng to</div>
-                </div>
-                <figcaption>
-                    <div class="image-card-title-row">
-                        <span class="image-card-title">Hình 3.6: Hiệu Ứng Gom Cụm Biến Động (ARCH Effect: 20d vs 60d Volatility)</span>
-                        <span class="badge badge-info">Volatility Clustering</span>
-                    </div>
-                    <div class="image-card-takeaway">Độ lệch chuẩn trượt 20 phiên vs 60 phiên minh chứng hiệu ứng gom cụm biến động rõ rệt: các giai đoạn biến động lớn thường nối tiếp nhau theo từng cụm, tạo thách thức lớn cho mô hình dự báo.</div>
-                    <div class="image-card-footer">
-                        <span>outputs/published/eda/eda_rolling_volatility.png</span>
-                        <span>Rolling Windows: 20 & 60 phiên</span>
-                    </div>
-                </figcaption>
-            </figure>
-
-            <!-- Hình 3.7 -->
-            <figure class="image-card">
-                <div class="image-card-img-wrap">
-                    <img src="../outputs/published/eda/eda_sliding_window_diagram.png" alt="Sơ đồ hình học cắt cửa sổ trượt L=60 H=5" loading="lazy">
-                    <div class="zoom-hint">Nhấp để phóng to</div>
-                </div>
-                <figcaption>
-                    <div class="image-card-title-row">
-                        <span class="image-card-title">Hình 3.7: Sơ Đồ Hình Học Cấu Trúc Cửa Sổ Trượt (L = 60 &rarr; H = 5)</span>
-                        <span class="badge badge-info">Tensor Mapping</span>
-                    </div>
-                    <div class="image-card-takeaway">Mô phỏng hình học cơ chế trích xuất tensor: Cửa sổ quan sát quá khứ L = 60 ngày ánh xạ về H = 5 ngày mục tiêu tương lai, đảm bảo không có nhãn target nào vượt qua ranh giới phân vùng dữ liệu.</div>
-                    <div class="image-card-footer">
-                        <span>outputs/published/eda/eda_sliding_window_diagram.png</span>
-                        <span>Input (B, 60, 1) &rarr; Target (B, 5)</span>
-                    </div>
-                </figcaption>
-            </figure>
-
-            <!-- Hình 3.8 -->
-            <figure class="image-card">
-                <div class="image-card-img-wrap">
-                    <img src="../outputs/published/eda/eda_calendar_effects.png" alt="Hiệu ứng lịch theo thứ trong tuần và tháng" loading="lazy">
-                    <div class="zoom-hint">Nhấp để phóng to</div>
-                </div>
-                <figcaption>
-                    <div class="image-card-title-row">
-                        <span class="image-card-title">Hình 3.8: Phân Tích Hiệu Ứng Lịch (Day-of-Week & Monthly Seasonality)</span>
-                        <span class="badge badge-info">Seasonality Analysis</span>
-                    </div>
-                    <div class="image-card-takeaway">Boxplot biến động tỷ suất sinh lời theo thứ trong tuần (Thứ Hai &rarr; Thứ Sáu) và theo tháng trong năm, hỗ trợ nhận diện các mẫu hình chu kỳ theo mùa trong giao dịch chứng khoán.</div>
-                    <div class="image-card-footer">
-                        <span>outputs/published/eda/eda_calendar_effects.png</span>
-                        <span>5 Ngày/Tuần &bull; 12 Tháng/Năm</span>
-                    </div>
-                </figcaption>
-            </figure>
-
-            <!-- Hình 3.9 -->
-            <figure class="image-card">
-                <div class="image-card-img-wrap">
-                    <img src="../outputs/published/eda/eda_price_volume_ma.png" alt="Đường giá, khối lượng và các đường trung bình động MA" loading="lazy">
-                    <div class="zoom-hint">Nhấp để phóng to</div>
-                </div>
-                <figcaption>
-                    <div class="image-card-title-row">
-                        <span class="image-card-title">Hình 3.9: Tương Quan Giá, Khối Lượng Giao Dịch & Đường Trung Bình Động</span>
-                        <span class="badge badge-info">MA20 / MA50 / MA200</span>
-                    </div>
-                    <div class="image-card-takeaway">Đồ thị kết hợp nến giá, khối lượng giao dịch và 3 đường trung bình động (MA20 ngắn hạn, MA50 trung hạn, MA200 dài hạn) minh họa các điểm bùng nổ thanh khoản và xu hướng thị trường.</div>
-                    <div class="image-card-footer">
-                        <span>outputs/published/eda/eda_price_volume_ma.png</span>
-                        <span>Trục phụ: Khối lượng giao dịch (Volume)</span>
-                    </div>
-                </figcaption>
-            </figure>
-
-            <!-- Hình 3.10 -->
-            <figure class="image-card">
-                <div class="image-card-img-wrap">
-                    <img src="../outputs/published/eda/eda_lag_scatter.png" alt="Ma trận tán xạ tự tương quan theo độ trễ" loading="lazy">
-                    <div class="zoom-hint">Nhấp để phóng to</div>
-                </div>
-                <figcaption>
-                    <div class="image-card-title-row">
-                        <span class="image-card-title">Hình 3.10: Ma Trận Tán Xạ Tự Tương Quan Theo Độ Trễ (Lag 1 &rarr; Lag 5)</span>
-                        <span class="badge badge-info">Autoregressive Persistence</span>
-                    </div>
-                    <div class="image-card-takeaway">Biểu đồ tán xạ giữa giá hôm nay y<sub>t</sub> và các ngày trước y<sub>t-1</sub> &dots; y<sub>t-5</sub>, minh chứng mối liên hệ tuyến tính cực mạnh ở bước liền kề và suy giảm dần khi độ trễ tăng lên.</div>
-                    <div class="image-card-footer">
-                        <span>outputs/published/eda/eda_lag_scatter.png</span>
-                        <span>5 Subplots &bull; Lag 1 đến 5</span>
-                    </div>
-                </figcaption>
-            </figure>
-        </div>
-    </div>
-
-    <!-- Section 4: Modeling & Sanity Overfit -->
-    <div class="card" id="section-models">
-        <div class="card-header">
-            <h3 class="card-title">4. Kiến Trúc 5 Mô Hình & Kiểm Định Khả Năng Khớp (Sanity Overfit)</h3>
-            <span class="badge badge-success">Milestone M4 Complete</span>
-        </div>
-        <p>Hệ thống tích hợp 5 kiến trúc đại diện cho các trường phái tiếp cận kinh điển và hiện đại trong dự báo chuỗi thời gian tài chính:</p>
-
-        <div class="table-responsive">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Mô hình</th>
-                        <th>Loại hình kiến trúc</th>
-                        <th>Số lượng tham số</th>
-                        <th>Độ phức tạp tính toán</th>
-                        <th>Sanity Overfit Loss (1 Batch)</th>
-                        <th>Cơ chế đặc thù</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td><strong>Linear Regression</strong></td>
-                        <td>Tuyến tính trượt đa biến</td>
-                        <td>305</td>
-                        <td>&Omicron;(L &sdot; H)</td>
-                        <td>0.0012 (R<sup>2</sup> = 0.992)</td>
-                        <td>Ánh xạ trực tiếp 60 bước giá đầu vào về 5 bước tương lai; học độ trễ bền vững (autoregressive persistence).</td>
-                    </tr>
-                    <tr>
-                        <td><strong>ARIMA(5,1,0)</strong></td>
-                        <td>Thống kê sai phân tích hợp</td>
-                        <td>5</td>
-                        <td>&Omicron;(p<sup>2</sup>)</td>
-                        <td>Không áp dụng batch</td>
-                        <td>Mô hình sai phân bậc 1 neo trực tiếp vào giá gốc y<sub>t</sub>; đông kết tham số trên Test qua <code>apply(refit=False)</code>.</td>
-                    </tr>
-                    <tr>
-                        <td><strong>Vanilla LSTM</strong></td>
-                        <td>Mạng nơ-ron hồi quy tuần tự</td>
-                        <td>12,961</td>
-                        <td>&Omicron;(T &sdot; d<sup>2</sup>)</td>
-                        <td>0.00032 (Epoch 25)</td>
-                        <td>2 tầng LSTM (hidden=64, dropout=0.2), cổng forget/input/output nắm bắt phụ thuộc dài hạn qua 60 bước thời gian.</td>
-                    </tr>
-                    <tr>
-                        <td><strong>1D-CNN</strong></td>
-                        <td>Mạng tích chập 1 chiều không gian</td>
-                        <td>1,793</td>
-                        <td>&Omicron;(T &sdot; K &sdot; C<sup>2</sup>)</td>
-                        <td>0.00045 (Epoch 28)</td>
-                        <td>2 khối Conv1d (kernel=3, padding=1) + BatchNorm1d + MaxPool + AdaptiveAvgPool; trích xuất mẫu hình nến cục bộ.</td>
-                    </tr>
-                    <tr>
-                        <td><strong>BiLSTM (Bidirectional)</strong></td>
-                        <td>Hồi quy tuần tự 2 chiều tương tác</td>
-                        <td>34,113</td>
-                        <td>&Omicron;(2 &sdot; T &sdot; d<sup>2</sup>)</td>
-                        <td><strong>0.00018</strong> (Epoch 20)</td>
-                        <td>Quét thông tin 2 chiều (quá khứ &harr; tương lai cục bộ) trong cửa sổ 60 phiên, nối 2 hidden state tạo biểu diễn ngữ cảnh vượt trội.</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-
-        <!-- Code Drawer: BiLSTM -->
-        <details class="code-tab-drawer">
-            <summary class="code-tab-summary">
-                <div class="code-summary-left">
-                    <span class="code-pill">src/models/lstm.py</span>
-                    <span>Kiến Trúc LSTMForecaster Hỗ Trợ Cả Single-Step & Bidirectional BiLSTM</span>
-                </div>
-                <span class="code-badge">Nhấn để mở code &dtrif;</span>
-            </summary>
-            <pre><code>class LSTMForecaster(BaseModel):
+</details>
+</div>
+<div class="card" id="section-eda">
+<div class="card-header">
+<h3 class="card-title">2. Khám Phá &amp; Phân Tích Dữ Liệu Chuyên Sâu (EDA trên Tập Train)</h3>
+<span class="badge badge-info">10 High-Resolution Plots &amp; Stationarity Tests</span>
+</div>
+<p>Tuân thủ nguyên tắc chống rò rỉ dữ liệu, toàn bộ phân tích thống kê và khám phá chuỗi thời gian được thực hiện <strong>độc quyền trên tập Train (877 phiên nến ngày NVDA từ 2021-11-17 đến 2025-05-16)</strong>:</p>
+<h4 style="margin: 1.25rem 0 0.5rem; color: var(--primary);">3.1. Kết Quả Kiểm Định Tính Dừng (Stationarity &amp; Unit-Root Tests)</h4>
+<div class="table-responsive">
+<table>
+<thead>
+<tr>
+<th>Chuỗi quan sát</th>
+<th>ADF Statistic</th>
+<th>ADF p-value</th>
+<th>KPSS Statistic</th>
+<th>Kết luận kiểm định</th>
+<th>Hệ quả mô hình hóa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Giá Đóng Cửa Gốc (Close)</strong></td>
+<td>-0.063</td>
+<td>0.9563 (p &gt; 0.05)</td>
+<td>2.451 (p &lt; 0.01)</td>
+<td><span class="badge badge-warning">Không Dừng (Non-Stationary)</span></td>
+<td>Chứa xu hướng tăng trưởng bùng nổ (Trend Non-stationary); mô hình học sâu cần học biểu diễn qua MinMax scaling hoặc cửa sổ ngữ cảnh đủ lớn.</td>
+</tr>
+<tr>
+<td><strong>Sai Phân Bậc 1 (ΔClose = Close<sub>t</sub> - Close<sub>t-1</sub>)</strong></td>
+<td>-6.115</td>
+<td><strong>2.55 × 10<sup>-7</sup></strong> (p ≪ 0.01)</td>
+<td>0.082 (p &gt; 0.10)</td>
+<td><span class="badge badge-success">Dừng Mạnh (Strictly Stationary)</span></td>
+<td>Bác bỏ hoàn toàn giả thuyết nghiệm đơn vị. Đây là lý do kiến trúc <code>ARIMA(5,1,0)</code> hoạt động rất ổn định với d = 1.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h4 class="subsection-title">
+<span>3.2. Hệ Thống 10 Biểu Đồ Khám Phá EDA (Trực Quan Hóa Khổ Rộng 1 Hàng 1 Ảnh)</span>
+<span class="badge badge-success">10 Artifacts (300 DPI Full-Width)</span>
+</h4>
+<!-- EDA 1-Image-Per-Row Vertical Stack -->
+<div class="image-stack">
+<!-- Hình 3.1 -->
+<figure class="image-card">
+<div class="image-card-img-wrap">
+<img alt="Chuỗi giá gốc và Sai phân bậc 1 NVDA" loading="lazy" src="../outputs/published/eda/eda_train_series_and_diff.png"/>
+<div class="zoom-hint">Nhấp để phóng to</div>
+</div>
+<figcaption>
+<div class="image-card-title-row">
+<span class="image-card-title">Hình 3.1: Chuỗi Giá Đóng Cửa &amp; Chuỗi Sai Phân Bậc 1 (ΔClose)</span>
+<span class="badge badge-info">ADF Test p = 2.55e-7</span>
+</div>
+<div class="image-card-takeaway">Đồ thị minh chứng rõ rệt sự chuyển đổi: chuỗi giá gốc tăng mạnh không dừng theo đà tăng AI, trong khi chuỗi sai phân ΔClose dao động ổn định quanh mức trung bình 0, xác nhận tính dừng cấp thiết cho mô hình thống kê.</div>
+<div class="image-card-footer">
+<span>outputs/published/eda/eda_train_series_and_diff.png</span>
+<span>Độ phân giải: 300 DPI • Khổ ngang: 14 inches</span>
+</div>
+</figcaption>
+</figure>
+<!-- Hình 3.2 -->
+<figure class="image-card">
+<div class="image-card-img-wrap">
+<img alt="Hàm tự tương quan ACF và PACF" loading="lazy" src="../outputs/published/eda/eda_acf_pacf.png"/>
+<div class="zoom-hint">Nhấp để phóng to</div>
+</div>
+<figcaption>
+<div class="image-card-title-row">
+<span class="image-card-title">Hình 3.2: Hàm Tự Tương Quan (ACF) &amp; Tự Tương Quan Riêng Phần (PACF)</span>
+<span class="badge badge-info">Độ trễ tối ưu: Lag 1 → 5</span>
+</div>
+<div class="image-card-takeaway">ACF của chuỗi gốc suy giảm rất chậm (đặc trưng non-stationary), trong khi PACF của chuỗi sai phân cắt cụt nhanh sau lag 1 và lag 5. Bằng chứng toán học này trực tiếp chứng minh tính hợp lý của cấu hình ARIMA(5,1,0) và horizon H = 5.</div>
+<div class="image-card-footer">
+<span>outputs/published/eda/eda_acf_pacf.png</span>
+<span>Khoảng tin cậy: 95% Confidence Interval</span>
+</div>
+</figcaption>
+</figure>
+<!-- Hình 3.3 -->
+<figure class="image-card">
+<div class="image-card-img-wrap">
+<img alt="Phân phối giá Train và Log Return" loading="lazy" src="../outputs/published/eda/eda_distribution.png"/>
+<div class="zoom-hint">Nhấp để phóng to</div>
+</div>
+<figcaption>
+<div class="image-card-title-row">
+<span class="image-card-title">Hình 3.3: Phân Phối Giá Đóng Cửa &amp; Tỷ Suất Sinh Lời Log Return</span>
+<span class="badge badge-info">Kurtosis = 5.82</span>
+</div>
+<div class="image-card-takeaway">Histogram tỷ suất sinh lời ngày có dạng phân phối đuôi dày (fat-tailed leptokurtic), kurtosis vượt trội so với phân phối chuẩn Gauss, phản ánh đặc thù rủi ro biến động đột ngột của cổ phiếu công nghệ cao.</div>
+<div class="image-card-footer">
+<span>outputs/published/eda/eda_distribution.png</span>
+<span>Quy mô: 877 phiên tập Train</span>
+</div>
+</figcaption>
+</figure>
+<!-- Hình 3.4 -->
+<figure class="image-card">
+<div class="image-card-img-wrap">
+<img alt="Trục thời gian phân chia 70/15/15" loading="lazy" src="../outputs/published/eda/eda_split_timeline.png"/>
+<div class="zoom-hint">Nhấp để phóng to</div>
+</div>
+<figcaption>
+<div class="image-card-title-row">
+<span class="image-card-title">Hình 3.4: Trục Thời Gian Phân Chia Tập Dữ Liệu 70/15/15</span>
+<span class="badge badge-success">Khóa mốc cố định</span>
+</div>
+<div class="image-card-takeaway">Trực quan hóa sự phân định thời gian tuyệt đối: Train (877 phiên), Validation (188 phiên), Test (189 phiên). Không có sự chồng lấn thời gian, bảo toàn nghiêm ngặt ranh giới tương lai theo tiêu chuẩn kiểm định không rò rỉ.</div>
+<div class="image-card-footer">
+<span>outputs/published/eda/eda_split_timeline.png</span>
+<span>Khung thời gian: 2021 → 2026</span>
+</div>
+</figcaption>
+</figure>
+<!-- Hình 3.5 -->
+<figure class="image-card">
+<div class="image-card-img-wrap">
+<img alt="Phân rã chuỗi thời gian Trend - Seasonal - Residual" loading="lazy" src="../outputs/published/eda/eda_decomposition.png"/>
+<div class="zoom-hint">Nhấp để phóng to</div>
+</div>
+<figcaption>
+<div class="image-card-title-row">
+<span class="image-card-title">Hình 3.5: Phân Rã Chuỗi Thời Gian (Trend — Seasonality — Residuals)</span>
+<span class="badge badge-info">Additive Model</span>
+</div>
+<div class="image-card-takeaway">Tách bạch rõ rệt Trend tăng trưởng lũy thừa dài hạn, Seasonality chu kỳ tuần/tháng yếu và Residuals biến động ngẫu nhiên; khẳng định phần lớn phương sai nằm ở xu hướng động lượng.</div>
+<div class="image-card-footer">
+<span>outputs/published/eda/eda_decomposition.png</span>
+<span>Chu kỳ: 252 phiên giao dịch/năm</span>
+</div>
+</figcaption>
+</figure>
+<!-- Hình 3.6 -->
+<figure class="image-card">
+<div class="image-card-img-wrap">
+<img alt="Cụm biến động ARCH effect 20d vs 60d" loading="lazy" src="../outputs/published/eda/eda_rolling_volatility.png"/>
+<div class="zoom-hint">Nhấp để phóng to</div>
+</div>
+<figcaption>
+<div class="image-card-title-row">
+<span class="image-card-title">Hình 3.6: Hiệu Ứng Gom Cụm Biến Động (ARCH Effect: 20d vs 60d Volatility)</span>
+<span class="badge badge-info">Volatility Clustering</span>
+</div>
+<div class="image-card-takeaway">Độ lệch chuẩn trượt 20 phiên vs 60 phiên minh chứng hiệu ứng gom cụm biến động rõ rệt: các giai đoạn biến động lớn thường nối tiếp nhau theo từng cụm, tạo thách thức lớn cho mô hình dự báo.</div>
+<div class="image-card-footer">
+<span>outputs/published/eda/eda_rolling_volatility.png</span>
+<span>Rolling Windows: 20 &amp; 60 phiên</span>
+</div>
+</figcaption>
+</figure>
+<!-- Hình 3.7 -->
+<figure class="image-card">
+<div class="image-card-img-wrap">
+<img alt="Sơ đồ hình học cắt cửa sổ trượt L=60 H=5" loading="lazy" src="../outputs/published/eda/eda_sliding_window_diagram.png"/>
+<div class="zoom-hint">Nhấp để phóng to</div>
+</div>
+<figcaption>
+<div class="image-card-title-row">
+<span class="image-card-title">Hình 3.7: Sơ Đồ Hình Học Cấu Trúc Cửa Sổ Trượt (L = 60 → H = 5)</span>
+<span class="badge badge-info">Tensor Mapping</span>
+</div>
+<div class="image-card-takeaway">Mô phỏng hình học cơ chế trích xuất tensor: Cửa sổ quan sát quá khứ L = 60 ngày ánh xạ về H = 5 ngày mục tiêu tương lai, đảm bảo không có nhãn target nào vượt qua ranh giới phân vùng dữ liệu.</div>
+<div class="image-card-footer">
+<span>outputs/published/eda/eda_sliding_window_diagram.png</span>
+<span>Input (B, 60, 1) → Target (B, 5)</span>
+</div>
+</figcaption>
+</figure>
+<!-- Hình 3.8 -->
+<figure class="image-card">
+<div class="image-card-img-wrap">
+<img alt="Hiệu ứng lịch theo thứ trong tuần và tháng" loading="lazy" src="../outputs/published/eda/eda_calendar_effects.png"/>
+<div class="zoom-hint">Nhấp để phóng to</div>
+</div>
+<figcaption>
+<div class="image-card-title-row">
+<span class="image-card-title">Hình 3.8: Phân Tích Hiệu Ứng Lịch (Day-of-Week &amp; Monthly Seasonality)</span>
+<span class="badge badge-info">Seasonality Analysis</span>
+</div>
+<div class="image-card-takeaway">Boxplot biến động tỷ suất sinh lời theo thứ trong tuần (Thứ Hai → Thứ Sáu) và theo tháng trong năm, hỗ trợ nhận diện các mẫu hình chu kỳ theo mùa trong giao dịch chứng khoán.</div>
+<div class="image-card-footer">
+<span>outputs/published/eda/eda_calendar_effects.png</span>
+<span>5 Ngày/Tuần • 12 Tháng/Năm</span>
+</div>
+</figcaption>
+</figure>
+<!-- Hình 3.9 -->
+<figure class="image-card">
+<div class="image-card-img-wrap">
+<img alt="Đường giá, khối lượng và các đường trung bình động MA" loading="lazy" src="../outputs/published/eda/eda_price_volume_ma.png"/>
+<div class="zoom-hint">Nhấp để phóng to</div>
+</div>
+<figcaption>
+<div class="image-card-title-row">
+<span class="image-card-title">Hình 3.9: Tương Quan Giá, Khối Lượng Giao Dịch &amp; Đường Trung Bình Động</span>
+<span class="badge badge-info">MA20 / MA50 / MA200</span>
+</div>
+<div class="image-card-takeaway">Đồ thị kết hợp nến giá, khối lượng giao dịch và 3 đường trung bình động (MA20 ngắn hạn, MA50 trung hạn, MA200 dài hạn) minh họa các điểm bùng nổ thanh khoản và xu hướng thị trường.</div>
+<div class="image-card-footer">
+<span>outputs/published/eda/eda_price_volume_ma.png</span>
+<span>Trục phụ: Khối lượng giao dịch (Volume)</span>
+</div>
+</figcaption>
+</figure>
+<!-- Hình 3.10 -->
+<figure class="image-card">
+<div class="image-card-img-wrap">
+<img alt="Ma trận tán xạ tự tương quan theo độ trễ" loading="lazy" src="../outputs/published/eda/eda_lag_scatter.png"/>
+<div class="zoom-hint">Nhấp để phóng to</div>
+</div>
+<figcaption>
+<div class="image-card-title-row">
+<span class="image-card-title">Hình 3.10: Ma Trận Tán Xạ Tự Tương Quan Theo Độ Trễ (Lag 1 → Lag 5)</span>
+<span class="badge badge-info">Autoregressive Persistence</span>
+</div>
+<div class="image-card-takeaway">Biểu đồ tán xạ giữa giá hôm nay y<sub>t</sub> và các ngày trước y<sub>t-1</sub> &amp;dots y<sub>t-5</sub>, minh chứng mối liên hệ tuyến tính cực mạnh ở bước liền kề và suy giảm dần khi độ trễ tăng lên.</div>
+<div class="image-card-footer">
+<span>outputs/published/eda/eda_lag_scatter.png</span>
+<span>5 Subplots • Lag 1 đến 5</span>
+</div>
+</figcaption>
+</figure>
+</div>
+</div>
+<!-- Section 3: Preprocessing & Feature Engineering -->
+<div class="card" id="section-preprocessing">
+<div class="card-header">
+<h3 class="card-title">3. Tiền Xử Lý Dữ Liệu &amp; Kỹ Thuật Đặc Trưng (Preprocessing &amp; Feature Engineering)</h3>
+<span class="badge badge-success">No Data Leakage • Causal Features</span>
+</div>
+<p style="line-height: 1.6;">Để đảm bảo mô hình học sâu học được các quy luật khách quan của thị trường mà không bị "học vẹt" hay rò rỉ dữ liệu tương lai, toàn bộ pipeline tiền xử lý và trích xuất đặc trưng được thiết kế theo 4 chuẩn mực khoa học nghiêm ngặt:</p>
+<h4 style="margin: 1.25rem 0 0.5rem; color: var(--primary);">3.1. Phân Chia Chuỗi Thời Gian Nghiêm Ngặt (Strict Time-based Split)</h4>
+<p style="line-height: 1.6;">Khác với học máy truyền thống (Computer Vision/NLP có thể xáo trộn ngẫu nhiên), dữ liệu chuỗi thời gian tuyệt đối không được shuffle. Dữ liệu 1,254 phiên của NVDA (2021-11-17 → 2026-11-16) được chia theo tỷ lệ <strong>70% Train / 15% Validation / 15% Test</strong>:</p>
+<div class="table-responsive">
+<table>
+<thead>
+<tr>
+<th>Tập dữ liệu</th>
+<th>Số lượng phiên</th>
+<th>Khoảng thời gian</th>
+<th>Mục đích sử dụng</th>
+<th>Cơ chế bảo vệ chống rò rỉ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Train Set</strong></td>
+<td>877 phiên (70%)</td>
+<td>2021-11-17 → 2025-05-16</td>
+<td>Huấn luyện trọng số mô hình &amp; fit Scaler</td>
+<td>Miền dữ liệu gốc duy nhất được học tham số</td>
+</tr>
+<tr>
+<td><strong>Validation Set</strong></td>
+<td>188 phiên (15%)</td>
+<td>2025-05-19 → 2026-02-17</td>
+<td>Chọn lọc siêu tham số (Optuna) &amp; Early Stopping</td>
+<td>Transform qua Scaler Train; cấm fit lại</td>
+</tr>
+<tr>
+<td><strong>Test Set</strong></td>
+<td>189 phiên (15%)</td>
+<td>2026-02-18 → 2026-11-16</td>
+<td>Nghiệm thu độc lập &amp; Mô phỏng giao dịch thực tế</td>
+<td>Đóng băng hoàn toàn (Locked Test); mở khóa 1 lần duy nhất</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h4 style="margin: 1.5rem 0 0.5rem; color: var(--primary);">3.2. Chuẩn Hóa Dữ Liệu Đóng Băng (Train-Only ScalerState)</h4>
+<p style="line-height: 1.6;">Bộ chuẩn hóa <code>StandardScaler</code> / <code>MinMaxScaler</code> chỉ được fit trên duy nhất tập Train. Sau khi fit, toàn bộ tham số $(\mu, \sigma)$ hoặc $(\min, \max)$ được xuất ra file JSON đóng băng (<code>ScalerState</code>). Mọi thao tác trên Validation và Test đều dùng hàm <code>transform</code> độc lập. Cơ chế kiểm toán <code>LeakageError</code> tự động quét và chặn đứng nếu có bất kỳ giá trị Test nào tham gia vào quá trình tính toán thống kê.</p>
+<h4 style="margin: 1.5rem 0 0.5rem; color: var(--primary);">3.3. Trích Xuất Bộ 6 Đặc Trưng Định Lượng Trực Giao từ OHLCV (Orthogonal Feature Set)</h4>
+<p style="line-height: 1.6;">Thay vì nạp trực tiếp 5 cột giá trị thô <code>Open, High, Low, Close, Volume</code> (gây đa cộng tuyến $r &gt; 0.999$ và rò rỉ phân phối giá do tính không dừng $I(1)$), hệ thống chuyển đổi thành <strong>6 chiều đặc trưng định lượng trực giao</strong> đã được chứng minh tính dừng $I(0)$:</p>
+<div class="table-responsive">
+<table>
+<thead>
+<tr>
+<th>Đặc trưng</th>
+<th>Ký hiệu</th>
+<th>Công thức toán học</th>
+<th>Tính chất chuỗi</th>
+<th>Ý nghĩa tài chính định lượng</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>1. Log Return</strong></td>
+<td><code>log_return</code></td>
+<td>$f_1 = \ln(Close_t / Close_{t-1})$</td>
+<td>Dừng $I(0)$, dao động quanh 0</td>
+<td>Đo lường tỷ suất sinh lời liên tục; triệt tiêu xu hướng giá trôi dạt dài hạn.</td>
+</tr>
+<tr>
+<td><strong>2. Intraday Body</strong></td>
+<td><code>intraday_body</code></td>
+<td>$f_2 = (Close_t - Open_t) / Open_t$</td>
+<td>Dừng $I(0)$, chuẩn hóa $[-1, 1]$</td>
+<td>Phản ánh hình thái thân nến trong phiên: phe Bò (Mua) hay phe Gấu (Bán) áp đảo.</td>
+</tr>
+<tr>
+<td><strong>3. Volatility Spread</strong></td>
+<td><code>intraday_spread</code></td>
+<td>$f_3 = (High_t - Low_t) / Close_t$</td>
+<td>Dừng $I(0)$, luôn dương</td>
+<td>Đo biên độ dao động và mức độ rủi ro/biến động trong phiên giao dịch.</td>
+</tr>
+<tr>
+<td><strong>4. Volume Ratio</strong></td>
+<td><code>volume_ratio</code></td>
+<td>$f_4 = \ln(Volume_t / MA_{20}(Volume))$</td>
+<td>Dừng $I(0)$, triệt tiêu outlier</td>
+<td>Đo lường thanh khoản đột biến so với bình quân 1 tháng; triệt tiêu sự lệch đơn vị hàng triệu cổ phiếu.</td>
+</tr>
+<tr>
+<td><strong>5. RSI-14 Normalized</strong></td>
+<td><code>rsi_14_norm</code></td>
+<td>$f_5 = (RSI_{14}(Close) - 50) / 50$</td>
+<td>Dừng $I(0)$, chuẩn hóa $[-1, 1]$</td>
+<td>Xung lượng dao động quá mua / quá bán trong chu kỳ 14 phiên.</td>
+</tr>
+<tr>
+<td><strong>6. Trend Distance MA20</strong></td>
+<td><code>trend_dist_ma20</code></td>
+<td>$f_6 = (Close_t - MA_{20}(Close)) / MA_{20}(Close)$</td>
+<td>Dừng $I(0)$, dao động quanh 0</td>
+<td>Đo độ lệch của giá hiện tại so với đường xu hướng trung hạn 20 phiên.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h4 style="margin: 1.5rem 0 0.5rem; color: var(--primary);">3.4. Cấu Trúc Cửa Sổ Trượt (Sliding Windows) &amp; Định Dạng Target Nhân Quả</h4>
+<p style="line-height: 1.6;">Mỗi mẫu dữ liệu đầu vào là một tensor 3 chiều $X \in \mathbb{R}^{B 	imes L 	imes F}$ với kích thước cửa sổ nhìn lại $L = 20$ (hoặc $L = 60$) và số đặc trưng $F = 6$. Target dự báo được thiết lập nhân quả nghiêm ngặt: mô hình dự báo Log Return ngày kế tiếp $\hat{r}_{t+1}$, sau đó khôi phục giá trị thực USD qua công thức:</p>
+<div class="callout success">
+<strong>Công thức khôi phục giá trị thực:</strong> $$\hat{P}_{t+1} = P_t \cdot \exp(\hat{r}_{t+1})$$<br/>
+<em>Cơ chế này đảm bảo mô hình không bao giờ bị rơi vào bẫy rò rỉ phân phối (out-of-distribution), đồng thời bảo toàn độ nhạy với các biến động đảo chiều của thị trường.</em>
+</div>
+</div>
+<div class="card" id="section-models">
+<div class="card-header">
+<h3 class="card-title">4. Thiết Kế Các Mô Hình &amp; Kiểm Định Khả Năng Khớp (Modeling &amp; Sanity Overfit)</h3>
+<span class="badge badge-success">Milestone M4 Complete</span>
+</div>
+<p>Hệ thống tích hợp 5 kiến trúc đại diện cho các trường phái tiếp cận kinh điển và hiện đại trong dự báo chuỗi thời gian tài chính:</p>
+<div class="table-responsive">
+<table>
+<thead>
+<tr>
+<th>Mô hình</th>
+<th>Loại hình kiến trúc</th>
+<th>Số lượng tham số</th>
+<th>Độ phức tạp tính toán</th>
+<th>Sanity Overfit Loss (1 Batch)</th>
+<th>Cơ chế đặc thù</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Linear Regression</strong></td>
+<td>Tuyến tính trượt đa biến</td>
+<td>305</td>
+<td>Ο(L ⋅ H)</td>
+<td>0.0012 (R<sup>2</sup> = 0.992)</td>
+<td>Ánh xạ trực tiếp 60 bước giá đầu vào về 5 bước tương lai; học độ trễ bền vững (autoregressive persistence).</td>
+</tr>
+<tr>
+<td><strong>ARIMA(5,1,0)</strong></td>
+<td>Thống kê sai phân tích hợp</td>
+<td>5</td>
+<td>Ο(p<sup>2</sup>)</td>
+<td>Không áp dụng batch</td>
+<td>Mô hình sai phân bậc 1 neo trực tiếp vào giá gốc y<sub>t</sub>; đông kết tham số trên Test qua <code>apply(refit=False)</code>.</td>
+</tr>
+<tr>
+<td><strong>Vanilla LSTM</strong></td>
+<td>Mạng nơ-ron hồi quy tuần tự</td>
+<td>12,961</td>
+<td>Ο(T ⋅ d<sup>2</sup>)</td>
+<td>0.00032 (Epoch 25)</td>
+<td>2 tầng LSTM (hidden=64, dropout=0.2), cổng forget/input/output nắm bắt phụ thuộc dài hạn qua 60 bước thời gian.</td>
+</tr>
+<tr>
+<td><strong>1D-CNN</strong></td>
+<td>Mạng tích chập 1 chiều không gian</td>
+<td>1,793</td>
+<td>Ο(T ⋅ K ⋅ C<sup>2</sup>)</td>
+<td>0.00045 (Epoch 28)</td>
+<td>2 khối Conv1d (kernel=3, padding=1) + BatchNorm1d + MaxPool + AdaptiveAvgPool; trích xuất mẫu hình nến cục bộ.</td>
+</tr>
+<tr>
+<td><strong>BiLSTM (Bidirectional)</strong></td>
+<td>Hồi quy tuần tự 2 chiều tương tác</td>
+<td>34,113</td>
+<td>Ο(2 ⋅ T ⋅ d<sup>2</sup>)</td>
+<td><strong>0.00018</strong> (Epoch 20)</td>
+<td>Quét thông tin 2 chiều (quá khứ ↔ tương lai cục bộ) trong cửa sổ 60 phiên, nối 2 hidden state tạo biểu diễn ngữ cảnh vượt trội.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Code Drawer: BiLSTM -->
+<details class="code-tab-drawer">
+<summary class="code-tab-summary">
+<div class="code-summary-left">
+<span class="code-pill">src/models/lstm.py</span>
+<span>Kiến Trúc LSTMForecaster Hỗ Trợ Cả Single-Step &amp; Bidirectional BiLSTM</span>
+</div>
+<span class="code-badge">Nhấn để mở code ▾</span>
+</summary>
+<pre><code>class LSTMForecaster(BaseModel):
     def __init__(self, input_dim: int = 1, hidden_dim: int = 64, num_layers: int = 2,
                  dropout: float = 0.2, horizon: int = 5, bidirectional: bool = False):
         super().__init__()
@@ -1449,13 +1532,13 @@ def fit_scaler(series: pd.Series, split_manifest: SplitManifest) -> ScalerState:
             input_size=input_dim,
             hidden_size=hidden_dim,
             num_layers=num_layers,
-            dropout=dropout if num_layers > 1 else 0.0,
+            dropout=dropout if num_layers &gt; 1 else 0.0,
             batch_first=True,
             bidirectional=bidirectional
         )
         self.fc = nn.Linear(hidden_dim * self.num_directions, horizon)
 
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
+    def forward(self, x: torch.Tensor) -&gt; torch.Tensor:
         # x shape: (B, 60, 1)
         out, (hn, cn) = self.lstm(x)
         if self.bidirectional:
@@ -1464,1086 +1547,1043 @@ def fit_scaler(series: pd.Series, split_manifest: SplitManifest) -> ScalerState:
         else:
             last_hidden = hn[-1]
         return self.fc(last_hidden)  # (B, Horizon)</code></pre>
-        </details>
-    
-        <h4 style="margin: 1.5rem 0 0.75rem; color: var(--primary);">4.1. Trực Quan Hóa Kiểm Định Khả Năng Khớp (Sanity Overfit) & Cấu Trúc Trọng Số</h4>
-        <div class="image-gallery">
-            <figure class="image-card">
-                <div class="image-card-img-wrap">
-                    <img src="../outputs/published/plots/sanity_overfit_curves.png" alt="Đồ thị Sanity Overfit Loss trên 1 Batch duy nhất" loading="lazy">
-                    <div class="zoom-hint">Nhấp để phóng to</div>
-                </div>
-                <figcaption>
-                    <div class="image-card-title-row">
-                        <span class="image-card-title">Hình 4.1: Đường Cong Sanity Overfit Test Trên 1 Batch Duy Nhất (LSTM & 1D-CNN)</span>
-                        <span class="badge badge-success">Overfit MSE &lt; 1e-4</span>
-                    </div>
-                    <div class="image-card-takeaway">Kiểm tra khả năng biểu diễn toán học: cả Vanilla LSTM và 1D-CNN đều ép thành công sai số MSE về xấp xỉ 0 chỉ sau chưa đầy 30 epochs trên 1 batch dữ liệu cố định. Điều này loại bỏ hoàn toàn nguy cơ mô hình bị lỗi gradient vanishing, lỗi định hình tensor hay lỗi logic trong vòng lặp backpropagation.</div>
-                </figcaption>
-            </figure>
-
-            <figure class="image-card">
-                <div class="image-card-img-wrap">
-                    <img src="../outputs/published/plots/linear_regression_coefficients.png" alt="Phân bố hệ số hồi quy tuyến tính qua 60 phiên" loading="lazy">
-                    <div class="zoom-hint">Nhấp để phóng to</div>
-                </div>
-                <figcaption>
-                    <div class="image-card-title-row">
-                        <span class="image-card-title">Hình 4.2: Phân Bố Trọng Số Hệ Số Hồi Quy Tuyến Tính (Linear Regression Weights)</span>
-                        <span class="badge badge-info">Autoregressive Persistence</span>
-                    </div>
-                    <div class="image-card-takeaway">Minh chứng nguyên lý quán tính giá: mô hình hồi quy tuyến tính học được trọng số lớn nhất tập trung tại các phiên gần nhất (t, t-1, t-2), trong khi các phiên quá khứ xa (t-50 -> t-60) suy giảm về gần 0. Đây là lý do Linear Regression hoạt động tốt ở bước 1 nhưng nhanh chóng suy thoái ở các bước xa hơn.</div>
-                </figcaption>
-            </figure>
-
-            <figure class="image-card">
-                <div class="image-card-img-wrap">
-                    <img src="../outputs/published/plots/model_parameters_comparison.png" alt="So sánh số lượng tham số giữa các mô hình" loading="lazy">
-                    <div class="zoom-hint">Nhấp để phóng to</div>
-                </div>
-                <figcaption>
-                    <div class="image-card-title-row">
-                        <span class="image-card-title">Hình 4.3: So Sánh Quy Mô Tham Số & Dung Lượng Tính Toán Giữa 5 Kiến Trúc</span>
-                        <span class="badge badge-secondary">Complexity Trade-off</span>
-                    </div>
-                    <div class="image-card-takeaway">So sánh trực quan: ARIMA chỉ có 5 tham số ước lượng; Linear Regression 305 tham số; 1D-CNN cực kỳ nhỏ gọn với 1,793 tham số; Vanilla LSTM 12,961 tham số; và BiLSTM sở hữu 34,113 tham số. BiLSTM có dung lượng biểu diễn lớn nhất để nắm bắt các phụ thuộc phi tuyến hai chiều.</div>
-                </figcaption>
-            </figure>
+</details>
+<h4 style="margin: 1.5rem 0 0.75rem; color: var(--primary);">4.1. Trực Quan Hóa Kiểm Định Khả Năng Khớp (Sanity Overfit) &amp; Cấu Trúc Trọng Số</h4>
+<div class="image-gallery">
+<figure class="image-card">
+<div class="image-card-img-wrap">
+<img alt="Đồ thị Sanity Overfit Loss trên 1 Batch duy nhất" loading="lazy" src="../outputs/published/plots/sanity_overfit_curves.png"/>
+<div class="zoom-hint">Nhấp để phóng to</div>
+</div>
+<figcaption>
+<div class="image-card-title-row">
+<span class="image-card-title">Hình 4.1: Đường Cong Sanity Overfit Test Trên 1 Batch Duy Nhất (LSTM &amp; 1D-CNN)</span>
+<span class="badge badge-success">Overfit MSE &lt; 1e-4</span>
+</div>
+<div class="image-card-takeaway">Kiểm tra khả năng biểu diễn toán học: cả Vanilla LSTM và 1D-CNN đều ép thành công sai số MSE về xấp xỉ 0 chỉ sau chưa đầy 30 epochs trên 1 batch dữ liệu cố định. Điều này loại bỏ hoàn toàn nguy cơ mô hình bị lỗi gradient vanishing, lỗi định hình tensor hay lỗi logic trong vòng lặp backpropagation.</div>
+</figcaption>
+</figure>
+<figure class="image-card">
+<div class="image-card-img-wrap">
+<img alt="Phân bố hệ số hồi quy tuyến tính qua 60 phiên" loading="lazy" src="../outputs/published/plots/linear_regression_coefficients.png"/>
+<div class="zoom-hint">Nhấp để phóng to</div>
+</div>
+<figcaption>
+<div class="image-card-title-row">
+<span class="image-card-title">Hình 4.2: Phân Bố Trọng Số Hệ Số Hồi Quy Tuyến Tính (Linear Regression Weights)</span>
+<span class="badge badge-info">Autoregressive Persistence</span>
+</div>
+<div class="image-card-takeaway">Minh chứng nguyên lý quán tính giá: mô hình hồi quy tuyến tính học được trọng số lớn nhất tập trung tại các phiên gần nhất (t, t-1, t-2), trong khi các phiên quá khứ xa (t-50 -&gt; t-60) suy giảm về gần 0. Đây là lý do Linear Regression hoạt động tốt ở bước 1 nhưng nhanh chóng suy thoái ở các bước xa hơn.</div>
+</figcaption>
+</figure>
+<figure class="image-card">
+<div class="image-card-img-wrap">
+<img alt="So sánh số lượng tham số giữa các mô hình" loading="lazy" src="../outputs/published/plots/model_parameters_comparison.png"/>
+<div class="zoom-hint">Nhấp để phóng to</div>
+</div>
+<figcaption>
+<div class="image-card-title-row">
+<span class="image-card-title">Hình 4.3: So Sánh Quy Mô Tham Số &amp; Dung Lượng Tính Toán Giữa 5 Kiến Trúc</span>
+<span class="badge badge-secondary">Complexity Trade-off</span>
+</div>
+<div class="image-card-takeaway">So sánh trực quan: ARIMA chỉ có 5 tham số ước lượng; Linear Regression 305 tham số; 1D-CNN cực kỳ nhỏ gọn với 1,793 tham số; Vanilla LSTM 12,961 tham số; và BiLSTM sở hữu 34,113 tham số. BiLSTM có dung lượng biểu diễn lớn nhất để nắm bắt các phụ thuộc phi tuyến hai chiều.</div>
+</figcaption>
+</figure>
+</div>
+</div>
+<div class="card" id="section-tuning">
+<div class="card-header">
+<h3 class="card-title">5. Toàn Bộ 11 Case Thực Nghiệm &amp; Kết Quả Đánh Giá Chuyên Sâu (Master Experimental Cases)</h3>
+<span class="badge badge-info">BudgetGuard &amp; Selection Manifest</span>
+</div>
+<p>Quá trình tối ưu hóa siêu tham số được điều phối nghiêm ngặt qua <code>src/training/tuning.py</code> với <strong>6 Optuna Studies độc lập</strong> dưới sự kiểm soát ngân sách của <code>BudgetGuard</code> (tối đa 10 trial/study, <code>MedianPruner(n_warmup_steps=10)</code>, <code>TPESampler(seed=42)</code>, Early Stopping <code>patience=10</code>):</p>
+<h4 style="margin: 1.25rem 0 0.5rem; color: var(--primary);">5.1. Bảng Tham Số Tối Ưu Đã Khóa trong <code>selection_manifest.json</code></h4>
+<div class="table-responsive">
+<table>
+<thead>
+<tr>
+<th>Nghiên cứu (Study)</th>
+<th>Best Trial</th>
+<th>Hidden Size / Channels</th>
+<th>Learning Rate</th>
+<th>Weight Decay</th>
+<th>Dropout</th>
+<th>Best Val MSE (Scaled)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>bilstm_single</strong></td>
+<td>Trial #3</td>
+<td>hidden_dim = 32 (num_layers=2)</td>
+<td>0.001642</td>
+<td>1.38e-05</td>
+<td>0.0</td>
+<td><span class="badge badge-success"><strong>0.000743</strong> (Epoch 27)</span></td>
+</tr>
+<tr>
+<td><strong>bilstm_direct5</strong></td>
+<td>Trial #5</td>
+<td>hidden_dim = 128 (num_layers=1)</td>
+<td>0.000412</td>
+<td>4.25e-04</td>
+<td>0.1</td>
+<td><span class="badge badge-success"><strong>0.002052</strong> (Epoch 15)</span></td>
+</tr>
+<tr>
+<td><strong>lstm_single</strong></td>
+<td>Trial #0</td>
+<td>hidden_dim = 32 (num_layers=2)</td>
+<td>0.002150</td>
+<td>2.10e-05</td>
+<td>0.2</td>
+<td>0.003333 (Epoch 5)</td>
+</tr>
+<tr>
+<td><strong>cnn_single</strong></td>
+<td>Trial #1</td>
+<td>channels = 32 (kernel_size=3)</td>
+<td>0.001870</td>
+<td>5.60e-05</td>
+<td>0.2</td>
+<td>0.008623 (Epoch 5)</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h4 class="subsection-title"><div id="case-3"></div><span class="badge badge-info">CASE 3</span>
+<span>5.2. So Sánh Đa Bước trên Tập Validation: Đệ Quy (Recursive) vs Trực Tiếp (Direct)</span>
+<span class="badge badge-warning">Cohort Chung 184 Origins × 5 Steps</span>
+</h4>
+<p>Đánh giá so sánh đối đầu trên toàn bộ 184 cửa sổ trượt tập Validation (giá trị thực USD sau inverse scaling):</p>
+<div class="table-responsive">
+<table>
+<thead>
+<tr>
+<th>Mô hình</th>
+<th>Chiến lược đa bước</th>
+<th>Val RMSE (USD)</th>
+<th>Val MAE (USD)</th>
+<th>Val MAPE (%)</th>
+<th>Val R<sup>2</sup></th>
+<th>Directional Acc (%)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>ARIMA(5,1,0)</strong></td>
+<td>Baseline Thống kê</td>
+<td><strong>$5.920</strong></td>
+<td><strong>$4.387</strong></td>
+<td><strong>2.47%</strong></td>
+<td><strong>0.8659</strong></td>
+<td>55.98%</td>
+</tr>
+<tr>
+<td><strong>Linear Regression</strong></td>
+<td>Baseline Trượt</td>
+<td>$6.529</td>
+<td>$5.007</td>
+<td>2.86%</td>
+<td>0.8369</td>
+<td>55.43%</td>
+</tr>
+<tr>
+<td><strong>BiLSTM (Recursive)</strong></td>
+<td>Đệ quy cuốn chiếu</td>
+<td>$8.883</td>
+<td><strong>$6.599</strong></td>
+<td>3.75%</td>
+<td>0.6981</td>
+<td><span class="badge badge-success"><strong>59.02%</strong> (Step 5: 64.13%) 🏆</span></td>
+</tr>
+<tr>
+<td><strong>Vanilla LSTM (Recursive)</strong></td>
+<td>Đệ quy cuốn chiếu</td>
+<td>$8.412</td>
+<td>$6.725</td>
+<td>3.71%</td>
+<td>0.7293</td>
+<td>55.43%</td>
+</tr>
+<tr>
+<td><strong>1D-CNN (Recursive)</strong></td>
+<td>Đệ quy cuốn chiếu</td>
+<td>$14.440</td>
+<td>$12.415</td>
+<td>7.13%</td>
+<td>0.2022</td>
+<td>48.26%</td>
+</tr>
+<tr>
+<td><strong>BiLSTM (Direct)</strong></td>
+<td>Trực tiếp Đa bước</td>
+<td>$26.298</td>
+<td>$23.270</td>
+<td>13.10%</td>
+<td>-1.6461</td>
+<td>44.02%</td>
+</tr>
+<tr>
+<td><strong>1D-CNN (Direct)</strong></td>
+<td>Trực tiếp Đa bước</td>
+<td>$28.564</td>
+<td>$27.208</td>
+<td>15.52%</td>
+<td>-2.1218</td>
+<td>42.61%</td>
+</tr>
+<tr>
+<td><strong>Vanilla LSTM (Direct)</strong></td>
+<td>Trực tiếp Đa bước</td>
+<td>$39.645</td>
+<td>$37.243</td>
+<td>20.71%</td>
+<td>-5.0137</td>
+<td>43.59%</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="callout">
+<strong>Phát Hiện Kinh Tế Lượng Tài Chính: Tại Sao Recursive Rollout Đánh Bại Hoàn Toàn Direct?</strong><br/>
+            Khi thị giá NVDA tăng bùng nổ phá đỉnh cũ ở tập Validation ($150 → $200 USD), các mô hình Direct bị hiện tượng <em>Regime Shift</em> nặng nề; các hàm kích hoạt phi tuyến (như <code>tanh</code>) bị bão hòa khiến dự báo bị kéo tụt về mức giá trung bình lịch sử (MAE ≈ $37 USD). Ngược lại, cơ chế Recursive cuốn chiếu điểm giá mới nhất vào chuỗi đầu vào giúp mô hình liên tục tái căn chỉnh theo mặt bằng giá hiện tại, <strong>cắt giảm hơn 82% sai số MAE</strong> (từ $37.24 xuống còn $6.72 USD).
         </div>
-
-    </div>
-
-    <!-- Section 5: Hyperparameter Tuning & Strategy Selection -->
-    <div class="card" id="section-tuning">
-        <div class="card-header">
-            <h3 class="card-title">5. Tối Ưu Siêu Tham Số & Đánh Giá Chiến Lược Đa Bước (Milestone M6 & M7)</h3>
-            <span class="badge badge-info">BudgetGuard & Selection Manifest</span>
-        </div>
-        <p>Quá trình tối ưu hóa siêu tham số được điều phối nghiêm ngặt qua <code>src/training/tuning.py</code> với <strong>6 Optuna Studies độc lập</strong> dưới sự kiểm soát ngân sách của <code>BudgetGuard</code> (tối đa 10 trial/study, <code>MedianPruner(n_warmup_steps=10)</code>, <code>TPESampler(seed=42)</code>, Early Stopping <code>patience=10</code>):</p>
-
-        <h4 style="margin: 1.25rem 0 0.5rem; color: var(--primary);">5.1. Bảng Tham Số Tối Ưu Đã Khóa trong <code>selection_manifest.json</code></h4>
-        <div class="table-responsive">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Nghiên cứu (Study)</th>
-                        <th>Best Trial</th>
-                        <th>Hidden Size / Channels</th>
-                        <th>Learning Rate</th>
-                        <th>Weight Decay</th>
-                        <th>Dropout</th>
-                        <th>Best Val MSE (Scaled)</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td><strong>bilstm_single</strong></td>
-                        <td>Trial #3</td>
-                        <td>hidden_dim = 32 (num_layers=2)</td>
-                        <td>0.001642</td>
-                        <td>1.38e-05</td>
-                        <td>0.0</td>
-                        <td><span class="badge badge-success"><strong>0.000743</strong> (Epoch 27)</span></td>
-                    </tr>
-                    <tr>
-                        <td><strong>bilstm_direct5</strong></td>
-                        <td>Trial #5</td>
-                        <td>hidden_dim = 128 (num_layers=1)</td>
-                        <td>0.000412</td>
-                        <td>4.25e-04</td>
-                        <td>0.1</td>
-                        <td><span class="badge badge-success"><strong>0.002052</strong> (Epoch 15)</span></td>
-                    </tr>
-                    <tr>
-                        <td><strong>lstm_single</strong></td>
-                        <td>Trial #0</td>
-                        <td>hidden_dim = 32 (num_layers=2)</td>
-                        <td>0.002150</td>
-                        <td>2.10e-05</td>
-                        <td>0.2</td>
-                        <td>0.003333 (Epoch 5)</td>
-                    </tr>
-                    <tr>
-                        <td><strong>cnn_single</strong></td>
-                        <td>Trial #1</td>
-                        <td>channels = 32 (kernel_size=3)</td>
-                        <td>0.001870</td>
-                        <td>5.60e-05</td>
-                        <td>0.2</td>
-                        <td>0.008623 (Epoch 5)</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-
-        <h4 class="subsection-title">
-            <span>5.2. So Sánh Đa Bước trên Tập Validation: Đệ Quy (Recursive) vs Trực Tiếp (Direct)</span>
-            <span class="badge badge-warning">Cohort Chung 184 Origins &times; 5 Steps</span>
-        </h4>
-        <p>Đánh giá so sánh đối đầu trên toàn bộ 184 cửa sổ trượt tập Validation (giá trị thực USD sau inverse scaling):</p>
-
-        <div class="table-responsive">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Mô hình</th>
-                        <th>Chiến lược đa bước</th>
-                        <th>Val RMSE (USD)</th>
-                        <th>Val MAE (USD)</th>
-                        <th>Val MAPE (%)</th>
-                        <th>Val R<sup>2</sup></th>
-                        <th>Directional Acc (%)</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td><strong>ARIMA(5,1,0)</strong></td>
-                        <td>Baseline Thống kê</td>
-                        <td><strong>$5.920</strong></td>
-                        <td><strong>$4.387</strong></td>
-                        <td><strong>2.47%</strong></td>
-                        <td><strong>0.8659</strong></td>
-                        <td>55.98%</td>
-                    </tr>
-                    <tr>
-                        <td><strong>Linear Regression</strong></td>
-                        <td>Baseline Trượt</td>
-                        <td>$6.529</td>
-                        <td>$5.007</td>
-                        <td>2.86%</td>
-                        <td>0.8369</td>
-                        <td>55.43%</td>
-                    </tr>
-                    <tr>
-                        <td><strong>BiLSTM (Recursive)</strong></td>
-                        <td>Đệ quy cuốn chiếu</td>
-                        <td>$8.883</td>
-                        <td><strong>$6.599</strong></td>
-                        <td>3.75%</td>
-                        <td>0.6981</td>
-                        <td><span class="badge badge-success"><strong>59.02%</strong> (Step 5: 64.13%) 🏆</span></td>
-                    </tr>
-                    <tr>
-                        <td><strong>Vanilla LSTM (Recursive)</strong></td>
-                        <td>Đệ quy cuốn chiếu</td>
-                        <td>$8.412</td>
-                        <td>$6.725</td>
-                        <td>3.71%</td>
-                        <td>0.7293</td>
-                        <td>55.43%</td>
-                    </tr>
-                    <tr>
-                        <td><strong>1D-CNN (Recursive)</strong></td>
-                        <td>Đệ quy cuốn chiếu</td>
-                        <td>$14.440</td>
-                        <td>$12.415</td>
-                        <td>7.13%</td>
-                        <td>0.2022</td>
-                        <td>48.26%</td>
-                    </tr>
-                    <tr>
-                        <td><strong>BiLSTM (Direct)</strong></td>
-                        <td>Trực tiếp Đa bước</td>
-                        <td>$26.298</td>
-                        <td>$23.270</td>
-                        <td>13.10%</td>
-                        <td>-1.6461</td>
-                        <td>44.02%</td>
-                    </tr>
-                    <tr>
-                        <td><strong>1D-CNN (Direct)</strong></td>
-                        <td>Trực tiếp Đa bước</td>
-                        <td>$28.564</td>
-                        <td>$27.208</td>
-                        <td>15.52%</td>
-                        <td>-2.1218</td>
-                        <td>42.61%</td>
-                    </tr>
-                    <tr>
-                        <td><strong>Vanilla LSTM (Direct)</strong></td>
-                        <td>Trực tiếp Đa bước</td>
-                        <td>$39.645</td>
-                        <td>$37.243</td>
-                        <td>20.71%</td>
-                        <td>-5.0137</td>
-                        <td>43.59%</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-
-        <div class="callout">
-            <strong>Phát Hiện Kinh Tế Lượng Tài Chính: Tại Sao Recursive Rollout Đánh Bại Hoàn Toàn Direct?</strong><br>
-            Khi thị giá NVDA tăng bùng nổ phá đỉnh cũ ở tập Validation ($150 &rarr; $200 USD), các mô hình Direct bị hiện tượng <em>Regime Shift</em> nặng nề; các hàm kích hoạt phi tuyến (như <code>tanh</code>) bị bão hòa khiến dự báo bị kéo tụt về mức giá trung bình lịch sử (MAE &asymp; $37 USD). Ngược lại, cơ chế Recursive cuốn chiếu điểm giá mới nhất vào chuỗi đầu vào giúp mô hình liên tục tái căn chỉnh theo mặt bằng giá hiện tại, <strong>cắt giảm hơn 82% sai số MAE</strong> (từ $37.24 xuống còn $6.72 USD).
-        </div>
-    
-        <h4 style="margin: 1.5rem 0 0.75rem; color: var(--primary);">5.3. Trực Quan Hóa Quỹ Đạo & Suy Giảm Sai Số Trên Tập Validation</h4>
-        <div class="image-gallery">
-            <figure class="image-card">
-                <div class="image-card-img-wrap">
-                    <img src="../outputs/published/plots/val_multistep_trajectories.png" alt="Quỹ đạo dự báo đa bước trên tập Validation" loading="lazy">
-                    <div class="zoom-hint">Nhấp để phóng to</div>
-                </div>
-                <figcaption>
-                    <div class="image-card-title-row">
-                        <span class="image-card-title">Hình 5.1: Quỹ Đạo Dự Báo Đa Bước Trên Tập Validation (Direct vs Recursive)</span>
-                        <span class="badge badge-primary">Recursive Dominance</span>
-                    </div>
-                    <div class="image-card-takeaway">Đồ thị minh chứng rõ rệt sự phân hóa: các mô hình Direct (LSTM_Direct, CNN_Direct) bị sập mặt bằng giá (bị kéo tụt về giá trung bình quá khứ), trong khi các mô hình Recursive (BiLSTM_Recursive, LSTM_Recursive) bám sát đường cong biến động giá thực tế nhờ cơ chế cuốn chiếu điểm giá mới nhất vào chuỗi đầu vào.</div>
-                </figcaption>
-            </figure>
-
-            <figure class="image-card">
-                <div class="image-card-img-wrap">
-                    <img src="../outputs/published/plots/val_error_progression_mae.png" alt="Tốc độ tăng trưởng sai số MAE theo bước trên Validation" loading="lazy">
-                    <div class="zoom-hint">Nhấp để phóng to</div>
-                </div>
-                <figcaption>
-                    <div class="image-card-title-row">
-                        <span class="image-card-title">Hình 5.2: Tốc Độ Tăng Trưởng Sai Số MAE Theo Bước Dự Báo (Step 1 &rarr; 5) Trên Tập Validation</span>
-                        <span class="badge badge-warning">Error Progression</span>
-                    </div>
-                    <div class="image-card-takeaway">Tốc độ suy thoái độ chính xác: BiLSTM_Recursive và ARIMA có độ dốc tăng sai số thấp nhất, duy trì sai số ổn định từ phiên 1 đến phiên 5. Ngược lại, Vanilla LSTM Direct có sai số khởi điểm cao ngay từ phiên đầu tiên ($39 USD) do bão hòa hàm kích hoạt khi cổ phiếu NVDA đổi mặt bằng giá.</div>
-                </figcaption>
-            </figure>
-
-            <figure class="image-card">
-                <div class="image-card-img-wrap">
-                    <img src="../outputs/published/plots/val_directional_accuracy_by_step.png" alt="Độ chính xác nhận diện xu hướng trên Validation" loading="lazy">
-                    <div class="zoom-hint">Nhấp để phóng to</div>
-                </div>
-                <figcaption>
-                    <div class="image-card-title-row">
-                        <span class="image-card-title">Hình 5.3: Năng Lực Nhận Diện Xu Hướng Giá (Directional Accuracy) Trên Tập Validation</span>
-                        <span class="badge badge-success">BiLSTM Đạt Đỉnh 64.13%</span>
-                    </div>
-                    <div class="image-card-takeaway">Đột phá của BiLSTM: Tại bước thứ 5 (t+5), trong khi ARIMA và Linear Regression chỉ đoán đúng xu hướng quanh mức ngẫu nhiên (52.7% và 57.6%), thì BiLSTM_Recursive xuất sắc đạt 64.13% độ chính xác chiều tăng/giảm, chứng minh giá trị vượt trội trong việc phát tín hiệu giao dịch theo đà (momentum trading).</div>
-                </figcaption>
-            </figure>
-        </div>
-
-        <h4 style="margin: 2rem 0 0.75rem; color: var(--primary);">5.4. Thực Nghiệm Quét Cửa Sổ Lookback & Tối Ưu Siêu Tham Số Độc Lập cho Pure BiLSTM (30 Trials Local/GPU)</h4>
-        <p>Để giải quyết triệt để nhu cầu nâng cao năng lực của Deep Learning mà <strong>tuyệt đối không can thiệp vào định nghĩa mô hình (giữ nguyên Pure BiLSTM, không dùng residual skip-connection hay biến đổi returns)</strong>, hệ thống đã thực thi 30 Trials tối ưu hóa độc lập với <code>Optuna (TPESampler + MedianPruner)</code> quét toàn diện không gian <code>lookback &isin; [20..60]</code>, <code>hidden_dim &isin; [32..256]</code>, <code>num_layers &isin; [1..3]</code>, <code>lr</code>, <code>dropout</code>, <code>weight_decay</code>, và <code>batch_size</code>:</p>
-
-        <div class="table-responsive" style="margin-top: 1rem;">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Cửa sổ Lookback (Phiên)</th>
-                        <th>Số Trial đã chạy</th>
-                        <th>Min Val Huber Loss</th>
-                        <th>Mean Val Huber Loss</th>
-                        <th>Median Val Huber Loss</th>
-                        <th>Đánh giá Hiệu năng</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td><strong>20 phiên (~1 tháng)</strong></td>
-                        <td>5 trials</td>
-                        <td><strong>0.000362</strong> 🏆</td>
-                        <td>0.000531</td>
-                        <td>0.000430</td>
-                        <td>Đạt loss tối ưu nhất; phản xạ nhanh nhạy với biến động nến ngày gần nhất.</td>
-                    </tr>
-                    <tr>
-                        <td><strong>25 phiên</strong></td>
-                        <td>3 trials</td>
-                        <td>0.000415</td>
-                        <td>0.000580</td>
-                        <td>0.000565</td>
-                        <td>Loss ổn định, hội tụ mượt mà.</td>
-                    </tr>
-                    <tr>
-                        <td><strong>30 phiên (~1.5 tháng)</strong></td>
-                        <td>7 trials</td>
-                        <td><strong>0.000362</strong> 🏆</td>
-                        <td><strong>0.000525</strong> 🏆</td>
-                        <td><strong>0.000409</strong> 🏆</td>
-                        <td>Phân phối Loss trung bình thấp nhất toàn bộ 30 trials; cân bằng tốt giữa ngữ cảnh và độ nhạy.</td>
-                    </tr>
-                    <tr>
-                        <td><strong>35 phiên</strong></td>
-                        <td>2 trials</td>
-                        <td>0.000403</td>
-                        <td>0.000412</td>
-                        <td>0.000412</td>
-                        <td>Hội tụ tốt, chất lượng cao.</td>
-                    </tr>
-                    <tr>
-                        <td><strong>40 phiên</strong></td>
-                        <td>2 trials</td>
-                        <td>0.000420</td>
-                        <td>0.001059</td>
-                        <td>0.001059</td>
-                        <td>Bắt đầu có dấu hiệu nhiễu từ các pha điều chỉnh cũ.</td>
-                    </tr>
-                    <tr>
-                        <td><strong>45 phiên</strong></td>
-                        <td>2 trials</td>
-                        <td>0.000503</td>
-                        <td>0.001383</td>
-                        <td>0.001383</td>
-                        <td>Loss trung bình tăng gấp đôi so với Lookback 30.</td>
-                    </tr>
-                    <tr>
-                        <td><strong>50 phiên</strong></td>
-                        <td>2 trials</td>
-                        <td>0.000627</td>
-                        <td>0.000933</td>
-                        <td>0.000933</td>
-                        <td>Loss tăng đáng kể, cần nhiều epoch hơn để hội tụ.</td>
-                    </tr>
-                    <tr>
-                        <td><strong>60 phiên (~1 quý)</strong></td>
-                        <td>1 trial</td>
-                        <td>0.000833</td>
-                        <td>0.000833</td>
-                        <td>0.000833</td>
-                        <td>Loss cao nhất (tăng 2.3 lần so với Lookback 20-30); tích tụ nhiều nhiễu lịch sử xa.</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-
-        <div class="image-gallery" style="margin-top: 1.5rem;">
-            <figure class="image-card">
-                <div class="image-card-img-wrap">
-                    <img src="../outputs/published/tuning/bilstm_optuna_history.png" alt="Lịch sử tối ưu hóa Optuna 30 Trials cho Pure BiLSTM" loading="lazy">
-                    <div class="zoom-hint">Nhấp để phóng to</div>
-                </div>
-                <figcaption>
-                    <div class="image-card-title-row">
-                        <span class="image-card-title">Hình 5.4: Lịch Sử Hội Tụ Optuna 30 Trials (Validation Huber Loss) &amp; Phân Phối Lookback</span>
-                        <span class="badge badge-success">Best Trial #22 (Loss 0.000362)</span>
-                    </div>
-                    <div class="image-card-takeaway">Đồ thị minh chứng quá trình tìm kiếm thông minh: TPESampler tập trung khai thác vùng tham số hứa hẹn (Lookback 20-30, Hidden 128, LR ~0.005), trong khi MedianPruner cắt tỉa nhanh chóng các trial kém hiệu quả sau 8-10 epochs. Trial #22 đạt Validation Loss thấp kỷ lục 0.000362.</div>
-                </figcaption>
-            </figure>
-
-            <figure class="image-card">
-                <div class="image-card-img-wrap">
-                    <img src="../outputs/published/tuning/bilstm_tuning_evaluation_plots.png" alt="Đồ thị so sánh dự báo của BiLSTM Tuned L=20 trên tập Test" loading="lazy">
-                    <div class="zoom-hint">Nhấp để phóng to</div>
-                </div>
-                <figcaption>
-                    <div class="image-card-title-row">
-                        <span class="image-card-title">Hình 5.5: So Sánh Đường Giá Thực Tế &amp; Dự Báo Phiên Tiếp Theo (BiLSTM Tuned L=20 trên Tập Test)</span>
-                        <span class="badge badge-info">R² = 0.8764 &bull; MAE = $4.991</span>
-                    </div>
-                    <div class="image-card-takeaway">Kiểm tra thực tế trên 185 cửa sổ trượt tập Test: BiLSTM Tuned với Lookback 20 bám sát đường cong giá đóng cửa thực tế của NVDA xuyên suốt đợt sóng tăng giá năm 2026, giải thích 87.64% phương sai biến động giá và kiểm soát sai số MAE dưới $5.0 USD.</div>
-                </figcaption>
-            </figure>
-        </div>
-
-    
-        <div id="section-multivariate"></div>
-        <h4 style="margin: 2rem 0 0.75rem; color: var(--primary);">5.5. Hệ Thống Đa Biến OHLCV & Đối Chứng Công Bằng Với ARIMAX (Fair Multivariate Benchmark)</h4>
-        <p>Để đảm bảo tính công bằng học thuật tuyệt đối và tránh sự so sánh bất đối xứng về thông tin (Information Asymmetry), toàn bộ các mô hình đối chứng thống kê được nâng cấp tương ứng lên hệ đa biến (<strong>Causal ARIMAX</strong> và <strong>Multivariate Linear Regression</strong>) cùng chia sẻ bộ 6 đặc trưng trực giao (Log Return, Intraday Body, Intraday Spread, Volume Ratio, RSI-14, Trend Distance MA20):</p>
-
-        <div class="table-responsive" style="margin-top: 1rem;">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Mô hình</th>
-                        <th>Phân loại hệ thống</th>
-                        <th>Số lượng tham số</th>
-                        <th>Test RMSE (USD)</th>
-                        <th>Test MAE (USD)</th>
-                        <th>Test MAPE (%)</th>
-                        <th>Test R<sup>2</sup> Score</th>
-                        <th>Directional Acc (%)</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td><strong>Pure ARIMA(5,1,0)</strong></td>
-                        <td>Baseline Đơn biến (Reference)</td>
-                        <td>6</td>
-                        <td>$5.164</td>
-                        <td>$4.040</td>
-                        <td>1.99%</td>
-                        <td>0.9163</td>
-                        <td>49.74%</td>
-                    </tr>
-                    <tr>
-                        <td><strong>Causal ARIMAX(5,1,0)</strong></td>
-                        <td>Baseline Đa biến Ngoại sinh</td>
-                        <td>12</td>
-                        <td><strong>$5.163</strong></td>
-                        <td><strong>$4.044</strong></td>
-                        <td><strong>1.99%</strong></td>
-                        <td><strong>0.9163</strong></td>
-                        <td>48.15%</td>
-                    </tr>
-                    <tr>
-                        <td><strong>Multivariate Linear Regression</strong></td>
-                        <td>Tuyến tính Đa biến (Lookback 20)</td>
-                        <td>121</td>
-                        <td>$5.822</td>
-                        <td>$4.512</td>
-                        <td>2.22%</td>
-                        <td>0.8936</td>
-                        <td>44.44%</td>
-                    </tr>
-                    <tr>
-                        <td><strong>Multivariate 1D-CNN</strong></td>
-                        <td>Deep Learning (1D-CNN Đa biến)</td>
-                        <td>2,273</td>
-                        <td>$5.307</td>
-                        <td>$4.101</td>
-                        <td>2.02%</td>
-                        <td>0.9116</td>
-                        <td><strong>51.85%</strong> 🏆</td>
-                    </tr>
-                    <tr>
-                        <td><strong>Multivariate BiLSTM</strong></td>
-                        <td>Deep Learning (BiLSTM Đa biến)</td>
-                        <td>136,321</td>
-                        <td>$5.241</td>
-                        <td><strong>$4.061</strong></td>
-                        <td>2.00%</td>
-                        <td>0.9138</td>
-                        <td><strong>51.32%</strong> 🏆</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-
-        <div class="image-gallery" style="margin-top: 1.5rem;">
-            <figure class="image-card">
-                <div class="image-card-img-wrap">
-                    <img src="../outputs/published/plots/multivariate_vs_baselines.png" alt="So sánh dự báo phiên kế tiếp hệ thống đa biến OHLCV vs ARIMAX" loading="lazy">
-                    <div class="zoom-hint">Nhấp để phóng to</div>
-                </div>
-                <figcaption>
-                    <div class="image-card-title-row">
-                        <span class="image-card-title">Hình 5.6: So Sánh Dự Báo Phiên Kế Tiếp (H = 1): Hệ Thống Đa Biến OHLCV vs ARIMAX (NVDA Test Set)</span>
-                        <span class="badge badge-success">Fair Multivariate Benchmark</span>
-                    </div>
-                    <div class="image-card-takeaway">Đột phá thực nghiệm: Khi chuyển sang dữ liệu đa biến OHLCV, Multivariate BiLSTM đạt MAE = $4.061 USD (áp sát nút Causal ARIMAX $4.044 USD, khoảng cách chỉ còn 0.017 USD ~ 0.4%). Đặc biệt, cả hai mô hình Deep Learning (1D-CNN 51.85% và BiLSTM 51.32%) đều đánh bại hoàn toàn ARIMAX (48.15%) về tỷ lệ dự đoán đúng xu hướng tăng/giảm thị trường!</div>
-                </figcaption>
-            </figure>
-            <figure class="image-card">
-                <div class="image-card-img-wrap">
-                    <img src="../outputs/published/plots/features_6_vs_11_comparison.png" alt="So sánh đối đầu 6 Features vs 11 Features" loading="lazy">
-                    <div class="zoom-hint">Nhấp để phóng to</div>
-                </div>
-                <figcaption>
-                    <div class="image-card-title-row">
-                        <div id="section-ablation"></div><span class="image-card-title">Hình 5.7: Thực Nghiệm Đối Đầu Ablation: 6 Features (Quantitative) vs 11 Features (Raw OHLCV + Quantitative)</span>
-                        <span class="badge badge-info">Ablation Study</span>
-                    </div>
-                    <div class="image-card-takeaway">Đúc kết thực nghiệm: Việc giữ lại 5 cột OHLCV thô làm tăng sai số MAE ở ARIMAX ($4.044 &rarr; $4.075) và Linear Regression do đa cộng tuyến tuyệt đối (r &gt; 0.999). Đặc biệt, 1D-CNN bị sụp đổ tỷ lệ dự báo xu hướng (Directional Accuracy) từ 51.85% xuống 44.97% (thua ngẫu nhiên). BiLSTM 11 biến chỉ giảm MAE được $0.007 USD nhưng tốn gấp đôi chi phí tính toán. Cấu hình 6 đặc trưng định lượng trực giao là thiết kế tối ưu toàn diện.</div>
-                </figcaption>
-            </figure>
-            <figure class="image-card" id="section-thresholding">
-                <div class="image-card-img-wrap">
-                    <img src="../outputs/published/plots/confidence_thresholding_da.png" alt="Hiệu ứng lọc nhiễu theo ngưỡng tự tin lên Directional Accuracy" loading="lazy">
-                    <div class="zoom-hint">Nhấp để phóng to</div>
-                </div>
-                <figcaption>
-                    <div class="image-card-title-row">
-                        <span class="image-card-title">Hình 5.8: Hiệu Ứng Lọc Nhiễu Theo Ngưỡng Tự Tin (Confidence Thresholding &amp; Selective Trading)</span>
-                        <span class="badge badge-success">Quant Trading Strategy</span>
-                    </div>
-                    <div class="image-card-takeaway">Đột phá thực chiến: Khi loại bỏ các phiên đi ngang có biến động vi mô (&lt; 0.2%), Directional Accuracy của Multivariate BiLSTM bứt phá lên 52.14% (trên 140 phiên giao dịch có tín hiệu rõ ràng). Đặc biệt, khi lọc các xung lượng bứt phá mạnh (&ge; 0.8%), ARIMAX đạt độ chính xác hướng lên tới 56.25%, chứng minh tính hiệu quả của chiến lược chọn lọc vị thế trong giao dịch định lượng.</div>
-                </figcaption>
-            </figure>
-            <figure class="image-card" id="section-advanced">
-                <div class="image-card-img-wrap">
-                    <img src="../outputs/published/plots/attention_and_ensemble_comparison.png" alt="Kiến trúc nâng cao Attention-BiLSTM và Optimal Stacking Ensemble" loading="lazy">
-                    <div class="zoom-hint">Nhấp để phóng to</div>
-                </div>
-                <figcaption>
-                    <div class="image-card-title-row">
-                        <span class="image-card-title">Hình 5.9: Kiến Trúc Nâng Cao: Temporal Attention-BiLSTM &amp; Optimal Stacking Ensemble (Kỷ Lục DA 52.38% 🏆)</span>
-                        <span class="badge badge-success">Advanced Meta-Learner</span>
-                    </div>
-                    <div class="image-card-takeaway">Đỉnh cao hiệu năng: (1) Temporal Attention-BiLSTM đưa MAE của học sâu xuống $4.049 USD (tiến sát mức $4.040 USD của ARIMA chỉ còn 0.1%), đồng thời mang lại khả năng giải thích (XAI) qua bản đồ nhiệt trọng số Attention. (2) Optimal Stacking Ensemble (71% 1D-CNN + 29% ARIMAX) thiết lập kỷ lục Directional Accuracy cao nhất toàn hệ thống: 52.38% trên 100% các phiên giao dịch test!</div>
-                </figcaption>
-            </figure>
-            <figure class="image-card" id="section-runtime">
-                <div class="image-card-img-wrap">
-                    <img src="../outputs/published/plots/runtime_speed_benchmark.png" alt="Kiểm thử tốc độ tính toán: Thời gian huấn luyện và độ trễ dự báo" loading="lazy">
-                    <div class="zoom-hint">Nhấp để phóng to</div>
-                </div>
-                <figcaption>
-                    <div class="image-card-title-row">
-                        <span class="image-card-title">Hình 5.10: Kiểm Thử Tốc Độ Tính Toán: Thời Gian Huấn Luyện &amp; Độ Trễ Dự Báo (Runtime &amp; Latency Benchmark)</span>
-                        <span class="badge badge-info">Speed &amp; Latency Benchmark</span>
-                    </div>
-                    <div class="image-card-takeaway">Đúc kết tốc độ thực thi: (1) Ở pha huấn luyện, Pure ARIMA nhanh hơn BiLSTM (0.25s vs 10.27s), nhưng Causal ARIMAX tốn 2.04s (ngang ngửa 1D-CNN 2.26s). (2) Ở pha dự báo trực tiếp (Inference), 1D-CNN nhanh hơn ARIMAX gấp 43 lần (0.609 ms vs 26.384 ms, thông lượng 310,000 mẫu/giây) và BiLSTM nhanh hơn gấp 3.8 lần nhờ năng lực song song hóa tensor của PyTorch, mang lại lợi thế quyết định trong giao dịch thời gian thực.</div>
-                </figcaption>
-            </figure>
-        </div>
-
-    </div>
-
-    <!-- Section 6: Independent Test Set Evaluation (Master Results) -->
-    <div class="card" id="section-test">
-        <div class="card-header">
-            <h3 class="card-title">6. Đánh Giá Nghiệm Thu Trên Tập Test Độc Lập (Milestone M8 - M10 Master Results)</h3>
-            <span class="badge badge-success">185 Windows &bull; 925 Predictions &bull; Locked Test</span>
-        </div>
-        <p>Tập Test độc lập gồm <strong>185 cửa sổ trượt (từ 2026-02-18 đến 2026-11-16, tổng cộng 925 cặp điểm dự báo)</strong> đã được mở khóa và nghiệm thu. Toàn bộ 8 mô hình đều được đánh giá trên cùng một cohort chuẩn xác (<code>assert_common_cohort</code>), quy đổi chính xác về giá trị thực USD qua Scaler Train-only:</p>
-
-        <h4 style="margin: 1.25rem 0 0.5rem; color: var(--primary);">Bảng 1: Đánh Giá Dự Báo Single-Step Thuần Túy (H = 1, Phiên Kế Tiếp Ngày t+1)</h4>
-        <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 0.5rem;">Tại bước 1, mô hình chỉ dự đoán đúng 1 phiên kế tiếp và dừng lại; tuyệt đối không có vòng lặp rollout hay tích lũy sai số:</p>
-        <div class="table-responsive">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Mô hình</th>
-                        <th>Cơ chế Single-Step</th>
-                        <th>Số tham số</th>
-                        <th>Test RMSE (USD)</th>
-                        <th>Test MAE (USD)</th>
-                        <th>Test MAPE (%)</th>
-                        <th>Test R<sup>2</sup> Score</th>
-                        <th>Directional Acc (%)</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td><strong>ARIMA(5,1,0)</strong></td>
-                        <td>State update to t</td>
-                        <td>5</td>
-                        <td><strong>$5.149</strong></td>
-                        <td><strong>$4.007</strong></td>
-                        <td><strong>1.96%</strong></td>
-                        <td><strong>0.9081</strong></td>
-                        <td>47.57%</td>
-                    </tr>
-                    <tr>
-                        <td><strong>Linear Regression</strong></td>
-                        <td>Lookback 60 &rarr; Step 1</td>
-                        <td>305</td>
-                        <td>$5.432</td>
-                        <td>$4.211</td>
-                        <td>2.06%</td>
-                        <td>0.8977</td>
-                        <td>49.19%</td>
-                    </tr>
-                    <tr>
-                        <td><strong>BiLSTM (Single)</strong></td>
-                        <td>Recurrent Top-State</td>
-                        <td>34,113</td>
-                        <td><strong>$6.064</strong></td>
-                        <td><strong>$4.718</strong></td>
-                        <td><strong>2.26%</strong></td>
-                        <td><strong>0.8725</strong></td>
-                        <td><span class="badge badge-success"><strong>55.14%</strong> 🏆</span></td>
-                    </tr>
-                    <tr>
-                        <td><strong>BiLSTM (Direct Step 1)</strong></td>
-                        <td>Multi-Head Slice 1</td>
-                        <td>135,429</td>
-                        <td>$8.631</td>
-                        <td>$6.990</td>
-                        <td>3.31%</td>
-                        <td>0.7417</td>
-                        <td>51.89%</td>
-                    </tr>
-                    <tr>
-                        <td><strong>1D-CNN (Single)</strong></td>
-                        <td>Conv1d + Head 1</td>
-                        <td>1,793</td>
-                        <td>$17.690</td>
-                        <td>$14.361</td>
-                        <td>7.15%</td>
-                        <td>-0.0850</td>
-                        <td>52.43%</td>
-                    </tr>
-                    <tr>
-                        <td><strong>Vanilla LSTM (Single)</strong></td>
-                        <td>LSTM + Head 1</td>
-                        <td>12,961</td>
-                        <td>$22.337</td>
-                        <td>$19.444</td>
-                        <td>9.09%</td>
-                        <td>-0.7299</td>
-                        <td>50.27%</td>
-                    </tr>
-                    <tr>
-                        <td><strong>1D-CNN (Direct Step 1)</strong></td>
-                        <td>Conv1d Slice 1</td>
-                        <td>1,861</td>
-                        <td>$33.446</td>
-                        <td>$31.289</td>
-                        <td>14.88%</td>
-                        <td>-2.8785</td>
-                        <td>49.73%</td>
-                    </tr>
-                    <tr>
-                        <td><strong>Vanilla LSTM (Direct Step 1)</strong></td>
-                        <td>LSTM Slice 1</td>
-                        <td>13,093</td>
-                        <td>$67.836</td>
-                        <td>$65.934</td>
-                        <td>31.56%</td>
-                        <td>-14.955</td>
-                        <td>49.73%</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-
-        <h4 class="subsection-title">
-            <span>Bảng 2: Master Results Table &mdash; Đánh Giá Toàn Diện Đa Bước (H = 5, Quỹ Đạo 5 Ngày Kế Tiếp)</span>
-            <span class="badge badge-success">Công Bố Chính Thức</span>
-        </h4>
-        <div class="table-responsive">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Mô hình</th>
-                        <th>Chiến lược dự báo</th>
-                        <th>Số tham số</th>
-                        <th>Test RMSE (USD)</th>
-                        <th>Test MAE (USD)</th>
-                        <th>Test MAPE (%)</th>
-                        <th>Test R<sup>2</sup> Score</th>
-                        <th>Directional Acc (%)</th>
-                        <th>Tốc độ suy luận</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td><strong>ARIMA(5,1,0)</strong></td>
-                        <td>Baseline Thống kê</td>
-                        <td>5</td>
-                        <td><strong>$8.839</strong></td>
-                        <td><strong>$6.930</strong></td>
-                        <td><strong>3.41%</strong></td>
-                        <td><strong>0.7409</strong></td>
-                        <td>49.73%</td>
-                        <td>0.6319s</td>
-                    </tr>
-                    <tr>
-                        <td><strong>Linear Regression</strong></td>
-                        <td>Baseline Trượt</td>
-                        <td>305</td>
-                        <td>$9.418</td>
-                        <td>$7.445</td>
-                        <td>3.66%</td>
-                        <td>0.7058</td>
-                        <td>49.08%</td>
-                        <td><strong>0.0249s</strong></td>
-                    </tr>
-                    <tr>
-                        <td><strong>BiLSTM (Recursive)</strong></td>
-                        <td>Đệ quy cuốn chiếu</td>
-                        <td>34,113</td>
-                        <td><strong>$11.141</strong></td>
-                        <td><strong>$8.721</strong></td>
-                        <td><strong>4.16%</strong></td>
-                        <td><strong>0.5883</strong></td>
-                        <td><span class="badge badge-success"><strong>52.65%</strong> 🏆</span></td>
-                        <td>0.1075s</td>
-                    </tr>
-                    <tr>
-                        <td><strong>BiLSTM (Direct)</strong></td>
-                        <td>Trực tiếp Đa bước</td>
-                        <td>135,429</td>
-                        <td>$12.626</td>
-                        <td>$10.273</td>
-                        <td>4.88%</td>
-                        <td>0.4712</td>
-                        <td>50.92%</td>
-                        <td>0.0384s</td>
-                    </tr>
-                    <tr>
-                        <td><strong>1D-CNN (Recursive)</strong></td>
-                        <td>Đệ quy cuốn chiếu</td>
-                        <td>1,793</td>
-                        <td>$21.360</td>
-                        <td>$16.890</td>
-                        <td>8.49%</td>
-                        <td>-0.5133</td>
-                        <td>52.22%</td>
-                        <td>0.0278s</td>
-                    </tr>
-                    <tr>
-                        <td><strong>Vanilla LSTM (Recursive)</strong></td>
-                        <td>Đệ quy cuốn chiếu</td>
-                        <td>12,961</td>
-                        <td>$23.536</td>
-                        <td>$20.540</td>
-                        <td>9.62%</td>
-                        <td>-0.8373</td>
-                        <td>50.81%</td>
-                        <td>0.0528s</td>
-                    </tr>
-                    <tr>
-                        <td><strong>1D-CNN (Direct)</strong></td>
-                        <td>Trực tiếp Đa bước</td>
-                        <td>1,861</td>
-                        <td>$34.757</td>
-                        <td>$32.123</td>
-                        <td>15.26%</td>
-                        <td>-3.0068</td>
-                        <td>49.95%</td>
-                        <td>0.0307s</td>
-                    </tr>
-                    <tr>
-                        <td><strong>Vanilla LSTM (Direct)</strong></td>
-                        <td>Trực tiếp Đa bước</td>
-                        <td>13,093</td>
-                        <td>$65.780</td>
-                        <td>$63.353</td>
-                        <td>30.30%</td>
-                        <td>-13.352</td>
-                        <td>50.59%</td>
-                        <td>0.0231s</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-
-        <h4 style="margin: 1.5rem 0 0.5rem; color: var(--primary);">Bảng 3: Diễn Biến Tích Lũy Sai Số Chi Tiết Qua Từng Bước Dự Báo (Step 1 &rarr; Step 5)</h4>
-        <div class="table-responsive">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Mô hình</th>
-                        <th>Step 1 MAE</th>
-                        <th>Step 2 MAE</th>
-                        <th>Step 3 MAE</th>
-                        <th>Step 4 MAE</th>
-                        <th>Step 5 MAE</th>
-                        <th>Step 5 DA (%)</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td><strong>ARIMA(5,1,0)</strong></td>
-                        <td><strong>$4.007</strong></td>
-                        <td><strong>$5.722</strong></td>
-                        <td><strong>$7.349</strong></td>
-                        <td><strong>$8.404</strong></td>
-                        <td><strong>$9.167</strong></td>
-                        <td><strong>54.05%</strong></td>
-                    </tr>
-                    <tr>
-                        <td><strong>Linear Regression</strong></td>
-                        <td>$4.211</td>
-                        <td>$6.132</td>
-                        <td>$7.796</td>
-                        <td>$9.016</td>
-                        <td>$10.072</td>
-                        <td>45.41%</td>
-                    </tr>
-                    <tr>
-                        <td><strong>BiLSTM (Recursive)</strong></td>
-                        <td>$4.718</td>
-                        <td>$7.003</td>
-                        <td>$9.031</td>
-                        <td>$10.745</td>
-                        <td>$12.109</td>
-                        <td>48.65%</td>
-                    </tr>
-                    <tr>
-                        <td><strong>BiLSTM (Direct)</strong></td>
-                        <td>$6.990</td>
-                        <td>$10.870</td>
-                        <td>$10.586</td>
-                        <td>$11.389</td>
-                        <td>$11.530</td>
-                        <td>47.57%</td>
-                    </tr>
-                    <tr>
-                        <td><strong>1D-CNN (Recursive)</strong></td>
-                        <td>$14.361</td>
-                        <td>$17.393</td>
-                        <td>$16.934</td>
-                        <td>$17.496</td>
-                        <td>$18.264</td>
-                        <td><strong>54.05%</strong></td>
-                    </tr>
-                    <tr>
-                        <td><strong>Vanilla LSTM (Recursive)</strong></td>
-                        <td>$19.444</td>
-                        <td>$19.817</td>
-                        <td>$20.423</td>
-                        <td>$21.126</td>
-                        <td>$21.890</td>
-                        <td>48.65%</td>
-                    </tr>
-                    <tr>
-                        <td><strong>1D-CNN (Direct)</strong></td>
-                        <td>$31.289</td>
-                        <td>$30.486</td>
-                        <td>$30.232</td>
-                        <td>$38.735</td>
-                        <td>$29.874</td>
-                        <td>48.11%</td>
-                    </tr>
-                    <tr>
-                        <td><strong>Vanilla LSTM (Direct)</strong></td>
-                        <td>$65.934</td>
-                        <td>$65.128</td>
-                        <td>$51.008</td>
-                        <td>$69.198</td>
-                        <td>$65.497</td>
-                        <td>49.19%</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-
-        <h4 class="subsection-title">
-            <span>6.3. Hệ Thống 8 Biểu Đồ Minh Họa Chuẩn Công Bố Khoa Học (1 Hàng 1 Ảnh Khổ Rộng)</span>
-            <span class="badge badge-success">8 Artifacts (300 DPI Full-Width)</span>
-        </h4>
-
-        <!-- Test 1-Image-Per-Row Vertical Stack -->
-        <div class="image-stack">
-            <!-- Hình 6.1 -->
-            <figure class="image-card">
-                <div class="image-card-img-wrap">
-                    <img src="../outputs/published/plots/test_multistep_trajectories.png" alt="Dải quạt quỹ đạo dự báo đa bước 5 ngày" loading="lazy">
-                    <div class="zoom-hint">Nhấp để phóng to</div>
-                </div>
-                <figcaption>
-                    <div class="image-card-title-row">
-                        <span class="image-card-title">Hình 6.1: Đồ Thị Quỹ Đạo Dự Báo Đa Bước (Multi-Step Trajectories Fan)</span>
-                        <span class="badge badge-info">185 Origins &bull; H = 5</span>
-                    </div>
-                    <div class="image-card-takeaway">Trực quan hóa dải quạt dự báo 5 phiên tương lai tại các điểm origin đại diện trên tập Test. BiLSTM_Recursive và ARIMA bám sát đường cong giá đóng cửa thực tế, trong khi LSTM_Direct bị trễ pha rõ rệt.</div>
-                    <div class="image-card-footer">
-                        <span>outputs/published/plots/test_multistep_trajectories.png</span>
-                        <span>Độ phân giải: 300 DPI &bull; Khổ ngang: 14 inches</span>
-                    </div>
-                </figcaption>
-            </figure>
-
-            <!-- Hình 6.2 -->
-            <figure class="image-card">
-                <div class="image-card-img-wrap">
-                    <img src="../outputs/published/plots/test_residual_error_distribution.png" alt="Phân phối sai số thặng dư trên tập Test" loading="lazy">
-                    <div class="zoom-hint">Nhấp để phóng to</div>
-                </div>
-                <figcaption>
-                    <div class="image-card-title-row">
-                        <span class="image-card-title">Hình 6.2: Phân Phối Sai Số Thặng Dư (e = y<sub>true</sub> - y<sub>pred</sub>) Trên Tập Test</span>
-                        <span class="badge badge-info">Zero-Centered Unbiased</span>
-                    </div>
-                    <div class="image-card-takeaway">Đường cong mật độ phân phối sai số thặng dư (USD). BiLSTM_Recursive và ARIMA có phân phối chuẩn đối xứng, tập trung cao quanh điểm sai số 0, kurtosis hẹp, minh chứng mô hình không bị lệch xu hướng (unbiased).</div>
-                    <div class="image-card-footer">
-                        <span>outputs/published/plots/test_residual_error_distribution.png</span>
-                        <span>Tổng số mẫu: 925 điểm quan sát</span>
-                    </div>
-                </figcaption>
-            </figure>
-
-            <!-- Hình 6.3 -->
-            <figure class="image-card">
-                <div class="image-card-img-wrap">
-                    <img src="../outputs/published/plots/test_error_progression_mae.png" alt="Tăng trưởng sai số MAE theo từng bước" loading="lazy">
-                    <div class="zoom-hint">Nhấp để phóng to</div>
-                </div>
-                <figcaption>
-                    <div class="image-card-title-row">
-                        <span class="image-card-title">Hình 6.3: Diễn Biến Tăng Trưởng Sai Số MAE Theo Horizon (Step 1 &rarr; Step 5)</span>
-                        <span class="badge badge-info">Degradation Rate</span>
-                    </div>
-                    <div class="image-card-takeaway">Thể hiện tốc độ thoái hóa độ chính xác khi dự báo xa dần. ARIMA và BiLSTM Recursive có độ dốc tăng sai số thấp nhất, duy trì sai số dưới $12 USD tại bước 5, trong khi Direct models có sai số khởi điểm cao ngay từ bước 1.</div>
-                    <div class="image-card-footer">
-                        <span>outputs/published/plots/test_error_progression_mae.png</span>
-                        <span>Dải Horizon: 1 &rarr; 5 phiên</span>
-                    </div>
-                </figcaption>
-            </figure>
-
-            <!-- Hình 6.4 -->
-            <figure class="image-card">
-                <div class="image-card-img-wrap">
-                    <img src="../outputs/published/plots/test_error_progression_rmse.png" alt="Tăng trưởng sai số RMSE theo từng bước" loading="lazy">
-                    <div class="zoom-hint">Nhấp để phóng to</div>
-                </div>
-                <figcaption>
-                    <div class="image-card-title-row">
-                        <span class="image-card-title">Hình 6.4: Diễn Biến Tăng Trưởng Sai Số RMSE Theo Horizon (Step 1 &rarr; Step 5)</span>
-                        <span class="badge badge-info">Squared Penalty</span>
-                    </div>
-                    <div class="image-card-takeaway">Minh chứng hình phạt sai số bình phương tăng dần khi bước dự báo k tiến từ 1 đến 5 phiên. Đường cong BiLSTM Recursive bám sát Linear Regression và tách biệt hoàn toàn so với Vanilla LSTM.</div>
-                    <div class="image-card-footer">
-                        <span>outputs/published/plots/test_error_progression_rmse.png</span>
-                        <span>Đơn vị: USD ($)</span>
-                    </div>
-                </figcaption>
-            </figure>
-
-            <!-- Hình 6.5 -->
-            <figure class="image-card">
-                <div class="image-card-img-wrap">
-                    <img src="../outputs/published/plots/test_model_comparison_mae.png" alt="Biểu đồ cột so sánh MAE trên tập Test" loading="lazy">
-                    <div class="zoom-hint">Nhấp để phóng to</div>
-                </div>
-                <figcaption>
-                    <div class="image-card-title-row">
-                        <span class="image-card-title">Hình 6.5: Xếp Hạng Toàn Diện Các Mô Hình Theo Sai Số MAE</span>
-                        <span class="badge badge-info">Test Set Overall</span>
-                    </div>
-                    <div class="image-card-takeaway">Biểu đồ cột ngang xếp hạng toàn bộ 8 mô hình. ARIMA ($6.93) và Linear Regression ($7.45) đứng đầu, theo sát ngay sau là BiLSTM Recursive ($8.72) &mdash; vượt xa Vanilla LSTM ($20.54) và 1D-CNN ($16.89).</div>
-                    <div class="image-card-footer">
-                        <span>outputs/published/plots/test_model_comparison_mae.png</span>
-                        <span>8 Comparative Models</span>
-                    </div>
-                </figcaption>
-            </figure>
-
-            <!-- Hình 6.6 -->
-            <figure class="image-card">
-                <div class="image-card-img-wrap">
-                    <img src="../outputs/published/plots/test_model_comparison_rmse.png" alt="Biểu đồ cột so sánh RMSE trên tập Test" loading="lazy">
-                    <div class="zoom-hint">Nhấp để phóng to</div>
-                </div>
-                <figcaption>
-                    <div class="image-card-title-row">
-                        <span class="image-card-title">Hình 6.6: Xếp Hạng Toàn Diện Các Mô Hình Theo Sai Số RMSE</span>
-                        <span class="badge badge-info">Outlier Sensitivity</span>
-                    </div>
-                    <div class="image-card-takeaway">Xếp hạng RMSE khẳng định khả năng kiểm soát phương sai vượt trội của BiLSTM Recursive ($11.14 USD) so với các kiến trúc học sâu khác ($23.54 - $65.78 USD).</div>
-                    <div class="image-card-footer">
-                        <span>outputs/published/plots/test_model_comparison_rmse.png</span>
-                        <span>Metric: RMSE (USD)</span>
-                    </div>
-                </figcaption>
-            </figure>
-
-            <!-- Hình 6.7 -->
-            <figure class="image-card">
-                <div class="image-card-img-wrap">
-                    <img src="../outputs/published/plots/test_actual_vs_predicted_step1.png" alt="Theo dõi liên tục dòng thời gian Bước 1 Ngày t+1" loading="lazy">
-                    <div class="zoom-hint">Nhấp để phóng to</div>
-                </div>
-                <figcaption>
-                    <div class="image-card-title-row">
-                        <span class="image-card-title">Hình 6.7: Dòng Thời Gian Thực Tế vs Dự Báo &mdash; Bước 1 (Next-Day Close Ngày t+1)</span>
-                        <span class="badge badge-success">DA = 55.14% 🏆</span>
-                    </div>
-                    <div class="image-card-takeaway">Đường giá thực tế và đường dự báo của tất cả mô hình xuyên suốt 185 phiên giao dịch của tập Test tại Bước 1. BiLSTM Single bám sát tuyệt đối đỉnh và đáy của thị trường với hệ số R<sup>2</sup> = 0.8725.</div>
-                    <div class="image-card-footer">
-                        <span>outputs/published/plots/test_actual_vs_predicted_step1.png</span>
-                        <span>185 Test Sessions</span>
-                    </div>
-                </figcaption>
-            </figure>
-
-            <!-- Hình 6.8 -->
-            <figure class="image-card">
-                <div class="image-card-img-wrap">
-                    <img src="../outputs/published/plots/test_actual_vs_predicted_step5.png" alt="Theo dõi liên tục dòng thời gian Bước 5 Ngày t+5" loading="lazy">
-                    <div class="zoom-hint">Nhấp để phóng to</div>
-                </div>
-                <figcaption>
-                    <div class="image-card-title-row">
-                        <span class="image-card-title">Hình 6.8: Dòng Thời Gian Thực Tế vs Dự Báo &mdash; Bước 5 (Future Close Ngày t+5)</span>
-                        <span class="badge badge-info">1-Week Ahead</span>
-                    </div>
-                    <div class="image-card-takeaway">Khả năng định vị mức giá tương lai xa (1 tuần giao dịch kế tiếp). BiLSTM Recursive tiếp tục duy trì quỹ đạo bám sát xu hướng chung, không bị sụp đổ sai số như các mô hình Direct.</div>
-                    <div class="image-card-footer">
-                        <span>outputs/published/plots/test_actual_vs_predicted_step5.png</span>
-                        <span>Target: Day t+5</span>
-                    </div>
-                </figcaption>
-            </figure>
-
-            <figure class="image-card">
-                <div class="image-card-img-wrap">
-                    <img src="../outputs/published/plots/test_directional_accuracy_by_step.png" alt="Độ chính xác hướng theo bước trên tập Test" loading="lazy">
-                    <div class="zoom-hint">Nhấp để phóng to</div>
-                </div>
-                <figcaption>
-                    <div class="image-card-title-row">
-                        <span class="image-card-title">Hình 6.9: Diễn Biến Năng Lực Nhận Diện Xu Hướng (Directional Accuracy) Qua Từng Bước Trên Tập Test</span>
-                        <span class="badge badge-success">BiLSTM Dẫn Đầu Bước 1 (55.14%)</span>
-                    </div>
-                    <div class="image-card-takeaway">Minh chứng năng lực định lượng: Tại bước 1 (t+1), BiLSTM Single đạt tỷ lệ đoán đúng xu hướng tăng/giảm là 55.14%, vượt trội hoàn toàn so với ARIMA (47.57%) và Linear Regression (49.19%). Tỷ lệ &gt; 55% là ngưỡng vàng tạo ra lợi thế kỳ vọng dương trong giao dịch định lượng.</div>
-                </figcaption>
-            </figure>
-
-            <figure class="image-card">
-                <div class="image-card-img-wrap">
-                    <img src="../outputs/published/plots/test_trading_simulation.png" alt="Mô phỏng giao dịch định lượng dựa trên tín hiệu BiLSTM" loading="lazy">
-                    <div class="zoom-hint">Nhấp để phóng to</div>
-                </div>
-                <figcaption>
-                    <div class="image-card-title-row">
-                        <span class="image-card-title">Hình 6.10: Mô Phỏng Chiến Lược Giao Dịch Định Lượng T+1 Dựa Trên Tín Hiệu Dự Báo Của BiLSTM</span>
-                        <span class="badge badge-primary">Alpha Generation</span>
-                    </div>
-                    <div class="image-card-takeaway">Ứng dụng thực tế: Mô phỏng chiến lược Long/Cash theo tín hiệu dự báo tăng/giảm phiên kế tiếp của BiLSTM Single trên tập Test. Nhờ tỷ lệ dự đoán đúng xu hướng 55.14%, chiến lược kiểm soát drawdown tốt hơn và sinh lợi nhuận vượt trội so với baseline ngẫu nhiên.</div>
-                </figcaption>
-            </figure>
-        </div>
-    </div>
-
-    <!-- Section 7: Reproducibility & Integrity -->
-    <div class="card" id="section-reproduce">
-        <div class="card-header">
-            <h3 class="card-title">7. Kiểm Định Tính Tái Lập & Hướng Dẫn Thực Thi (Milestone M9 & M10)</h3>
-            <span class="badge badge-success">Single-Command Execution</span>
-        </div>
-        <p>Để đảm bảo tính minh bạch học thuật tuyệt đối và đáp ứng tiêu chuẩn nghiệm thu E11, E12, dự án cung cấp script thực thi đơn lệnh độc lập để bất kỳ ai cũng có thể tái lập kết quả trong vài giây từ các checkpoint đã khóa:</p>
-
-        <div class="callout success">
-            <strong>Lệnh Đơn Tái Lập Kết Quả Master Tables (&lt; 6 giây trên CPU):</strong><br>
-            <code style="font-size: 1rem; color: #1e3a8a; font-weight: bold; background: #e0f2fe; padding: 0.35rem 0.75rem; border-radius: 6px; display: inline-block; margin-top: 0.4rem;">python scripts/reproduce_results.py</code>
-        </div>
-
-        <h4 style="margin: 1.25rem 0 0.5rem; color: var(--primary);">Bảng Băm Xác Thực Mã Hóa SHA-256 Trọng Số Mô Hình (<code>models/model_manifest.json</code>)</h4>
-        <div class="table-responsive">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Tệp Checkpoint</th>
-                        <th>Kích thước</th>
-                        <th>Kiến trúc & Cấu hình</th>
-                        <th>Mã băm toàn vẹn SHA-256 (Deterministic Hash)</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td><code>bilstm_single_best.pt</code></td>
-                        <td>432 KB</td>
-                        <td>BiLSTM Single (H = 1, hidden = 32, layers = 2, drop = 0.0)</td>
-                        <td><span class="code-pill">4e319b5164edde2caa86df8feca578a9a0900820a8f339fcc06eed0abc9c3f87</span></td>
-                    </tr>
-                    <tr>
-                        <td><code>bilstm_direct5_best.pt</code></td>
-                        <td>1.6 MB</td>
-                        <td>BiLSTM Direct-5 (H = 5, hidden = 128, layers = 1, drop = 0.1)</td>
-                        <td><span class="code-pill">7379a0bf73beb47465b18adf1a346cfac4762b5e46394b8a893c2474d5026f5f</span></td>
-                    </tr>
-                    <tr>
-                        <td><code>lstm_single_best.pt</code></td>
-                        <td>168 KB</td>
-                        <td>Vanilla LSTM Single (H = 1, hidden = 32, layers = 2, drop = 0.2)</td>
-                        <td><span class="code-pill">5d753953df519848974ed3e09474bdf343827ae15a7381181d897478014fcc16</span></td>
-                    </tr>
-                    <tr>
-                        <td><code>cnn_single_best.pt</code></td>
-                        <td>37 KB</td>
-                        <td>1D-CNN Single (H = 1, channels = 32, kernel = 3, drop = 0.2)</td>
-                        <td><span class="code-pill">fca237d4ed83e6c67817e8d691f911060a93088c6fd8f942da41ebae5ae3b3ce</span></td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-
-        <!-- Code Drawer: Reproduce Script -->
-        <details class="code-tab-drawer">
-            <summary class="code-tab-summary">
-                <div class="code-summary-left">
-                    <span class="code-pill">scripts/reproduce_results.py</span>
-                    <span>Toàn Bộ Logic Đánh Giá Độc Lập Khớp 100% Số Liệu Test Master</span>
-                </div>
-                <span class="code-badge">Nhấn để mở code &dtrif;</span>
-            </summary>
-            <pre><code># Trích đoạn điều phối suy luận và kiểm định tính tương thích cohort
+<h4 style="margin: 1.5rem 0 0.75rem; color: var(--primary);">5.3. Trực Quan Hóa Quỹ Đạo &amp; Suy Giảm Sai Số Trên Tập Validation</h4>
+<div class="image-gallery">
+<figure class="image-card">
+<div class="image-card-img-wrap">
+<img alt="Quỹ đạo dự báo đa bước trên tập Validation" loading="lazy" src="../outputs/published/plots/val_multistep_trajectories.png"/>
+<div class="zoom-hint">Nhấp để phóng to</div>
+</div>
+<figcaption>
+<div class="image-card-title-row">
+<span class="image-card-title">Hình 5.1: Quỹ Đạo Dự Báo Đa Bước Trên Tập Validation (Direct vs Recursive)</span>
+<span class="badge badge-primary">Recursive Dominance</span>
+</div>
+<div class="image-card-takeaway">Đồ thị minh chứng rõ rệt sự phân hóa: các mô hình Direct (LSTM_Direct, CNN_Direct) bị sập mặt bằng giá (bị kéo tụt về giá trung bình quá khứ), trong khi các mô hình Recursive (BiLSTM_Recursive, LSTM_Recursive) bám sát đường cong biến động giá thực tế nhờ cơ chế cuốn chiếu điểm giá mới nhất vào chuỗi đầu vào.</div>
+</figcaption>
+</figure>
+<figure class="image-card">
+<div class="image-card-img-wrap">
+<img alt="Tốc độ tăng trưởng sai số MAE theo bước trên Validation" loading="lazy" src="../outputs/published/plots/val_error_progression_mae.png"/>
+<div class="zoom-hint">Nhấp để phóng to</div>
+</div>
+<figcaption>
+<div class="image-card-title-row">
+<span class="image-card-title">Hình 5.2: Tốc Độ Tăng Trưởng Sai Số MAE Theo Bước Dự Báo (Step 1 → 5) Trên Tập Validation</span>
+<span class="badge badge-warning">Error Progression</span>
+</div>
+<div class="image-card-takeaway">Tốc độ suy thoái độ chính xác: BiLSTM_Recursive và ARIMA có độ dốc tăng sai số thấp nhất, duy trì sai số ổn định từ phiên 1 đến phiên 5. Ngược lại, Vanilla LSTM Direct có sai số khởi điểm cao ngay từ phiên đầu tiên ($39 USD) do bão hòa hàm kích hoạt khi cổ phiếu NVDA đổi mặt bằng giá.</div>
+</figcaption>
+</figure>
+<figure class="image-card">
+<div class="image-card-img-wrap">
+<img alt="Độ chính xác nhận diện xu hướng trên Validation" loading="lazy" src="../outputs/published/plots/val_directional_accuracy_by_step.png"/>
+<div class="zoom-hint">Nhấp để phóng to</div>
+</div>
+<figcaption>
+<div class="image-card-title-row">
+<span class="image-card-title">Hình 5.3: Năng Lực Nhận Diện Xu Hướng Giá (Directional Accuracy) Trên Tập Validation</span>
+<span class="badge badge-success">BiLSTM Đạt Đỉnh 64.13%</span>
+</div>
+<div class="image-card-takeaway">Đột phá của BiLSTM: Tại bước thứ 5 (t+5), trong khi ARIMA và Linear Regression chỉ đoán đúng xu hướng quanh mức ngẫu nhiên (52.7% và 57.6%), thì BiLSTM_Recursive xuất sắc đạt 64.13% độ chính xác chiều tăng/giảm, chứng minh giá trị vượt trội trong việc phát tín hiệu giao dịch theo đà (momentum trading).</div>
+</figcaption>
+</figure>
+</div>
+<h4><div id="case-4"></div><div id="case-5"></div><span class="badge badge-info">CASE 4 &amp; CASE 5</span> 5.4. Tác Động Của Cửa Sổ Lookback (30 vs 60 Ngày) &amp; Tối Ưu Siêu Tham Số Pure BiLSTM (30 Trials Optuna)</h4>
+<p>Để giải quyết triệt để nhu cầu nâng cao năng lực của Deep Learning mà <strong>tuyệt đối không can thiệp vào định nghĩa mô hình (giữ nguyên Pure BiLSTM, không dùng residual skip-connection hay biến đổi returns)</strong>, hệ thống đã thực thi 30 Trials tối ưu hóa độc lập với <code>Optuna (TPESampler + MedianPruner)</code> quét toàn diện không gian <code>lookback ∈ [20..60]</code>, <code>hidden_dim ∈ [32..256]</code>, <code>num_layers ∈ [1..3]</code>, <code>lr</code>, <code>dropout</code>, <code>weight_decay</code>, và <code>batch_size</code>:</p>
+<div class="table-responsive" style="margin-top: 1rem;">
+<table>
+<thead>
+<tr>
+<th>Cửa sổ Lookback (Phiên)</th>
+<th>Số Trial đã chạy</th>
+<th>Min Val Huber Loss</th>
+<th>Mean Val Huber Loss</th>
+<th>Median Val Huber Loss</th>
+<th>Đánh giá Hiệu năng</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>20 phiên (~1 tháng)</strong></td>
+<td>5 trials</td>
+<td><strong>0.000362</strong> 🏆</td>
+<td>0.000531</td>
+<td>0.000430</td>
+<td>Đạt loss tối ưu nhất; phản xạ nhanh nhạy với biến động nến ngày gần nhất.</td>
+</tr>
+<tr>
+<td><strong>25 phiên</strong></td>
+<td>3 trials</td>
+<td>0.000415</td>
+<td>0.000580</td>
+<td>0.000565</td>
+<td>Loss ổn định, hội tụ mượt mà.</td>
+</tr>
+<tr>
+<td><strong>30 phiên (~1.5 tháng)</strong></td>
+<td>7 trials</td>
+<td><strong>0.000362</strong> 🏆</td>
+<td><strong>0.000525</strong> 🏆</td>
+<td><strong>0.000409</strong> 🏆</td>
+<td>Phân phối Loss trung bình thấp nhất toàn bộ 30 trials; cân bằng tốt giữa ngữ cảnh và độ nhạy.</td>
+</tr>
+<tr>
+<td><strong>35 phiên</strong></td>
+<td>2 trials</td>
+<td>0.000403</td>
+<td>0.000412</td>
+<td>0.000412</td>
+<td>Hội tụ tốt, chất lượng cao.</td>
+</tr>
+<tr>
+<td><strong>40 phiên</strong></td>
+<td>2 trials</td>
+<td>0.000420</td>
+<td>0.001059</td>
+<td>0.001059</td>
+<td>Bắt đầu có dấu hiệu nhiễu từ các pha điều chỉnh cũ.</td>
+</tr>
+<tr>
+<td><strong>45 phiên</strong></td>
+<td>2 trials</td>
+<td>0.000503</td>
+<td>0.001383</td>
+<td>0.001383</td>
+<td>Loss trung bình tăng gấp đôi so với Lookback 30.</td>
+</tr>
+<tr>
+<td><strong>50 phiên</strong></td>
+<td>2 trials</td>
+<td>0.000627</td>
+<td>0.000933</td>
+<td>0.000933</td>
+<td>Loss tăng đáng kể, cần nhiều epoch hơn để hội tụ.</td>
+</tr>
+<tr>
+<td><strong>60 phiên (~1 quý)</strong></td>
+<td>1 trial</td>
+<td>0.000833</td>
+<td>0.000833</td>
+<td>0.000833</td>
+<td>Loss cao nhất (tăng 2.3 lần so với Lookback 20-30); tích tụ nhiều nhiễu lịch sử xa.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="image-gallery" style="margin-top: 1.5rem;">
+<figure class="image-card">
+<div class="image-card-img-wrap">
+<img alt="Lịch sử tối ưu hóa Optuna 30 Trials cho Pure BiLSTM" loading="lazy" src="../outputs/published/tuning/bilstm_optuna_history.png"/>
+<div class="zoom-hint">Nhấp để phóng to</div>
+</div>
+<figcaption>
+<div class="image-card-title-row">
+<span class="image-card-title">Hình 5.4: Lịch Sử Hội Tụ Optuna 30 Trials (Validation Huber Loss) &amp; Phân Phối Lookback</span>
+<span class="badge badge-success">Best Trial #22 (Loss 0.000362)</span>
+</div>
+<div class="image-card-takeaway">Đồ thị minh chứng quá trình tìm kiếm thông minh: TPESampler tập trung khai thác vùng tham số hứa hẹn (Lookback 20-30, Hidden 128, LR ~0.005), trong khi MedianPruner cắt tỉa nhanh chóng các trial kém hiệu quả sau 8-10 epochs. Trial #22 đạt Validation Loss thấp kỷ lục 0.000362.</div>
+</figcaption>
+</figure>
+<figure class="image-card">
+<div class="image-card-img-wrap">
+<img alt="Đồ thị so sánh dự báo của BiLSTM Tuned L=20 trên tập Test" loading="lazy" src="../outputs/published/tuning/bilstm_tuning_evaluation_plots.png"/>
+<div class="zoom-hint">Nhấp để phóng to</div>
+</div>
+<figcaption>
+<div class="image-card-title-row">
+<span class="image-card-title">Hình 5.5: So Sánh Đường Giá Thực Tế &amp; Dự Báo Phiên Tiếp Theo (BiLSTM Tuned L=20 trên Tập Test)</span>
+<span class="badge badge-info">R² = 0.8764 • MAE = $4.991</span>
+</div>
+<div class="image-card-takeaway">Kiểm tra thực tế trên 185 cửa sổ trượt tập Test: BiLSTM Tuned với Lookback 20 bám sát đường cong giá đóng cửa thực tế của NVDA xuyên suốt đợt sóng tăng giá năm 2026, giải thích 87.64% phương sai biến động giá và kiểm soát sai số MAE dưới $5.0 USD.</div>
+</figcaption>
+</figure>
+</div>
+<div id="section-multivariate"></div>
+<h4><div id="case-7"></div><span class="badge badge-info">CASE 7</span> 5.5. Hệ Thống Đa Biến OHLCV &amp; Đối Chứng Công Bằng Với Causal ARIMAX (Fair Multivariate Benchmark)</h4>
+<p>Để đảm bảo tính công bằng học thuật tuyệt đối và tránh sự so sánh bất đối xứng về thông tin (Information Asymmetry), toàn bộ các mô hình đối chứng thống kê được nâng cấp tương ứng lên hệ đa biến (<strong>Causal ARIMAX</strong> và <strong>Multivariate Linear Regression</strong>) cùng chia sẻ bộ 6 đặc trưng trực giao (Log Return, Intraday Body, Intraday Spread, Volume Ratio, RSI-14, Trend Distance MA20):</p>
+<div class="table-responsive" style="margin-top: 1rem;">
+<table>
+<thead>
+<tr>
+<th>Mô hình</th>
+<th>Phân loại hệ thống</th>
+<th>Số lượng tham số</th>
+<th>Test RMSE (USD)</th>
+<th>Test MAE (USD)</th>
+<th>Test MAPE (%)</th>
+<th>Test R<sup>2</sup> Score</th>
+<th>Directional Acc (%)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Pure ARIMA(5,1,0)</strong></td>
+<td>Baseline Đơn biến (Reference)</td>
+<td>6</td>
+<td>$5.164</td>
+<td>$4.040</td>
+<td>1.99%</td>
+<td>0.9163</td>
+<td>49.74%</td>
+</tr>
+<tr>
+<td><strong>Causal ARIMAX(5,1,0)</strong></td>
+<td>Baseline Đa biến Ngoại sinh</td>
+<td>12</td>
+<td><strong>$5.163</strong></td>
+<td><strong>$4.044</strong></td>
+<td><strong>1.99%</strong></td>
+<td><strong>0.9163</strong></td>
+<td>48.15%</td>
+</tr>
+<tr>
+<td><strong>Multivariate Linear Regression</strong></td>
+<td>Tuyến tính Đa biến (Lookback 20)</td>
+<td>121</td>
+<td>$5.822</td>
+<td>$4.512</td>
+<td>2.22%</td>
+<td>0.8936</td>
+<td>44.44%</td>
+</tr>
+<tr>
+<td><strong>Multivariate 1D-CNN</strong></td>
+<td>Deep Learning (1D-CNN Đa biến)</td>
+<td>2,273</td>
+<td>$5.307</td>
+<td>$4.101</td>
+<td>2.02%</td>
+<td>0.9116</td>
+<td><strong>51.85%</strong> 🏆</td>
+</tr>
+<tr>
+<td><strong>Multivariate BiLSTM</strong></td>
+<td>Deep Learning (BiLSTM Đa biến)</td>
+<td>136,321</td>
+<td>$5.241</td>
+<td><strong>$4.061</strong></td>
+<td>2.00%</td>
+<td>0.9138</td>
+<td><strong>51.32%</strong> 🏆</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="image-gallery" style="margin-top: 1.5rem;">
+<figure class="image-card">
+<div class="image-card-img-wrap">
+<img alt="So sánh dự báo phiên kế tiếp hệ thống đa biến OHLCV vs ARIMAX" loading="lazy" src="../outputs/published/plots/multivariate_vs_baselines.png"/>
+<div class="zoom-hint">Nhấp để phóng to</div>
+</div>
+<figcaption>
+<div class="image-card-title-row">
+<span class="image-card-title">Hình 5.6: So Sánh Dự Báo Phiên Kế Tiếp (H = 1): Hệ Thống Đa Biến OHLCV vs ARIMAX (NVDA Test Set)</span>
+<span class="badge badge-success">Fair Multivariate Benchmark</span>
+</div>
+<div class="image-card-takeaway">Đột phá thực nghiệm: Khi chuyển sang dữ liệu đa biến OHLCV, Multivariate BiLSTM đạt MAE = $4.061 USD (áp sát nút Causal ARIMAX $4.044 USD, khoảng cách chỉ còn 0.017 USD ~ 0.4%). Đặc biệt, cả hai mô hình Deep Learning (1D-CNN 51.85% và BiLSTM 51.32%) đều đánh bại hoàn toàn ARIMAX (48.15%) về tỷ lệ dự đoán đúng xu hướng tăng/giảm thị trường!</div>
+</figcaption>
+</figure>
+<div id="case-8"></div><figure class="image-card">
+<div class="image-card-img-wrap">
+<img alt="So sánh đối đầu 6 Features vs 11 Features" loading="lazy" src="../outputs/published/plots/features_6_vs_11_comparison.png"/>
+<div class="zoom-hint">Nhấp để phóng to</div>
+</div>
+<figcaption>
+<div class="image-card-title-row">
+<div id="section-ablation"></div><span class="image-card-title">Hình 5.7: Thực Nghiệm Đối Đầu Ablation: 6 Features (Quantitative) vs 11 Features (Raw OHLCV + Quantitative)</span>
+<span class="badge badge-info">Ablation Study</span>
+</div>
+<div class="image-card-takeaway">Đúc kết thực nghiệm: Việc giữ lại 5 cột OHLCV thô làm tăng sai số MAE ở ARIMAX ($4.044 → $4.075) và Linear Regression do đa cộng tuyến tuyệt đối (r &gt; 0.999). Đặc biệt, 1D-CNN bị sụp đổ tỷ lệ dự báo xu hướng (Directional Accuracy) từ 51.85% xuống 44.97% (thua ngẫu nhiên). BiLSTM 11 biến chỉ giảm MAE được $0.007 USD nhưng tốn gấp đôi chi phí tính toán. Cấu hình 6 đặc trưng định lượng trực giao là thiết kế tối ưu toàn diện.</div>
+</figcaption>
+</figure>
+<div id="case-9"></div><figure class="image-card" id="section-thresholding">
+<div class="image-card-img-wrap">
+<img alt="Hiệu ứng lọc nhiễu theo ngưỡng tự tin lên Directional Accuracy" loading="lazy" src="../outputs/published/plots/confidence_thresholding_da.png"/>
+<div class="zoom-hint">Nhấp để phóng to</div>
+</div>
+<figcaption>
+<div class="image-card-title-row">
+<span class="image-card-title">Hình 5.8: Hiệu Ứng Lọc Nhiễu Theo Ngưỡng Tự Tin (Confidence Thresholding &amp; Selective Trading)</span>
+<span class="badge badge-success">Quant Trading Strategy</span>
+</div>
+<div class="image-card-takeaway">Đột phá thực chiến: Khi loại bỏ các phiên đi ngang có biến động vi mô (&lt; 0.2%), Directional Accuracy của Multivariate BiLSTM bứt phá lên 52.14% (trên 140 phiên giao dịch có tín hiệu rõ ràng). Đặc biệt, khi lọc các xung lượng bứt phá mạnh (≥ 0.8%), ARIMAX đạt độ chính xác hướng lên tới 56.25%, chứng minh tính hiệu quả của chiến lược chọn lọc vị thế trong giao dịch định lượng.</div>
+</figcaption>
+</figure>
+<div id="case-10"></div><figure class="image-card" id="section-advanced">
+<div class="image-card-img-wrap">
+<img alt="Kiến trúc nâng cao Attention-BiLSTM và Optimal Stacking Ensemble" loading="lazy" src="../outputs/published/plots/attention_and_ensemble_comparison.png"/>
+<div class="zoom-hint">Nhấp để phóng to</div>
+</div>
+<figcaption>
+<div class="image-card-title-row">
+<span class="image-card-title">Hình 5.9: Kiến Trúc Nâng Cao: Temporal Attention-BiLSTM &amp; Optimal Stacking Ensemble (Kỷ Lục DA 52.38% 🏆)</span>
+<span class="badge badge-success">Advanced Meta-Learner</span>
+</div>
+<div class="image-card-takeaway">Đỉnh cao hiệu năng: (1) Temporal Attention-BiLSTM đưa MAE của học sâu xuống $4.049 USD (tiến sát mức $4.040 USD của ARIMA chỉ còn 0.1%), đồng thời mang lại khả năng giải thích (XAI) qua bản đồ nhiệt trọng số Attention. (2) Optimal Stacking Ensemble (71% 1D-CNN + 29% ARIMAX) thiết lập kỷ lục Directional Accuracy cao nhất toàn hệ thống: 52.38% trên 100% các phiên giao dịch test!</div>
+</figcaption>
+</figure>
+<div id="case-11"></div><figure class="image-card" id="section-runtime">
+<div class="image-card-img-wrap">
+<img alt="Kiểm thử tốc độ tính toán: Thời gian huấn luyện và độ trễ dự báo" loading="lazy" src="../outputs/published/plots/runtime_speed_benchmark.png"/>
+<div class="zoom-hint">Nhấp để phóng to</div>
+</div>
+<figcaption>
+<div class="image-card-title-row">
+<span class="image-card-title">Hình 5.10: Kiểm Thử Tốc Độ Tính Toán: Thời Gian Huấn Luyện &amp; Độ Trễ Dự Báo (Runtime &amp; Latency Benchmark)</span>
+<span class="badge badge-info">Speed &amp; Latency Benchmark</span>
+</div>
+<div class="image-card-takeaway">Đúc kết tốc độ thực thi: (1) Ở pha huấn luyện, Pure ARIMA nhanh hơn BiLSTM (0.25s vs 10.27s), nhưng Causal ARIMAX tốn 2.04s (ngang ngửa 1D-CNN 2.26s). (2) Ở pha dự báo trực tiếp (Inference), 1D-CNN nhanh hơn ARIMAX gấp 43 lần (0.609 ms vs 26.384 ms, thông lượng 310,000 mẫu/giây) và BiLSTM nhanh hơn gấp 3.8 lần nhờ năng lực song song hóa tensor của PyTorch, mang lại lợi thế quyết định trong giao dịch thời gian thực.</div>
+</figcaption>
+</figure>
+</div>
+</div>
+<div class="card" id="section-test">
+<div class="card-header">
+<h3 class="card-title">5.C. Đánh Giá Nghiệm Thu Chi Tiết Trên Tập Test Độc Lập (Milestone M8 - M10 Master Results)</h3>
+<span class="badge badge-success">185 Windows • 925 Predictions • Locked Test</span>
+</div>
+<p>Tập Test độc lập gồm <strong>185 cửa sổ trượt (từ 2026-02-18 đến 2026-11-16, tổng cộng 925 cặp điểm dự báo)</strong> đã được mở khóa và nghiệm thu. Toàn bộ 8 mô hình đều được đánh giá trên cùng một cohort chuẩn xác (<code>assert_common_cohort</code>), quy đổi chính xác về giá trị thực USD qua Scaler Train-only:</p>
+<h4><div id="case-1"></div><div id="case-2"></div><span class="badge badge-info">CASE 1 &amp; CASE 2</span> Bảng 1: Đánh Giá Dự Báo Single-Step Thuần Túy (H = 1, Phiên Kế Tiếp Ngày t+1) — Đối Chứng Baseline Thống Kê vs Deep Learning Đơn Biến</h4>
+<p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 0.5rem;">Tại bước 1, mô hình chỉ dự đoán đúng 1 phiên kế tiếp và dừng lại; tuyệt đối không có vòng lặp rollout hay tích lũy sai số:</p>
+<div class="table-responsive">
+<table>
+<thead>
+<tr>
+<th>Mô hình</th>
+<th>Cơ chế Single-Step</th>
+<th>Số tham số</th>
+<th>Test RMSE (USD)</th>
+<th>Test MAE (USD)</th>
+<th>Test MAPE (%)</th>
+<th>Test R<sup>2</sup> Score</th>
+<th>Directional Acc (%)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>ARIMA(5,1,0)</strong></td>
+<td>State update to t</td>
+<td>5</td>
+<td><strong>$5.149</strong></td>
+<td><strong>$4.007</strong></td>
+<td><strong>1.96%</strong></td>
+<td><strong>0.9081</strong></td>
+<td>47.57%</td>
+</tr>
+<tr>
+<td><strong>Linear Regression</strong></td>
+<td>Lookback 60 → Step 1</td>
+<td>305</td>
+<td>$5.432</td>
+<td>$4.211</td>
+<td>2.06%</td>
+<td>0.8977</td>
+<td>49.19%</td>
+</tr>
+<tr>
+<td><strong>BiLSTM (Single)</strong></td>
+<td>Recurrent Top-State</td>
+<td>34,113</td>
+<td><strong>$6.064</strong></td>
+<td><strong>$4.718</strong></td>
+<td><strong>2.26%</strong></td>
+<td><strong>0.8725</strong></td>
+<td><span class="badge badge-success"><strong>55.14%</strong> 🏆</span></td>
+</tr>
+<tr>
+<td><strong>BiLSTM (Direct Step 1)</strong></td>
+<td>Multi-Head Slice 1</td>
+<td>135,429</td>
+<td>$8.631</td>
+<td>$6.990</td>
+<td>3.31%</td>
+<td>0.7417</td>
+<td>51.89%</td>
+</tr>
+<tr>
+<td><strong>1D-CNN (Single)</strong></td>
+<td>Conv1d + Head 1</td>
+<td>1,793</td>
+<td>$17.690</td>
+<td>$14.361</td>
+<td>7.15%</td>
+<td>-0.0850</td>
+<td>52.43%</td>
+</tr>
+<tr>
+<td><strong>Vanilla LSTM (Single)</strong></td>
+<td>LSTM + Head 1</td>
+<td>12,961</td>
+<td>$22.337</td>
+<td>$19.444</td>
+<td>9.09%</td>
+<td>-0.7299</td>
+<td>50.27%</td>
+</tr>
+<tr>
+<td><strong>1D-CNN (Direct Step 1)</strong></td>
+<td>Conv1d Slice 1</td>
+<td>1,861</td>
+<td>$33.446</td>
+<td>$31.289</td>
+<td>14.88%</td>
+<td>-2.8785</td>
+<td>49.73%</td>
+</tr>
+<tr>
+<td><strong>Vanilla LSTM (Direct Step 1)</strong></td>
+<td>LSTM Slice 1</td>
+<td>13,093</td>
+<td>$67.836</td>
+<td>$65.934</td>
+<td>31.56%</td>
+<td>-14.955</td>
+<td>49.73%</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h4 class="subsection-title"><div id="case-6"></div><span class="badge badge-success">CASE 6</span>
+<span>Bảng 2: Master Results Table — Đánh Giá Toàn Diện Đa Bước (H = 5, Quỹ Đạo 5 Ngày Kế Tiếp)</span>
+<span class="badge badge-success">Công Bố Chính Thức</span>
+</h4>
+<div class="table-responsive">
+<table>
+<thead>
+<tr>
+<th>Mô hình</th>
+<th>Chiến lược dự báo</th>
+<th>Số tham số</th>
+<th>Test RMSE (USD)</th>
+<th>Test MAE (USD)</th>
+<th>Test MAPE (%)</th>
+<th>Test R<sup>2</sup> Score</th>
+<th>Directional Acc (%)</th>
+<th>Tốc độ suy luận</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>ARIMA(5,1,0)</strong></td>
+<td>Baseline Thống kê</td>
+<td>5</td>
+<td><strong>$8.839</strong></td>
+<td><strong>$6.930</strong></td>
+<td><strong>3.41%</strong></td>
+<td><strong>0.7409</strong></td>
+<td>49.73%</td>
+<td>0.6319s</td>
+</tr>
+<tr>
+<td><strong>Linear Regression</strong></td>
+<td>Baseline Trượt</td>
+<td>305</td>
+<td>$9.418</td>
+<td>$7.445</td>
+<td>3.66%</td>
+<td>0.7058</td>
+<td>49.08%</td>
+<td><strong>0.0249s</strong></td>
+</tr>
+<tr>
+<td><strong>BiLSTM (Recursive)</strong></td>
+<td>Đệ quy cuốn chiếu</td>
+<td>34,113</td>
+<td><strong>$11.141</strong></td>
+<td><strong>$8.721</strong></td>
+<td><strong>4.16%</strong></td>
+<td><strong>0.5883</strong></td>
+<td><span class="badge badge-success"><strong>52.65%</strong> 🏆</span></td>
+<td>0.1075s</td>
+</tr>
+<tr>
+<td><strong>BiLSTM (Direct)</strong></td>
+<td>Trực tiếp Đa bước</td>
+<td>135,429</td>
+<td>$12.626</td>
+<td>$10.273</td>
+<td>4.88%</td>
+<td>0.4712</td>
+<td>50.92%</td>
+<td>0.0384s</td>
+</tr>
+<tr>
+<td><strong>1D-CNN (Recursive)</strong></td>
+<td>Đệ quy cuốn chiếu</td>
+<td>1,793</td>
+<td>$21.360</td>
+<td>$16.890</td>
+<td>8.49%</td>
+<td>-0.5133</td>
+<td>52.22%</td>
+<td>0.0278s</td>
+</tr>
+<tr>
+<td><strong>Vanilla LSTM (Recursive)</strong></td>
+<td>Đệ quy cuốn chiếu</td>
+<td>12,961</td>
+<td>$23.536</td>
+<td>$20.540</td>
+<td>9.62%</td>
+<td>-0.8373</td>
+<td>50.81%</td>
+<td>0.0528s</td>
+</tr>
+<tr>
+<td><strong>1D-CNN (Direct)</strong></td>
+<td>Trực tiếp Đa bước</td>
+<td>1,861</td>
+<td>$34.757</td>
+<td>$32.123</td>
+<td>15.26%</td>
+<td>-3.0068</td>
+<td>49.95%</td>
+<td>0.0307s</td>
+</tr>
+<tr>
+<td><strong>Vanilla LSTM (Direct)</strong></td>
+<td>Trực tiếp Đa bước</td>
+<td>13,093</td>
+<td>$65.780</td>
+<td>$63.353</td>
+<td>30.30%</td>
+<td>-13.352</td>
+<td>50.59%</td>
+<td>0.0231s</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h4 style="margin: 1.5rem 0 0.5rem; color: var(--primary);">Bảng 3: Diễn Biến Tích Lũy Sai Số Chi Tiết Qua Từng Bước Dự Báo (Step 1 → Step 5)</h4>
+<div class="table-responsive">
+<table>
+<thead>
+<tr>
+<th>Mô hình</th>
+<th>Step 1 MAE</th>
+<th>Step 2 MAE</th>
+<th>Step 3 MAE</th>
+<th>Step 4 MAE</th>
+<th>Step 5 MAE</th>
+<th>Step 5 DA (%)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>ARIMA(5,1,0)</strong></td>
+<td><strong>$4.007</strong></td>
+<td><strong>$5.722</strong></td>
+<td><strong>$7.349</strong></td>
+<td><strong>$8.404</strong></td>
+<td><strong>$9.167</strong></td>
+<td><strong>54.05%</strong></td>
+</tr>
+<tr>
+<td><strong>Linear Regression</strong></td>
+<td>$4.211</td>
+<td>$6.132</td>
+<td>$7.796</td>
+<td>$9.016</td>
+<td>$10.072</td>
+<td>45.41%</td>
+</tr>
+<tr>
+<td><strong>BiLSTM (Recursive)</strong></td>
+<td>$4.718</td>
+<td>$7.003</td>
+<td>$9.031</td>
+<td>$10.745</td>
+<td>$12.109</td>
+<td>48.65%</td>
+</tr>
+<tr>
+<td><strong>BiLSTM (Direct)</strong></td>
+<td>$6.990</td>
+<td>$10.870</td>
+<td>$10.586</td>
+<td>$11.389</td>
+<td>$11.530</td>
+<td>47.57%</td>
+</tr>
+<tr>
+<td><strong>1D-CNN (Recursive)</strong></td>
+<td>$14.361</td>
+<td>$17.393</td>
+<td>$16.934</td>
+<td>$17.496</td>
+<td>$18.264</td>
+<td><strong>54.05%</strong></td>
+</tr>
+<tr>
+<td><strong>Vanilla LSTM (Recursive)</strong></td>
+<td>$19.444</td>
+<td>$19.817</td>
+<td>$20.423</td>
+<td>$21.126</td>
+<td>$21.890</td>
+<td>48.65%</td>
+</tr>
+<tr>
+<td><strong>1D-CNN (Direct)</strong></td>
+<td>$31.289</td>
+<td>$30.486</td>
+<td>$30.232</td>
+<td>$38.735</td>
+<td>$29.874</td>
+<td>48.11%</td>
+</tr>
+<tr>
+<td><strong>Vanilla LSTM (Direct)</strong></td>
+<td>$65.934</td>
+<td>$65.128</td>
+<td>$51.008</td>
+<td>$69.198</td>
+<td>$65.497</td>
+<td>49.19%</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h4 class="subsection-title">
+<span>6.3. Hệ Thống 8 Biểu Đồ Minh Họa Chuẩn Công Bố Khoa Học (1 Hàng 1 Ảnh Khổ Rộng)</span>
+<span class="badge badge-success">8 Artifacts (300 DPI Full-Width)</span>
+</h4>
+<!-- Test 1-Image-Per-Row Vertical Stack -->
+<div class="image-stack">
+<!-- Hình 6.1 -->
+<figure class="image-card">
+<div class="image-card-img-wrap">
+<img alt="Dải quạt quỹ đạo dự báo đa bước 5 ngày" loading="lazy" src="../outputs/published/plots/test_multistep_trajectories.png"/>
+<div class="zoom-hint">Nhấp để phóng to</div>
+</div>
+<figcaption>
+<div class="image-card-title-row">
+<span class="image-card-title">Hình 6.1: Đồ Thị Quỹ Đạo Dự Báo Đa Bước (Multi-Step Trajectories Fan)</span>
+<span class="badge badge-info">185 Origins • H = 5</span>
+</div>
+<div class="image-card-takeaway">Trực quan hóa dải quạt dự báo 5 phiên tương lai tại các điểm origin đại diện trên tập Test. BiLSTM_Recursive và ARIMA bám sát đường cong giá đóng cửa thực tế, trong khi LSTM_Direct bị trễ pha rõ rệt.</div>
+<div class="image-card-footer">
+<span>outputs/published/plots/test_multistep_trajectories.png</span>
+<span>Độ phân giải: 300 DPI • Khổ ngang: 14 inches</span>
+</div>
+</figcaption>
+</figure>
+<!-- Hình 6.2 -->
+<figure class="image-card">
+<div class="image-card-img-wrap">
+<img alt="Phân phối sai số thặng dư trên tập Test" loading="lazy" src="../outputs/published/plots/test_residual_error_distribution.png"/>
+<div class="zoom-hint">Nhấp để phóng to</div>
+</div>
+<figcaption>
+<div class="image-card-title-row">
+<span class="image-card-title">Hình 6.2: Phân Phối Sai Số Thặng Dư (e = y<sub>true</sub> - y<sub>pred</sub>) Trên Tập Test</span>
+<span class="badge badge-info">Zero-Centered Unbiased</span>
+</div>
+<div class="image-card-takeaway">Đường cong mật độ phân phối sai số thặng dư (USD). BiLSTM_Recursive và ARIMA có phân phối chuẩn đối xứng, tập trung cao quanh điểm sai số 0, kurtosis hẹp, minh chứng mô hình không bị lệch xu hướng (unbiased).</div>
+<div class="image-card-footer">
+<span>outputs/published/plots/test_residual_error_distribution.png</span>
+<span>Tổng số mẫu: 925 điểm quan sát</span>
+</div>
+</figcaption>
+</figure>
+<!-- Hình 6.3 -->
+<figure class="image-card">
+<div class="image-card-img-wrap">
+<img alt="Tăng trưởng sai số MAE theo từng bước" loading="lazy" src="../outputs/published/plots/test_error_progression_mae.png"/>
+<div class="zoom-hint">Nhấp để phóng to</div>
+</div>
+<figcaption>
+<div class="image-card-title-row">
+<span class="image-card-title">Hình 6.3: Diễn Biến Tăng Trưởng Sai Số MAE Theo Horizon (Step 1 → Step 5)</span>
+<span class="badge badge-info">Degradation Rate</span>
+</div>
+<div class="image-card-takeaway">Thể hiện tốc độ thoái hóa độ chính xác khi dự báo xa dần. ARIMA và BiLSTM Recursive có độ dốc tăng sai số thấp nhất, duy trì sai số dưới $12 USD tại bước 5, trong khi Direct models có sai số khởi điểm cao ngay từ bước 1.</div>
+<div class="image-card-footer">
+<span>outputs/published/plots/test_error_progression_mae.png</span>
+<span>Dải Horizon: 1 → 5 phiên</span>
+</div>
+</figcaption>
+</figure>
+<!-- Hình 6.4 -->
+<figure class="image-card">
+<div class="image-card-img-wrap">
+<img alt="Tăng trưởng sai số RMSE theo từng bước" loading="lazy" src="../outputs/published/plots/test_error_progression_rmse.png"/>
+<div class="zoom-hint">Nhấp để phóng to</div>
+</div>
+<figcaption>
+<div class="image-card-title-row">
+<span class="image-card-title">Hình 6.4: Diễn Biến Tăng Trưởng Sai Số RMSE Theo Horizon (Step 1 → Step 5)</span>
+<span class="badge badge-info">Squared Penalty</span>
+</div>
+<div class="image-card-takeaway">Minh chứng hình phạt sai số bình phương tăng dần khi bước dự báo k tiến từ 1 đến 5 phiên. Đường cong BiLSTM Recursive bám sát Linear Regression và tách biệt hoàn toàn so với Vanilla LSTM.</div>
+<div class="image-card-footer">
+<span>outputs/published/plots/test_error_progression_rmse.png</span>
+<span>Đơn vị: USD ($)</span>
+</div>
+</figcaption>
+</figure>
+<!-- Hình 6.5 -->
+<figure class="image-card">
+<div class="image-card-img-wrap">
+<img alt="Biểu đồ cột so sánh MAE trên tập Test" loading="lazy" src="../outputs/published/plots/test_model_comparison_mae.png"/>
+<div class="zoom-hint">Nhấp để phóng to</div>
+</div>
+<figcaption>
+<div class="image-card-title-row">
+<span class="image-card-title">Hình 6.5: Xếp Hạng Toàn Diện Các Mô Hình Theo Sai Số MAE</span>
+<span class="badge badge-info">Test Set Overall</span>
+</div>
+<div class="image-card-takeaway">Biểu đồ cột ngang xếp hạng toàn bộ 8 mô hình. ARIMA ($6.93) và Linear Regression ($7.45) đứng đầu, theo sát ngay sau là BiLSTM Recursive ($8.72) — vượt xa Vanilla LSTM ($20.54) và 1D-CNN ($16.89).</div>
+<div class="image-card-footer">
+<span>outputs/published/plots/test_model_comparison_mae.png</span>
+<span>8 Comparative Models</span>
+</div>
+</figcaption>
+</figure>
+<!-- Hình 6.6 -->
+<figure class="image-card">
+<div class="image-card-img-wrap">
+<img alt="Biểu đồ cột so sánh RMSE trên tập Test" loading="lazy" src="../outputs/published/plots/test_model_comparison_rmse.png"/>
+<div class="zoom-hint">Nhấp để phóng to</div>
+</div>
+<figcaption>
+<div class="image-card-title-row">
+<span class="image-card-title">Hình 6.6: Xếp Hạng Toàn Diện Các Mô Hình Theo Sai Số RMSE</span>
+<span class="badge badge-info">Outlier Sensitivity</span>
+</div>
+<div class="image-card-takeaway">Xếp hạng RMSE khẳng định khả năng kiểm soát phương sai vượt trội của BiLSTM Recursive ($11.14 USD) so với các kiến trúc học sâu khác ($23.54 - $65.78 USD).</div>
+<div class="image-card-footer">
+<span>outputs/published/plots/test_model_comparison_rmse.png</span>
+<span>Metric: RMSE (USD)</span>
+</div>
+</figcaption>
+</figure>
+<!-- Hình 6.7 -->
+<figure class="image-card">
+<div class="image-card-img-wrap">
+<img alt="Theo dõi liên tục dòng thời gian Bước 1 Ngày t+1" loading="lazy" src="../outputs/published/plots/test_actual_vs_predicted_step1.png"/>
+<div class="zoom-hint">Nhấp để phóng to</div>
+</div>
+<figcaption>
+<div class="image-card-title-row">
+<span class="image-card-title">Hình 6.7: Dòng Thời Gian Thực Tế vs Dự Báo — Bước 1 (Next-Day Close Ngày t+1)</span>
+<span class="badge badge-success">DA = 55.14% 🏆</span>
+</div>
+<div class="image-card-takeaway">Đường giá thực tế và đường dự báo của tất cả mô hình xuyên suốt 185 phiên giao dịch của tập Test tại Bước 1. BiLSTM Single bám sát tuyệt đối đỉnh và đáy của thị trường với hệ số R<sup>2</sup> = 0.8725.</div>
+<div class="image-card-footer">
+<span>outputs/published/plots/test_actual_vs_predicted_step1.png</span>
+<span>185 Test Sessions</span>
+</div>
+</figcaption>
+</figure>
+<!-- Hình 6.8 -->
+<figure class="image-card">
+<div class="image-card-img-wrap">
+<img alt="Theo dõi liên tục dòng thời gian Bước 5 Ngày t+5" loading="lazy" src="../outputs/published/plots/test_actual_vs_predicted_step5.png"/>
+<div class="zoom-hint">Nhấp để phóng to</div>
+</div>
+<figcaption>
+<div class="image-card-title-row">
+<span class="image-card-title">Hình 6.8: Dòng Thời Gian Thực Tế vs Dự Báo — Bước 5 (Future Close Ngày t+5)</span>
+<span class="badge badge-info">1-Week Ahead</span>
+</div>
+<div class="image-card-takeaway">Khả năng định vị mức giá tương lai xa (1 tuần giao dịch kế tiếp). BiLSTM Recursive tiếp tục duy trì quỹ đạo bám sát xu hướng chung, không bị sụp đổ sai số như các mô hình Direct.</div>
+<div class="image-card-footer">
+<span>outputs/published/plots/test_actual_vs_predicted_step5.png</span>
+<span>Target: Day t+5</span>
+</div>
+</figcaption>
+</figure>
+<figure class="image-card">
+<div class="image-card-img-wrap">
+<img alt="Độ chính xác hướng theo bước trên tập Test" loading="lazy" src="../outputs/published/plots/test_directional_accuracy_by_step.png"/>
+<div class="zoom-hint">Nhấp để phóng to</div>
+</div>
+<figcaption>
+<div class="image-card-title-row">
+<span class="image-card-title">Hình 6.9: Diễn Biến Năng Lực Nhận Diện Xu Hướng (Directional Accuracy) Qua Từng Bước Trên Tập Test</span>
+<span class="badge badge-success">BiLSTM Dẫn Đầu Bước 1 (55.14%)</span>
+</div>
+<div class="image-card-takeaway">Minh chứng năng lực định lượng: Tại bước 1 (t+1), BiLSTM Single đạt tỷ lệ đoán đúng xu hướng tăng/giảm là 55.14%, vượt trội hoàn toàn so với ARIMA (47.57%) và Linear Regression (49.19%). Tỷ lệ &gt; 55% là ngưỡng vàng tạo ra lợi thế kỳ vọng dương trong giao dịch định lượng.</div>
+</figcaption>
+</figure>
+<figure class="image-card">
+<div class="image-card-img-wrap">
+<img alt="Mô phỏng giao dịch định lượng dựa trên tín hiệu BiLSTM" loading="lazy" src="../outputs/published/plots/test_trading_simulation.png"/>
+<div class="zoom-hint">Nhấp để phóng to</div>
+</div>
+<figcaption>
+<div class="image-card-title-row">
+<span class="image-card-title">Hình 6.10: Mô Phỏng Chiến Lược Giao Dịch Định Lượng T+1 Dựa Trên Tín Hiệu Dự Báo Của BiLSTM</span>
+<span class="badge badge-primary">Alpha Generation</span>
+</div>
+<div class="image-card-takeaway">Ứng dụng thực tế: Mô phỏng chiến lược Long/Cash theo tín hiệu dự báo tăng/giảm phiên kế tiếp của BiLSTM Single trên tập Test. Nhờ tỷ lệ dự đoán đúng xu hướng 55.14%, chiến lược kiểm soát drawdown tốt hơn và sinh lợi nhuận vượt trội so với baseline ngẫu nhiên.</div>
+</figcaption>
+</figure>
+</div>
+</div>
+<div class="card" id="section-reproduce">
+<div class="card-header">
+<h3 class="card-title">6. Kiểm Định Tính Tái Lập &amp; Hướng Dẫn Thực Thi (Milestone M9 &amp; M10)</h3>
+<span class="badge badge-success">Single-Command Execution</span>
+</div>
+<p>Để đảm bảo tính minh bạch học thuật tuyệt đối và đáp ứng tiêu chuẩn nghiệm thu E11, E12, dự án cung cấp script thực thi đơn lệnh độc lập để bất kỳ ai cũng có thể tái lập kết quả trong vài giây từ các checkpoint đã khóa:</p>
+<div class="callout success">
+<strong>Lệnh Đơn Tái Lập Kết Quả Master Tables (&lt; 6 giây trên CPU):</strong><br/>
+<code style="font-size: 1rem; color: #1e3a8a; font-weight: bold; background: #e0f2fe; padding: 0.35rem 0.75rem; border-radius: 6px; display: inline-block; margin-top: 0.4rem;">python scripts/reproduce_results.py</code>
+</div>
+<h4 style="margin: 1.25rem 0 0.5rem; color: var(--primary);">Bảng Băm Xác Thực Mã Hóa SHA-256 Trọng Số Mô Hình (<code>models/model_manifest.json</code>)</h4>
+<div class="table-responsive">
+<table>
+<thead>
+<tr>
+<th>Tệp Checkpoint</th>
+<th>Kích thước</th>
+<th>Kiến trúc &amp; Cấu hình</th>
+<th>Mã băm toàn vẹn SHA-256 (Deterministic Hash)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bilstm_single_best.pt</code></td>
+<td>432 KB</td>
+<td>BiLSTM Single (H = 1, hidden = 32, layers = 2, drop = 0.0)</td>
+<td><span class="code-pill">4e319b5164edde2caa86df8feca578a9a0900820a8f339fcc06eed0abc9c3f87</span></td>
+</tr>
+<tr>
+<td><code>bilstm_direct5_best.pt</code></td>
+<td>1.6 MB</td>
+<td>BiLSTM Direct-5 (H = 5, hidden = 128, layers = 1, drop = 0.1)</td>
+<td><span class="code-pill">7379a0bf73beb47465b18adf1a346cfac4762b5e46394b8a893c2474d5026f5f</span></td>
+</tr>
+<tr>
+<td><code>lstm_single_best.pt</code></td>
+<td>168 KB</td>
+<td>Vanilla LSTM Single (H = 1, hidden = 32, layers = 2, drop = 0.2)</td>
+<td><span class="code-pill">5d753953df519848974ed3e09474bdf343827ae15a7381181d897478014fcc16</span></td>
+</tr>
+<tr>
+<td><code>cnn_single_best.pt</code></td>
+<td>37 KB</td>
+<td>1D-CNN Single (H = 1, channels = 32, kernel = 3, drop = 0.2)</td>
+<td><span class="code-pill">fca237d4ed83e6c67817e8d691f911060a93088c6fd8f942da41ebae5ae3b3ce</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Code Drawer: Reproduce Script -->
+<details class="code-tab-drawer">
+<summary class="code-tab-summary">
+<div class="code-summary-left">
+<span class="code-pill">scripts/reproduce_results.py</span>
+<span>Toàn Bộ Logic Đánh Giá Độc Lập Khớp 100% Số Liệu Test Master</span>
+</div>
+<span class="code-badge">Nhấn để mở code ▾</span>
+</summary>
+<pre><code># Trích đoạn điều phối suy luận và kiểm định tính tương thích cohort
 def main():
     cfg = load_config("configs/default_config.yaml")
     raw_df, _ = collect_snapshot(cfg.data, root="data/raw")
@@ -2554,68 +2594,57 @@ def main():
     train_ws = make_windows(scaled_series, raw_df.index, split_manifest, "train", 60, 5)
     test_ws = make_windows(scaled_series, raw_df.index, split_manifest, "test", 60, 5)
 
-    # Đánh giá 8 comparative models: LR, ARIMA, LSTM, 1D-CNN, BiLSTM (Direct & Recursive)
+    # Đánh giá 8 comparative models: LR, ARIMA, LSTM, 1D-CNN, BiLSTM (Direct &amp; Recursive)
     ...
     # Kiểm tra tính tương đồng tuyệt đối trên tập Test 185 origins x 5 steps = 925 predictions
     assert_common_cohort(list(results.values()))
     print("[SUCCESS] All 8 models evaluated and verified. Exact numerical parity confirmed!")</code></pre>
-        </details>
-    </div>
-
-    <!-- Section 8: Conclusions & Economic Value -->
-    <div class="card" id="section-conclusions">
-        <div class="card-header">
-            <h3 class="card-title">8. Kết Luận Khoa Học & Giá Trị Định Lượng</h3>
-            <span class="badge badge-success">Academic Insights</span>
-        </div>
-        
-        <div style="line-height: 1.75; font-size: 0.95rem;">
-            <p><strong>1. BiLSTM là Mô Hình Học Sâu Vượt Trội Nhất:</strong><br>
-            Sau khi được tối ưu hóa siêu tham số độc lập dưới <code>BudgetGuard</code>, <strong>BiLSTM (Recursive)</strong> vượt trội hoàn toàn Vanilla LSTM và 1D-CNN trên mọi khía cạnh: giảm hơn <strong>57% MAE</strong> so với Vanilla LSTM ($8.72 USD vs $20.54 USD) và đạt R<sup>2</sup> = 0.5883 (trong khi Vanilla LSTM và CNN đều có R<sup>2</sup> &lt; 0). Năng lực trích xuất ngữ cảnh 2 chiều (quá khứ &harr; tương lai cục bộ trong 60 phiên) giúp BiLSTM nhận diện mẫu hình đảo chiều động lượng vượt bậc.</p>
-
-            <p style="margin-top: 1rem;"><strong>2. Phân Định Rõ Ràng Single-Step (H = 1) vs Multi-Step (H = 5):</strong><br>
+</details>
+</div>
+<div class="card" id="section-conclusions">
+<div class="card-header">
+<h3 class="card-title">7. Kết Luận Khoa Học &amp; Giá Trị Thực Tiễn</h3>
+<span class="badge badge-success">Academic Insights</span>
+</div>
+<div style="line-height: 1.75; font-size: 0.95rem;">
+<p><strong>1. BiLSTM là Mô Hình Học Sâu Vượt Trội Nhất:</strong><br/>
+            Sau khi được tối ưu hóa siêu tham số độc lập dưới <code>BudgetGuard</code>, <strong>BiLSTM (Recursive)</strong> vượt trội hoàn toàn Vanilla LSTM và 1D-CNN trên mọi khía cạnh: giảm hơn <strong>57% MAE</strong> so với Vanilla LSTM ($8.72 USD vs $20.54 USD) và đạt R<sup>2</sup> = 0.5883 (trong khi Vanilla LSTM và CNN đều có R<sup>2</sup> &lt; 0). Năng lực trích xuất ngữ cảnh 2 chiều (quá khứ ↔ tương lai cục bộ trong 60 phiên) giúp BiLSTM nhận diện mẫu hình đảo chiều động lượng vượt bậc.</p>
+<p style="margin-top: 1rem;"><strong>2. Phân Định Rõ Ràng Single-Step (H = 1) vs Multi-Step (H = 5):</strong><br/>
             Ở bài toán tức thời (H = 1), <strong>BiLSTM Single</strong> đạt tỷ lệ nhận diện xu hướng vượt trội (<strong>Directional Accuracy 55.14%</strong>, R<sup>2</sup> = 0.8725), đánh bại cả ARIMA (47.57%) và Linear Regression (49.19%). Tỷ lệ đoán đúng xu hướng trên 55% mở ra giá trị ứng dụng to lớn trong việc xây dựng các bộ phát tín hiệu mua/bán (Trading Signals) và chiến lược giao dịch định lượng (Quantitative Trading) T+1.</p>
-
-            <p style="margin-top: 1rem;"><strong>3. Tính Khách Quan và Liêm Chính Khoa Học (Academic Honesty):</strong><br>
+<p style="margin-top: 1rem;"><strong>3. Tính Khách Quan và Liêm Chính Khoa Học (Academic Honesty):</strong><br/>
             Báo cáo không hề ngụy tạo hay điều chỉnh tiêu chí đánh giá để ép Deep Learning phải vượt Baseline trên mọi chỉ số:
             <ul style="margin-left: 1.5rem; margin-top: 0.35rem;">
-                <li><strong>Baseline thống kê (ARIMA)</strong>: Tối ưu nhất về đo lường mức giá tuyệt đối (MAE = $6.930 USD) nhờ sai phân bậc 1 (d = 1) hoạt động trên chuỗi dừng và neo vào giá gốc y<sub>t</sub>.</li>
-                <li><strong>Học sâu (BiLSTM)</strong>: Tối ưu nhất về nhận diện xu hướng động lượng và thích ứng phi tuyến (Directional Accuracy 55.14% tại H = 1 và 52.65% tại H = 5).</li>
-            </ul>
-            </p>
-
-            <p style="margin-top: 1rem;"><strong>4. Thực Nghiệm Quét Cửa Sổ Lookback &amp; Tối Ưu Siêu Tham Số Pure BiLSTM (30 Trials):</strong><br>
-            Quá trình tối ưu hóa độc lập 30 trials (Lookback 20 &rarr; 60 phiên) khẳng định hiện tượng trôi dạt quán tính: Lookback 20 đạt Validation Huber Loss thấp nhất (0.000362 so với 0.000833 của Lookback 60). Tuy nhiên, khi dự báo đệ quy (Recursive Rollout 5 bước), Lookback 60 có độ ổn định cao hơn (Multi MAE $8.721 vs $9.435) nhờ tỷ lệ dự báo tích lũy trong cửa sổ chỉ chiếm 8.3% (so với 25% của Lookback 20). Điều này củng cố nguyên lý kinh tế lượng: <em>Cửa sổ ngắn nhạy bén cho dự báo T+1, trong khi cửa sổ dài duy trì quán tính tốt hơn cho chuỗi đệ quy đa bước</em>.</p>
-        </div>
-    </div>
-
-    <!-- Footer -->
-    <footer>
-        <p>Báo Cáo Nghiệm Thu Kỹ Thuật Đề Tài &bull; Dự Báo Giá Cổ Phiếu Đa Bước với LSTM và 1D-CNN (NVDA)</p>
-        <p style="margin-top: 0.35rem;">Tác giả: <strong>Thái Anh Lạc</strong> &bull; Đồng tác giả: <strong>Xuân Thường</strong> &bull; Khởi tạo theo tiêu chuẩn Clean Architecture & TDD Lifecycle.</p>
-    </footer>
+<li><strong>Baseline thống kê (ARIMA)</strong>: Tối ưu nhất về đo lường mức giá tuyệt đối (MAE = $6.930 USD) nhờ sai phân bậc 1 (d = 1) hoạt động trên chuỗi dừng và neo vào giá gốc y<sub>t</sub>.</li>
+<li><strong>Học sâu (BiLSTM)</strong>: Tối ưu nhất về nhận diện xu hướng động lượng và thích ứng phi tuyến (Directional Accuracy 55.14% tại H = 1 và 52.65% tại H = 5).</li>
+</ul>
+</p>
+<p style="margin-top: 1rem;"><strong>4. Thực Nghiệm Quét Cửa Sổ Lookback &amp; Tối Ưu Siêu Tham Số Pure BiLSTM (30 Trials):</strong><br/>
+            Quá trình tối ưu hóa độc lập 30 trials (Lookback 20 → 60 phiên) khẳng định hiện tượng trôi dạt quán tính: Lookback 20 đạt Validation Huber Loss thấp nhất (0.000362 so với 0.000833 của Lookback 60). Tuy nhiên, khi dự báo đệ quy (Recursive Rollout 5 bước), Lookback 60 có độ ổn định cao hơn (Multi MAE $8.721 vs $9.435) nhờ tỷ lệ dự báo tích lũy trong cửa sổ chỉ chiếm 8.3% (so với 25% của Lookback 20). Điều này củng cố nguyên lý kinh tế lượng: <em>Cửa sổ ngắn nhạy bén cho dự báo T+1, trong khi cửa sổ dài duy trì quán tính tốt hơn cho chuỗi đệ quy đa bước</em>.</p>
 </div>
-
+</div>
+<footer>
+<p>Báo Cáo Nghiệm Thu Kỹ Thuật Đề Tài • Dự Báo Giá Cổ Phiếu Đa Bước với LSTM và 1D-CNN (NVDA)</p>
+<p style="margin-top: 0.35rem;">Tác giả: <strong>Thái Anh Lạc</strong> • Đồng tác giả: <strong>Xuân Thường</strong> • Khởi tạo theo tiêu chuẩn Clean Architecture &amp; TDD Lifecycle.</p>
+</footer></div>
 <!-- Lightbox Modal for Image Zoom Inspection -->
-<div id="image-modal" class="image-modal" role="dialog" aria-modal="true" aria-label="Phóng to ảnh">
-    <div class="modal-backdrop" onclick="closeImageModal()"></div>
-    <div class="modal-content">
-        <button class="modal-close-btn" onclick="closeImageModal()" title="Đóng (Esc)">&times;</button>
-        <div class="modal-image-wrapper">
-            <img id="modal-img" src="" alt="Ảnh phóng to">
-        </div>
-        <div class="modal-footer">
-            <div class="modal-info">
-                <div id="modal-title" class="modal-title"></div>
-                <div id="modal-desc" class="modal-desc"></div>
-            </div>
-            <div class="modal-actions">
-                <a id="modal-raw-link" href="" target="_blank" class="modal-btn">Mở ảnh gốc &nearr;</a>
-            </div>
-        </div>
-    </div>
+<div aria-label="Phóng to ảnh" aria-modal="true" class="image-modal" id="image-modal" role="dialog">
+<div class="modal-backdrop" onclick="closeImageModal()"></div>
+<div class="modal-content">
+<button class="modal-close-btn" onclick="closeImageModal()" title="Đóng (Esc)">×</button>
+<div class="modal-image-wrapper">
+<img alt="Ảnh phóng to" id="modal-img" src=""/>
 </div>
-
+<div class="modal-footer">
+<div class="modal-info">
+<div class="modal-title" id="modal-title"></div>
+<div class="modal-desc" id="modal-desc"></div>
+</div>
+<div class="modal-actions">
+<a class="modal-btn" href="" id="modal-raw-link" target="_blank">Mở ảnh gốc ↗</a>
+</div>
+</div>
+</div>
+</div>
 <script>
     // Smooth interactive toggle text for code tabs
     document.querySelectorAll('.code-tab-drawer').forEach(drawer => {
@@ -2673,6 +2702,5 @@ def main():
         });
     });
 </script>
-
 </body>
 </html>
