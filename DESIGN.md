@@ -261,10 +261,9 @@ Stock-Forecasting/
 ├── docs/                             # Tài liệu kỹ thuật chuyên sâu (EDA, Time Series, DL Flow)
 ├── models/                           # Checkpoints tối ưu (.pt) và model_manifest.json (mã băm SHA-256)
 ├── notebooks/
-│   ├── 01_eda.ipynb                  # Khám phá dữ liệu EDA, kiểm định dừng ADF/KPSS, ACF/PACF
-│   ├── 02_baselines_and_models.ipynb # Baseline tuyến tính, ARIMA(5,1,0) và Deep Learning đơn biến
-│   ├── 03_multistep_and_tuning.ipynb # Thực nghiệm đa bước, quét Lookback và tối ưu Optuna 30 trials
-│   └── 04_independent_test_evaluation.ipynb # Nghiệm thu trên tập Test độc lập, bóc tách đa biến và trading simulation
+│   ├── 01_eda.ipynb                  # Giai đoạn 1: Khám phá dữ liệu EDA, kiểm định dừng ADF/KPSS, phân rã mùa vụ & chu kỳ
+│   ├── 02_feature_engineering.ipynb  # Giai đoạn 2: Tiền xử lý, trích xuất 6 đặc trưng trực giao & Ablation study
+│   └── 03_modeling.ipynb             # Giai đoạn 3: Thiết kế mô hình, 11 Cases thực nghiệm & Kiểm chứng 3-Fold
 ├── outputs/
 │   ├── runs/<run_id>/                # Artifact từng run thực nghiệm độc lập (bất biến)
 │   └── published/                    # Evidence xuất bản chuẩn công bố (plots/, tuning/)

@@ -321,7 +321,7 @@ Theo nguyên tắc chống rò rỉ dữ liệu (DD-11), tập Test vẫn đư�
 
 ### 3.6. Tinh chỉnh Siêu tham số Độc lập cho Pure BiLSTM trên GPU (Kaggle Notebook)
 
-> **Xuân Thường bổ sung — 2026-11-18**: Để giải quyết triệt để nhu cầu nâng cao năng lực dự báo của mô hình Deep Learning mà **tuyệt đối không can thiệp vào định nghĩa mô hình (giữ nguyên Pure BiLSTM, không dùng residual skip-connection hay biến đổi target/returns)**, dự án triển khai notebook tối ưu hóa siêu tham số độc lập trên nền tảng Kaggle GPU (T4/P100): [`notebooks/kaggle_bilstm_finetune.ipynb`](notebooks/kaggle_bilstm_finetune.ipynb).
+> **Xuân Thường bổ sung — 2026-11-18**: Để giải quyết triệt để nhu cầu nâng cao năng lực dự báo của mô hình Deep Learning mà **tuyệt đối không can thiệp vào định nghĩa mô hình (giữ nguyên Pure BiLSTM, không dùng residual skip-connection hay biến đổi target/returns)**, dự án triển khai notebook tối ưu hóa siêu tham số độc lập trên nền tảng Kaggle GPU (T4/P100): [`notebooks/03_modeling.ipynb`](notebooks/03_modeling.ipynb).
 
 #### 1. Phát hiện Thực nghiệm về Cửa sổ Lịch sử (Lookback Window Analysis)
 Qua các thực nghiệm khảo sát Lookback trên mô hình Pure BiLSTM:

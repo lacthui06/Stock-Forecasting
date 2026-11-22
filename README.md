@@ -24,9 +24,10 @@ Stock-Forecasting/
 │   ├── dl_training.md                      # Chu trình huấn luyện PyTorch, loss, optimizer
 │   └── dl_data.md                          # Tiền xử lý, Custom Dataset & chống rò rỉ dữ liệu
 │
-├── notebooks/                              # Jupyter Notebooks trực quan hóa khổ ngang
-│   ├── 01_eda.ipynb                        # EDA, kiểm định dừng, tương quan chuỗi & cắt cửa sổ trượt
-│   └── 02_baselines_and_models.ipynb       # Đánh giá đối chứng Baselines & kiến trúc mô hình học sâu
+├── notebooks/                              # Bộ 3 Jupyter Notebooks tích hợp theo chuẩn quy trình
+│   ├── 01_eda.ipynb                        # Giai đoạn 1: Khám phá EDA, kiểm định dừng ADF/KPSS, phân rã mùa vụ & chu kỳ
+│   ├── 02_feature_engineering.ipynb        # Giai đoạn 2: Tiền xử lý, trích xuất 6 đặc trưng trực giao & Ablation study
+│   └── 03_modeling.ipynb                   # Giai đoạn 3: Thiết kế mô hình, 11 Cases thực nghiệm & Kiểm chứng 3-Fold
 │
 ├── outputs/                                # Kết quả và artifacts thực nghiệm bất biến
 │   └── runs/                               # Lưu vết theo run_id (eda, models, predictions, metrics)
@@ -174,9 +175,9 @@ pytest -v
 
 ### 5.3. Khám phá Trực quan trên Jupyter Notebook
 Dự án cung cấp 3 notebook tương tác, hiển thị đồ thị khổ ngang 14 inch chất lượng xuất bản:
-- [notebooks/01_eda.ipynb](notebooks/01_eda.ipynb): Phân tích khám phá dữ liệu, kiểm định ADF/KPSS, ACF/PACF, và trực quan hóa phân vùng dữ liệu không rò rỉ.
-- [notebooks/02_baselines_and_models.ipynb](notebooks/02_baselines_and_models.ipynb): Khám phá cấu trúc LSTM/CNN, chạy thực nghiệm Baseline Linear Regression & ARIMA, xem bảng metrics 5 bước và đồ thị dự báo.
-- [notebooks/03_multistep_and_tuning.ipynb](notebooks/03_multistep_and_tuning.ipynb): So sánh Direct vs Recursive, tối ưu hóa Optuna 6 studies, khảo sát BiLSTM, nhúng 6 biểu đồ toàn khổ ngang 14 inch và phân tích chiến thuật làm bài.
+- [notebooks/01_eda.ipynb](notebooks/01_eda.ipynb): Giai đoạn 1 — Khám phá dữ liệu EDA, kiểm định tính dừng ADF/KPSS, phân tích chu kỳ lịch giao dịch, tự tương quan ACF/PACF và góc nhìn đa chu kỳ.
+- [notebooks/02_feature_engineering.ipynb](notebooks/02_feature_engineering.ipynb): Giai đoạn 2 — Tiền xử lý, chuẩn hóa đóng băng ScalerState, trích xuất bộ 6 đặc trưng định lượng trực giao, đối đầu bóc tách Ablation (6 vs 11 features) và cấu trúc tensor cửa sổ trượt.
+- [notebooks/03_modeling.ipynb](notebooks/03_modeling.ipynb): Giai đoạn 3 — Thiết kế 7 kiến trúc mô hình (Linear, ARIMA, 1D-CNN, LSTM, BiLSTM, Attention, Stacking Ensemble), kiểm chứng Sanity Overfit, tối ưu Optuna 30 trials, đánh giá toàn diện 11 Cases trên tập Test độc lập và kiểm chứng độ bền vững qua 3 Folds cuốn chiếu.
 
 ### 5.4. Trình chiếu Báo cáo 5 Phút (Define & Design Problem)
 Mở trực tiếp file [report/index.html](report/index.html) bằng trình duyệt web bất kỳ (hoạt động offline 100%, có phím tắt điều hướng `F`, `N`, `Space`).
