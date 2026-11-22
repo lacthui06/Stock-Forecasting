@@ -14,7 +14,7 @@ Cập nhật: 2026-11-13. Chỉ đặc tả nội dung Markdown; không cập nh
 - **Mạch:** Problem → Data → Task Definition → Data Preparation → Deep Learning Model → System Implementation → Experimental Evidence → Conclusion. Thứ tự slide đặt formulation trước dataset overview theo timing prompt.
 - **Phương pháp:** kết hợp chữ và visual thông tin + các Card UI, hay bảng hay cách thức nào đó hợp lí. bố cục hợp lí phải chia nằm gọn trong 1 trang
 chia thành header, section và footer
-- **Phạm vi chỉnh sửa được duyệt:** soạn lại file hiện tại `presentaition-HTML/presentation_10min.md`; không tạo bản thứ hai ở `report/presentation-HTML/`, không sửa tài liệu hoặc source khác.
+- **Phạm vi chỉnh sửa được duyệt:** soạn lại file hiện tại `report/presentation_10min.md`; không tạo bản thứ hai ở `report/report/`, không sửa tài liệu hoặc source khác.
 - **Quy ước HTML tương lai:** chỉ On-slide Content là chữ chính trên slide; không dồn speaker script, source evidence và checklist lên màn hình.
 - **Trạng thái nội dung:** yêu cầu đã chốt được tách khỏi hiện thực. Các stage ML mang nhãn **[PLANNED]** dù thiết kế đã xác nhận; **[IMPLEMENTED]** chỉ dùng cho artifact thực tồn tại và được kiểm tra. Thiếu evidence ghi **[NEEDS VERIFICATION: …]**.
 

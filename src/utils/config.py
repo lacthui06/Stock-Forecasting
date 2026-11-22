@@ -172,7 +172,11 @@ def load_config(path: Union[str, Path]) -> AppConfig:
     """Load configuration from a YAML file, parse into dataclasses, and validate."""
     p = Path(path)
     if not p.exists():
-        raise ConfigError(f"Configuration file not found: {p}")
+        alt = Path(str(path).replace("configs/", "config/"))
+        if alt.exists():
+            p = alt
+        else:
+            raise ConfigError(f"Configuration file not found: {p}")
     try:
         with open(p, "r", encoding="utf-8") as f:
             raw = yaml.safe_load(f)

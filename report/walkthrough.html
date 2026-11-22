@@ -2585,7 +2585,7 @@ def fit_scaler(series: pd.Series, split_manifest: SplitManifest) -&gt; ScalerSta
 </summary>
 <pre><code># Trích đoạn điều phối suy luận và kiểm định tính tương thích cohort
 def main():
-    cfg = load_config("configs/default_config.yaml")
+    cfg = load_config("config/default_config.yaml")
     raw_df, _ = collect_snapshot(cfg.data, root="data/raw")
     split_manifest = lock_split(raw_df.index, (0.7, 0.15, 0.15))
     scaler = ScalerState.from_json("outputs/runs/multistep_and_tuning_demo/preprocessing/scaler.json")

@@ -527,7 +527,7 @@ def main() -> None:
     parser.add_argument("stage", choices=("prepare", "train", "test"))
     parser.add_argument("--run-id", required=True)
     parser.add_argument("--experiment", choices=EXPERIMENT_STUDIES, default="h5")
-    parser.add_argument("--config", default="configs/default_config.yaml")
+    parser.add_argument("--config", default="config/default_config.yaml")
     parser.add_argument("--trials", type=int, default=5)
     parser.add_argument("--device", choices=("auto", "cpu", "cuda", "mps"))
     parser.add_argument("--calendar", default="NASDAQ")

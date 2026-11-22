@@ -40,7 +40,7 @@ logger = get_logger("reproduce_m9")
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Reproduce StockVision M8 Test Evaluation")
-    parser.add_argument("--config", type=str, default="configs/default_config.yaml", help="Path to default config")
+    parser.add_argument("--config", type=str, default="config/default_config.yaml", help="Path to default config")
     parser.add_argument("--manifest", type=str, default="outputs/runs/multistep_and_tuning_demo/models/selection_manifest.json", help="Path to selection manifest")
     parser.add_argument("--scaler", type=str, default="outputs/runs/multistep_and_tuning_demo/preprocessing/scaler.json", help="Path to scaler.json")
     parser.add_argument("--device", type=str, default="cpu", help="Compute device (cpu or cuda)")

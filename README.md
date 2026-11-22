@@ -11,7 +11,7 @@
 
 ```text
 Stock-Forecasting/
-├── configs/                                # Cấu hình tập trung toàn bộ pipeline
+├── config/                                # Cấu hình tập trung toàn bộ pipeline
 │   └── default_config.yaml                 # Tham số dữ liệu, mô hình, siêu tham số huấn luyện
 │
 ├── data/                                   # Lưu trữ dữ liệu chuỗi thời gian

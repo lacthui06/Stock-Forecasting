@@ -1,6 +1,6 @@
 # Stock Forecasting — HTML Presentation Design Tokens
 
-Cập nhật: 2026-11-13. Phạm vi: presentation HTML của Stock Forecasting. Human yêu cầu lưu tại `presentaition-HTML/`; giữ đúng tên thư mục này, không tự đổi chính tả hoặc di chuyển presentation hiện có.
+Cập nhật: 2026-11-13. Phạm vi: presentation HTML của Stock Forecasting. Human yêu cầu lưu tại `report/`; giữ đúng tên thư mục này, không tự đổi chính tả hoặc di chuyển presentation hiện có.
 
 Tài liệu này là nguồn tham chiếu thị giác cho các lần làm slide HTML. Không thay thế yêu cầu khoa học trong `DEFINE.md` hoặc thiết kế phần mềm trong `DESIGN.md`. Không chứng minh presentation đã được áp dụng theme hoặc kiểm tra trên trình duyệt.
 
@@ -228,7 +228,7 @@ Nếu presentation cũ dùng --ink/--teal/--orange, map sang role tương ứng 
 - Rà số liệu/diagram với DEFINE/DESIGN, phân biệt minh họa với evidence, không đổi nội dung khoa học để khớp hình đẹp.
 - Dùng patch/edit, cập nhật tracking, mở diff; không tự commit/push hoặc sửa source mô hình khi chỉ làm slide.
 
-**Trạng thái hiện tại:** HTML tại `presentaition-HTML/index.html` đã được thiết kế lại10 slide theo human review. Các thông số bảng cũ là điểm khởi đầu; override đã duyệt dưới đây là nguồn hiện hành.
+**Trạng thái hiện tại:** HTML tại `report/index.html` đã được thiết kế lại10 slide theo human review. Các thông số bảng cũ là điểm khởi đầu; override đã duyệt dưới đây là nguồn hiện hành.
 
 
 ## 10. Override sau human review — 2026-11-13
