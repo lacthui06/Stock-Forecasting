@@ -9,12 +9,12 @@ Tài liệu sống duy nhất của dự án. Viết bằng văn phong học thu
 ### 1.0. Đề bài và phạm vi đã thống nhất
 - **Bối cảnh & Mục tiêu**: Cổ phiếu công nghệ bán dẫn NVIDIA (`NVDA` - Sàn NASDAQ) có tính biến động cực lớn, thanh khoản kỷ lục và chịu ảnh hưởng mạnh mẽ từ làn sóng bùng nổ Trí tuệ Nhân tạo. Mục tiêu của đề tài là xây dựng pipeline dự đoán giá đóng cửa (`Close`) đa bước trong $k = 5$ ngày giao dịch kế tiếp dựa trên chuỗi dữ liệu lịch sử $L = 60$ ngày (Lookback window).
 - **Phạm vi phương pháp**:
-  - Bài toán: Hồi quy chuỗi thời gian đa bước (Multi-step Time-series Regression).
-  - Mô hình cốt lõi (Core Models): Vanilla LSTM vs 1D-CNN.
-  - Mô hình đối chứng (Baselines): Linear Regression và ARIMA.
+ - Bài toán: Hồi quy chuỗi thời gian đa bước (Multi-step Time-series Regression).
+ - Mô hình cốt lõi (Core Models): Vanilla LSTM vs 1D-CNN.
+ - Mô hình đối chứng (Baselines): Linear Regression và ARIMA.
 - **Ràng buộc & Chống rò rỉ thông tin**:
-  - Toàn bộ dữ liệu được phân chia theo trình tự thời gian (Time-based split: 70% Train, 15% Validation, 15% Test). Không xáo trộn (no shuffle).
-  - Bộ chuẩn hóa `MinMaxScaler` chỉ được fit trên tập Train, sau đó transform cho tập Validation và Test.
+ - Toàn bộ dữ liệu được phân chia theo trình tự thời gian (Time-based split: 70% Train, 15% Validation, 15% Test). Không xáo trộn (no shuffle).
+ - Bộ chuẩn hóa `MinMaxScaler` chỉ được fit trên tập Train, sau đó transform cho tập Validation và Test.
 
 ### 1.1. Dữ liệu và hợp đồng tensor (Data & Tensor Contract)
 - **Nguồn dữ liệu**: Yahoo Finance qua thư viện `yfinance`, ticker `NVDA`.
@@ -22,9 +22,9 @@ Tài liệu sống duy nhất của dự án. Viết bằng văn phong học thu
 - **Trường dữ liệu thô**: `Open`, `High`, `Low`, `Close`, `Adj Close`, `Volume`.
 - **Target Variable**: `Close` price (USD).
 - **Tensor Shapes**:
-  - Đầu vào mô hình (X): `(Batch_Size, Lookback=60, Num_Features=1)` (hoặc đa biến nếu mở rộng feature).
-  - Đầu ra mô hình (Y): `(Batch_Size, Horizon=5)`.
-  - Kiểu dữ liệu: `torch.float32`.
+ - Đầu vào mô hình (X): `(Batch_Size, Lookback=60, Num_Features=1)` (hoặc đa biến nếu mở rộng feature).
+ - Đầu ra mô hình (Y): `(Batch_Size, Horizon=5)`.
+ - Kiểu dữ liệu: `torch.float32`.
 
 ### 1.2. Pipeline Execution Roadmap
 Cấu trúc module thực tế đã được chuẩn hóa và triển khai trong repo:
@@ -41,14 +41,14 @@ Cấu trúc module thực tế đã được chuẩn hóa và triển khai trong
 
 ### 1.3. Thiết kế so sánh và tiêu chí đánh giá
 - **Câu hỏi thực nghiệm**:
-  1. Mô hình Deep Learning (LSTM, CNN) có cải thiện đáng kể sai số dự đoán đa bước so với các baseline thống kê (Linear Regression, ARIMA) không?
-  2. Kiến trúc 1D-CNN (trích xuất đặc trưng không gian cục bộ) có đạt độ chính xác tương đương hoặc tốc độ huấn luyện nhanh hơn so với LSTM (nắm bắt phụ thuộc tuần tự dài hạn) không?
+ 1. Mô hình Deep Learning (LSTM, CNN) có cải thiện đáng kể sai số dự đoán đa bước so với các baseline thống kê (Linear Regression, ARIMA) không?
+ 2. Kiến trúc 1D-CNN (trích xuất đặc trưng không gian cục bộ) có đạt độ chính xác tương đương hoặc tốc độ huấn luyện nhanh hơn so với LSTM (nắm bắt phụ thuộc tuần tự dài hạn) không?
 - **Bộ chỉ số đo lường**:
-  - RMSE (Root Mean Squared Error): Phạt nặng các lỗi sai lớn.
-  - MAE (Mean Absolute Error): Độ lệch giá trung bình thực tế (USD).
-  - MAPE (Mean Absolute Percentage Error): Sai số tỷ lệ phần trăm (%).
-  - R² Score: Hệ số xác định mức độ giải thích phương sai của mô hình.
-  - Directional Accuracy (%): Tỷ lệ dự đoán đúng xu hướng giá tăng/giảm so với ngày $t$.
+ - RMSE (Root Mean Squared Error): Phạt nặng các lỗi sai lớn.
+ - MAE (Mean Absolute Error): Độ lệch giá trung bình thực tế (USD).
+ - MAPE (Mean Absolute Percentage Error): Sai số tỷ lệ phần trăm (%).
+ - R² Score: Hệ số xác định mức độ giải thích phương sai của mô hình.
+ - Directional Accuracy (%): Tỷ lệ dự đoán đúng xu hướng giá tăng/giảm so với ngày $t$.
 
 ---
 
@@ -122,9 +122,9 @@ Theo quy chuẩn tại [docs/dl_training.md](docs/dl_training.md):
 - **Gradient Clipping**: `max_norm=1.0`.
 - **Early Stopping**: Giám sát validation MSE scaled, `patience=10`, tối đa 50 epoch/trial.
 - **Cắt tỉa & Quản lý ngân sách (BudgetGuard & StudyStore)**:
-  - Tích hợp `MedianPruner(n_startup_trials=5, n_warmup_steps=10, interval_steps=1, n_min_trials=1)` và `TPESampler(n_startup_trials=3, seed=42)`.
-  - Ngân sách khóa chặt: tối đa 10 trial/study, 40 trial tổng, 2000 total trial-epoch (kiểm soát bởi `BudgetGuard`).
-  - Ghi nhận đầy đủ thông tin từng trial bất biến vào `<study>_trials.jsonl` qua `StudyStore`. Mỗi trial có checkpoint riêng, các trial bị pruned/failed không sinh trial bù.
+ - Tích hợp `MedianPruner(n_startup_trials=5, n_warmup_steps=10, interval_steps=1, n_min_trials=1)` và `TPESampler(n_startup_trials=3, seed=42)`.
+ - Ngân sách khóa chặt: tối đa 10 trial/study, 40 trial tổng, 2000 total trial-epoch (kiểm soát bởi `BudgetGuard`).
+ - Ghi nhận đầy đủ thông tin từng trial bất biến vào `<study>_trials.jsonl` qua `StudyStore`. Mỗi trial có checkpoint riêng, các trial bị pruned/failed không sinh trial bù.
 - **Phân vai metrics — Xuân Thường xác nhận 2026-11-13**: MAE/RMSE USD là chỉ số chính trên slide; báo cáo đủ MAE/RMSE/MAPE/R²/DA. Lưu thêm MSE USD² sau inverse scaling trong bảng/artifact chi tiết từng bước và gộp. MSE scaled không phải sai số USD.
 
 ---
@@ -152,7 +152,7 @@ Theo nguyên tắc chống rò rỉ dữ liệu (DD-11), tập Test vẫn đư�
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **ARIMA(5,1,0)** | Baseline Thống kê | 5 | **$5.920** | **$4.387** | **2.47%** | **0.8659** | 55.98% |
 | **Linear Regression** | Baseline Trượt | 305 | $6.529 | $5.007 | 2.86% | 0.8369 | 55.43% |
-| **BiLSTM (Recursive)** | Đệ quy Cuốn chiếu | 34,113 | $8.883 | **$6.599** | 3.75% | 0.6981 | **59.02%** 🏆 |
+| **BiLSTM (Recursive)** | Đệ quy Cuốn chiếu | 34,113 | $8.883 | **$6.599** | 3.75% | 0.6981 | **59.02%** |
 | **Vanilla LSTM (Recursive)**| Đệ quy Cuốn chiếu | 12,961 | **$8.412** | $6.725 | 3.71% | 0.7293 | 55.43% |
 | **1D-CNN (Recursive)** | Đệ quy Cuốn chiếu | 1,797 | $14.440 | $12.415 | 7.13% | 0.2022 | 48.26% |
 | **BiLSTM (Direct)** | Trực tiếp Đa bước | 34,373 | $26.298 | $23.270 | 13.10% | -1.6461 | 44.02% |
@@ -165,7 +165,7 @@ Theo nguyên tắc chống rò rỉ dữ liệu (DD-11), tập Test vẫn đư�
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **ARIMA(5,1,0)** | **$2.779** | **$3.705** | **$4.527** | **$5.198** | **$5.724** | 52.72% |
 | **Linear Regression** | $3.071 | $4.276 | $5.107 | $6.023 | $6.556 | 57.61% |
-| **BiLSTM_Recursive** | $6.238 | $6.459 | $6.635 | $6.778 | $6.887 | **64.13%** 🏆 |
+| **BiLSTM_Recursive** | $6.238 | $6.459 | $6.635 | $6.778 | $6.887 | **64.13%** |
 | **LSTM_Recursive** | $6.362 | $6.494 | $6.692 | $6.918 | $7.159 | 57.07% |
 | **BiLSTM_Direct** | $22.302 | $15.372 | $40.241 | $19.307 | $19.126 | 38.59% |
 | **LSTM_Direct** | $39.267 | $38.508 | $25.246 | $42.978 | $40.217 | 38.04% |
@@ -175,16 +175,16 @@ Theo nguyên tắc chống rò rỉ dữ liệu (DD-11), tập Test vẫn đư�
 ### 3.2. Đúc kết Chiến thuật & Phát hiện Kinh tế lượng Tài chính
 
 1. **Vì sao Recursive đánh bại hoàn toàn Direct?**:
-   - Khi cổ phiếu NVDA bùng nổ vượt đỉnh cũ ở tập Validation ($150 - $200 USD), các mô hình Direct bị **Regime Shift** nghiêm trọng; hàm `tanh` bão hòa khiến dự báo bị kéo tụt về giá trung bình quá khứ ($MAE \approx $37 USD).
-   - Ngược lại, cơ chế Recursive cuốn chiếu điểm giá mới nhất vào chuỗi đầu vào giúp mô hình thích nghi nhanh với mặt bằng giá hiện tại, **cắt giảm hơn 82% sai số MAE** (từ $37.24 xuống còn $6.72 USD).
+ - Khi cổ phiếu NVDA bùng nổ vượt đỉnh cũ ở tập Validation ($150 - $200 USD), các mô hình Direct bị **Regime Shift** nghiêm trọng; hàm `tanh` bão hòa khiến dự báo bị kéo tụt về giá trung bình quá khứ ($MAE \approx $37 USD).
+ - Ngược lại, cơ chế Recursive cuốn chiếu điểm giá mới nhất vào chuỗi đầu vào giúp mô hình thích nghi nhanh với mặt bằng giá hiện tại, **cắt giảm hơn 82% sai số MAE** (từ $37.24 xuống còn $6.72 USD).
 
 2. **Hiệu quả Đột phá của BiLSTM (Bidirectional LSTM)**:
-   - BiLSTM quét ngữ cảnh 2 chiều (quá khứ ↔ tương lai trong cửa sổ 60 phiên).
-   - Ở cấu hình Recursive, **BiLSTM_Recursive** đạt **Directional Accuracy 59.02%** — dẫn đầu toàn bộ 8 mô hình. Đặc biệt tại bước thứ 5, tỷ lệ đoán đúng xu hướng đạt đỉnh **64.13%**, mở ra giá trị ứng dụng cao cho chiến lược giao dịch định lượng (Quantitative Trading).
+ - BiLSTM quét ngữ cảnh 2 chiều (quá khứ ↔ tương lai trong cửa sổ 60 phiên).
+ - Ở cấu hình Recursive, **BiLSTM_Recursive** đạt **Directional Accuracy 59.02%** — dẫn đầu toàn bộ 8 mô hình. Đặc biệt tại bước thứ 5, tỷ lệ đoán đúng xu hướng đạt đỉnh **64.13%**, mở ra giá trị ứng dụng cao cho chiến lược giao dịch định lượng (Quantitative Trading).
 
 3. **Tính Trung thực Học thuật (Numerical Honesty)**:
-   - ARIMA(5,1,0) vẫn giữ vị trí số 1 về sai số giá tuyệt đối (MAE = 4.387 USD) nhờ sai phân bậc 1 (d=1) hoạt động trên chuỗi dừng và neo trực tiếp vào giá gốc y_t.
-   - Báo cáo không sửa đổi hay ngụy tạo tiêu chuẩn để ép Deep Learning phải vượt Baseline trên MAE; việc phân định rõ: **Baseline thống kê tối ưu về sai số giá (MAE)**, còn **Deep Learning (BiLSTM) tối ưu về nhận diện xu hướng (Directional Accuracy)** là một phát hiện khoa học khách quan và có giá trị cao.
+ - ARIMA(5,1,0) vẫn giữ vị trí số 1 về sai số giá tuyệt đối (MAE = 4.387 USD) nhờ sai phân bậc 1 (d=1) hoạt động trên chuỗi dừng và neo trực tiếp vào giá gốc y_t.
+ - Báo cáo không sửa đổi hay ngụy tạo tiêu chuẩn để ép Deep Learning phải vượt Baseline trên MAE; việc phân định rõ: **Baseline thống kê tối ưu về sai số giá (MAE)**, còn **Deep Learning (BiLSTM) tối ưu về nhận diện xu hướng (Directional Accuracy)** là một phát hiện khoa học khách quan và có giá trị cao.
 
 ---
 
@@ -202,7 +202,7 @@ Theo nguyên tắc chống rò rỉ dữ liệu (DD-11), tập Test vẫn đư�
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **ARIMA(5,1,0)** | State update to $t$ | 5 | **$5.149** | **$4.007** | **1.96%** | **0.9081** | 47.57% |
 | **Linear Regression** | Lookback 60 → Step 1 | 305 | $5.432 | $4.211 | 2.06% | 0.8977 | 49.19% |
-| **BiLSTM (Single)** | Recurrent Top-State | 34,113 | **$6.064** | **$4.718** | **2.26%** | **0.8725** | **55.14%** 🏆 |
+| **BiLSTM (Single)** | Recurrent Top-State | 34,113 | **$6.064** | **$4.718** | **2.26%** | **0.8725** | **55.14%** |
 | **BiLSTM (Direct Step 1)** | Multi-Head Slice 1 | 135,429 | $8.631 | $6.990 | 3.31% | 0.7417 | 51.89% |
 | **1D-CNN (Single)** | Conv1d + Head 1 | 1,793 | $17.690 | $14.361 | 7.15% | -0.0850 | 52.43% |
 | **Vanilla LSTM (Single)** | LSTM + Head 1 | 12,961 | $22.337 | $19.444 | 9.09% | -0.7299 | 50.27% |
@@ -222,7 +222,7 @@ Theo nguyên tắc chống rò rỉ dữ liệu (DD-11), tập Test vẫn đư�
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **ARIMA(5,1,0)** | Thống kê cuốn chiếu | 5 | **$8.839** | **$6.930** | **3.41%** | **0.7409** | 49.73% | 0.6319s |
 | **Linear Regression** | Trượt tuyến tính | 305 | $9.418 | $7.445 | 3.66% | 0.7058 | 49.08% | **0.0249s** |
-| **BiLSTM (Recursive)** | Đệ quy 5 bước | 34,113 | **$11.141** | **$8.721** | **4.16%** | **0.5883** | **52.65%** 🏆 | 0.1075s |
+| **BiLSTM (Recursive)** | Đệ quy 5 bước | 34,113 | **$11.141** | **$8.721** | **4.16%** | **0.5883** | **52.65%** | 0.1075s |
 | **BiLSTM (Direct)** | Trực tiếp 5 bước | 135,429 | $12.626 | $10.273 | 4.88% | 0.4712 | 50.92% | 0.0384s |
 | **1D-CNN (Recursive)** | Đệ quy 5 bước | 1,793 | $21.360 | $16.890 | 8.49% | -0.5133 | 52.22% | 0.0278s |
 | **Vanilla LSTM (Recursive)**| Đệ quy 5 bước | 12,961 | $23.536 | $20.540 | 9.62% | -0.8373 | 50.81% | 0.0528s |
@@ -250,52 +250,52 @@ Theo nguyên tắc chống rò rỉ dữ liệu (DD-11), tập Test vẫn đư�
 *Toàn bộ 8 biểu đồ được sinh tự động với độ phân giải cao (300 DPI), khổ ngang mở rộng (14 inches wide) và xếp chồng theo chiều dọc (vertically stacked):*
 
 1. **Đồ thị Quỹ đạo Dự báo Đa bước (Multi-Step Trajectories Fan)**:
-   ![Test Multi-step Trajectories](outputs/runs/multistep_and_tuning_demo/plots/test_multistep_trajectories.png)
-   *Mô tả*: Trực quan hóa dải quạt dự báo 5 phiên tương lai tại các điểm origin đại diện trên tập Test. BiLSTM_Recursive và ARIMA bám sát đường cong giá đóng cửa thực tế, trong khi LSTM_Direct bị trễ pha rõ rệt.
+ ![Test Multi-step Trajectories](outputs/runs/multistep_and_tuning_demo/plots/test_multistep_trajectories.png)
+ *Mô tả*: Trực quan hóa dải quạt dự báo 5 phiên tương lai tại các điểm origin đại diện trên tập Test. BiLSTM_Recursive và ARIMA bám sát đường cong giá đóng cửa thực tế, trong khi LSTM_Direct bị trễ pha rõ rệt.
 
 2. **Đồ thị Tăng trưởng Sai số MAE theo Horizon (Step 1 → Step 5)**:
-   ![Test MAE Growth by Step](outputs/runs/multistep_and_tuning_demo/plots/test_error_progression_mae.png)
-   *Mô tả*: Thể hiện tốc độ thoái hóa độ chính xác khi dự báo xa dần. ARIMA và BiLSTM Recursive có độ dốc tăng sai số thấp nhất, trong khi Direct models có sai số khởi điểm cao ngay từ bước 1.
+ ![Test MAE Growth by Step](outputs/runs/multistep_and_tuning_demo/plots/test_error_progression_mae.png)
+ *Mô tả*: Thể hiện tốc độ thoái hóa độ chính xác khi dự báo xa dần. ARIMA và BiLSTM Recursive có độ dốc tăng sai số thấp nhất, trong khi Direct models có sai số khởi điểm cao ngay từ bước 1.
 
 3. **Đồ thị Tăng trưởng Sai số RMSE theo Horizon (Step 1 → Step 5)**:
-   ![Test RMSE Growth by Step](outputs/runs/multistep_and_tuning_demo/plots/test_error_progression_rmse.png)
-   *Mô tả*: Minh chứng hình phạt sai số bình phương tăng dần khi bước dự báo $k$ tiến từ 1 đến 5 phiên.
+ ![Test RMSE Growth by Step](outputs/runs/multistep_and_tuning_demo/plots/test_error_progression_rmse.png)
+ *Mô tả*: Minh chứng hình phạt sai số bình phương tăng dần khi bước dự báo $k$ tiến từ 1 đến 5 phiên.
 
 4. **Biểu đồ Cột So sánh Toàn diện MAE trên Tập Test**:
-   ![Test MAE Model Comparison](outputs/runs/multistep_and_tuning_demo/plots/test_model_comparison_mae.png)
-   *Mô tả*: Biểu đồ cột ngang xếp hạng toàn bộ 8 mô hình theo MAE tổng thể.
+ ![Test MAE Model Comparison](outputs/runs/multistep_and_tuning_demo/plots/test_model_comparison_mae.png)
+ *Mô tả*: Biểu đồ cột ngang xếp hạng toàn bộ 8 mô hình theo MAE tổng thể.
 
 5. **Biểu đồ Cột So sánh Toàn diện RMSE trên Tập Test**:
-   ![Test RMSE Model Comparison](outputs/runs/multistep_and_tuning_demo/plots/test_model_comparison_rmse.png)
-   *Mô tả*: Xếp hạng mô hình theo RMSE, khẳng định vị thế dẫn đầu của ARIMA và BiLSTM.
+ ![Test RMSE Model Comparison](outputs/runs/multistep_and_tuning_demo/plots/test_model_comparison_rmse.png)
+ *Mô tả*: Xếp hạng mô hình theo RMSE, khẳng định vị thế dẫn đầu của ARIMA và BiLSTM.
 
 6. **Phân phối Sai số Thặng dư (Residual Error Distribution $e = y_{true} - y_{pred}$)**:
-   ![Test Residual Distribution](outputs/runs/multistep_and_tuning_demo/plots/test_residual_error_distribution.png)
-   *Mô tả*: Đường cong mật độ sai số thặng dư (USD). BiLSTM_Recursive và ARIMA có phân phối chuẩn đối xứng, tập trung cao quanh điểm sai số 0, kurtosis hẹp.
+ ![Test Residual Distribution](outputs/runs/multistep_and_tuning_demo/plots/test_residual_error_distribution.png)
+ *Mô tả*: Đường cong mật độ sai số thặng dư (USD). BiLSTM_Recursive và ARIMA có phân phối chuẩn đối xứng, tập trung cao quanh điểm sai số 0, kurtosis hẹp.
 
 7. **Theo dõi Liên tục Dòng thời gian Tập Test — Bước 1 (Next-Day Close Day t+1)**:
-   ![Test Actual vs Predicted Step 1](outputs/runs/multistep_and_tuning_demo/plots/test_actual_vs_predicted_step1.png)
-   *Mô tả*: Đường giá thực tế và đường dự báo của tất cả mô hình xuyên suốt 185 phiên giao dịch của tập Test tại Bước 1.
+ ![Test Actual vs Predicted Step 1](outputs/runs/multistep_and_tuning_demo/plots/test_actual_vs_predicted_step1.png)
+ *Mô tả*: Đường giá thực tế và đường dự báo của tất cả mô hình xuyên suốt 185 phiên giao dịch của tập Test tại Bước 1.
 
 8. **Theo dõi Liên tục Dòng thời gian Tập Test — Bước 5 (Future Close Day $t+5$)**:
-   ![Test Actual vs Predicted Step 5](outputs/runs/multistep_and_tuning_demo/plots/test_actual_vs_predicted_step5.png)
-   *Mô tả*: Năng lực định vị mức giá tương lai xa (1 tuần giao dịch) của các mô hình trên tập Test.
+ ![Test Actual vs Predicted Step 5](outputs/runs/multistep_and_tuning_demo/plots/test_actual_vs_predicted_step5.png)
+ *Mô tả*: Năng lực định vị mức giá tương lai xa (1 tuần giao dịch) của các mô hình trên tập Test.
 
 ---
 
 ### 3.5. Kết luận Thực nghiệm & Ý nghĩa Tài chính Định lượng
 
 1. **BiLSTM là Mô hình Học Sâu Vượt trội Nhất**:
-   - Sau khi được tối ưu hóa siêu tham số độc lập dưới `BudgetGuard`, **BiLSTM (Recursive)** vượt trội hoàn toàn Vanilla LSTM và 1D-CNN trên mọi khía cạnh: giảm hơn **57% MAE** so với Vanilla LSTM ($8.72 USD vs $20.54 USD) và đạt $R^2 = 0.5883$ (trong khi Vanilla LSTM và CNN đều có $R^2 < 0$).
-   - Khả năng trích xuất ngữ cảnh 2 chiều (quá khứ ↔ tương lai trong cửa sổ trượt 60 ngày) giúp BiLSTM nhận diện các mẫu hình nến và sự đảo chiều động lượng vượt bậc.
+ - Sau khi được tối ưu hóa siêu tham số độc lập dưới `BudgetGuard`, **BiLSTM (Recursive)** vượt trội hoàn toàn Vanilla LSTM và 1D-CNN trên mọi khía cạnh: giảm hơn **57% MAE** so với Vanilla LSTM ($8.72 USD vs $20.54 USD) và đạt $R^2 = 0.5883$ (trong khi Vanilla LSTM và CNN đều có $R^2 < 0$).
+ - Khả năng trích xuất ngữ cảnh 2 chiều (quá khứ ↔ tương lai trong cửa sổ trượt 60 ngày) giúp BiLSTM nhận diện các mẫu hình nến và sự đảo chiều động lượng vượt bậc.
 
 2. **Single-Step (H=1) vs. Multi-Step (H=5) — Tính Độc Lập và Ứng Dụng**:
-   - Khi đánh giá thuần túy tại phiên kế tiếp (H=1), BiLSTM đạt tỷ lệ nhận diện xu hướng vượt trội (**Directional Accuracy 55.14%**), chứng minh tiềm năng lớn trong chiến lược giao dịch lướt sóng T+1 hoặc phát tín hiệu mua/bán (Trading Signals).
-   - Khi mở rộng ra đa bước (H=5), chiến lược Recursive Rollout thể hiện sự thích ứng mặt bằng giá tốt hơn nhiều so với Direct Multi-Output.
+ - Khi đánh giá thuần túy tại phiên kế tiếp (H=1), BiLSTM đạt tỷ lệ nhận diện xu hướng vượt trội (**Directional Accuracy 55.14%**), chứng minh tiềm năng lớn trong chiến lược giao dịch lướt sóng T+1 hoặc phát tín hiệu mua/bán (Trading Signals).
+ - Khi mở rộng ra đa bước (H=5), chiến lược Recursive Rollout thể hiện sự thích ứng mặt bằng giá tốt hơn nhiều so với Direct Multi-Output.
 
 3. **Tính Khách Quan và Liêm chính Khoa học (Academic Honesty)**:
-   - Các mô hình đối chứng thống kê truyền thống (ARIMA, Linear Regression) vẫn duy trì ưu thế về sai số giá tuyệt đối (MAE ~$6.93 - $7.45 USD) nhờ bản chất tính dừng của chuỗi sai phân.
-   - Báo cáo khẳng định rõ ràng sự bù trừ (trade-off): **ARIMA tối ưu về đo lường mức giá tuyệt đối**, còn **BiLSTM tối ưu về định hình xu hướng động lượng và thích ứng phi tuyến** mà không hề ngụy tạo hay điều chỉnh tiêu chí đánh giá.
+ - Các mô hình đối chứng thống kê truyền thống (ARIMA, Linear Regression) vẫn duy trì ưu thế về sai số giá tuyệt đối (MAE ~$6.93 - $7.45 USD) nhờ bản chất tính dừng của chuỗi sai phân.
+ - Báo cáo khẳng định rõ ràng sự bù trừ (trade-off): **ARIMA tối ưu về đo lường mức giá tuyệt đối**, còn **BiLSTM tối ưu về định hình xu hướng động lượng và thích ứng phi tuyến** mà không hề ngụy tạo hay điều chỉnh tiêu chí đánh giá.
 
 ---
 
@@ -328,13 +328,13 @@ Quá trình quét 30 Trials với Optuna (TPESampler + MedianPruner) đã đư�
 - **Thời gian thực thi**: 30 trials hoàn tất trong 1,865.7 giây.
 - **Trial tốt nhất (Best Trial #22)**: Validation Huber Loss = `0.000362`.
 - **Bộ siêu tham số tối ưu**:
-  - `lookback`: 20 ngày
-  - `hidden_dim`: 128
-  - `num_layers`: 1
-  - `learning_rate`: 0.00561
-  - `dropout`: 0.1
-  - `weight_decay`: 7.34e-6
-  - `batch_size`: 64
+ - `lookback`: 20 ngày
+ - `hidden_dim`: 128
+ - `num_layers`: 1
+ - `learning_rate`: 0.00561
+ - `dropout`: 0.1
+ - `weight_decay`: 7.34e-6
+ - `batch_size`: 64
 
 ##### Bảng phân phối Validation Huber Loss theo Cửa sổ Lookback (30 Trials):
 
@@ -342,7 +342,7 @@ Quá trình quét 30 Trials với Optuna (TPESampler + MedianPruner) đã đư�
 | :---: | :---: | :---: | :---: | :---: |
 | **20** | 5 | **0.000362** | 0.000531 | 0.000430 |
 | **25** | 3 | 0.000415 | 0.000580 | 0.000565 |
-| **30** | 7 | **0.000362** | **0.000525** | **0.000409** 🏆 |
+| **30** | 7 | **0.000362** | **0.000525** | **0.000409** |
 | **35** | 2 | 0.000403 | 0.000412 | 0.000412 |
 | **40** | 2 | 0.000420 | 0.001059 | 0.001059 |
 | **45** | 2 | 0.000503 | 0.001383 | 0.001383 |
@@ -357,14 +357,14 @@ Quá trình quét 30 Trials với Optuna (TPESampler + MedianPruner) đã đư�
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **ARIMA(5,1,0) Baseline** | Baseline Thống kê | **$4.007** | **0.9081** | 47.57% | **$6.930** | **0.7409** | 49.73% |
 | **Linear Regression** | Baseline Tuyến tính | $4.211 | 0.8977 | 49.19% | $7.445 | 0.7058 | 49.08% |
-| **BiLSTM M8 (Lookback 60)** | Recursive Rollout | **$4.718** | 0.8725 | **55.14%** 🏆 | **$8.721** | **0.5883** | **52.65%** 🏆 |
+| **BiLSTM M8 (Lookback 60)** | Recursive Rollout | **$4.718** | 0.8725 | **55.14%** | **$8.721** | **0.5883** | **52.65%** |
 | **BiLSTM Tuned (Lookback 20)**| Recursive Rollout | $4.991 | **0.8764** | 49.74% | $9.435 | 0.5258 | 51.46% |
 
 ##### Phân tích Trade-off Kinh tế lượng & Học máy:
 1. **Tại sao Lookback 20 đạt Validation Loss thấp nhất nhưng Multi-Step MAE trên Test lại là $9.435 (so với $8.721 của Lookback 60)?**:
-   - Ở bài toán **Single-step ($H=1$)**, Lookback 20 giải thích tới 87.64% phương sai ($R^2 = 0.8764$).
-   - Tuy nhiên, ở cơ chế **Recursive Rollout ($H=5$)**, sau 5 bước đệ quy, tới 25% dữ liệu đầu vào ($5/20$) là dự báo do chính mô hình tạo ra. Với Lookback 60, tỷ lệ này chỉ là 8.3% ($5/60$).
-   - Cửa sổ dài hơn (L=60) đóng vai trò như một "mỏ neo quán tính" ổn định, giúp giảm thiểu tích lũy sai số đệ quy khi dự báo xa, trong khi cửa sổ ngắn (L=20-30) nhạy bén hơn cho giao dịch T+1.
+ - Ở bài toán **Single-step ($H=1$)**, Lookback 20 giải thích tới 87.64% phương sai ($R^2 = 0.8764$).
+ - Tuy nhiên, ở cơ chế **Recursive Rollout ($H=5$)**, sau 5 bước đệ quy, tới 25% dữ liệu đầu vào ($5/20$) là dự báo do chính mô hình tạo ra. Với Lookback 60, tỷ lệ này chỉ là 8.3% ($5/60$).
+ - Cửa sổ dài hơn (L=60) đóng vai trò như một "mỏ neo quán tính" ổn định, giúp giảm thiểu tích lũy sai số đệ quy khi dự báo xa, trong khi cửa sổ ngắn (L=20-30) nhạy bén hơn cho giao dịch T+1.
 
 ---
 
@@ -394,15 +394,15 @@ Thay vì ném giá trị thô gây đa cộng tuyến (multicollinearity 99.9%) 
 | **Pure ARIMA(5,1,0)** | Baseline Đơn biến (Reference) | 6 | $5.164 | $4.040 | 1.99% | 0.9163 | 49.74% |
 | **Causal ARIMAX(5,1,0)** | Baseline Đa biến Ngoại sinh | 12 | **$5.163** | **$4.044** | **1.99%** | **0.9163** | 48.15% |
 | **Multivariate Linear Regression** | Tuyến tính Đa biến | 121 | $5.822 | $4.512 | 2.22% | 0.8936 | 44.44% |
-| **Multivariate 1D-CNN** | Deep Learning (1D-CNN) | 2,273 | $5.307 | $4.101 | 2.02% | 0.9116 | **51.85%** 🏆 |
-| **Multivariate BiLSTM** | Deep Learning (BiLSTM) | 136,321 | $5.241 | **$4.061** | 2.00% | 0.9138 | **51.32%** 🏆 |
+| **Multivariate 1D-CNN** | Deep Learning (1D-CNN) | 2,273 | $5.307 | $4.101 | 2.02% | 0.9116 | **51.85%** |
+| **Multivariate BiLSTM** | Deep Learning (BiLSTM) | 136,321 | $5.241 | **$4.061** | 2.00% | 0.9138 | **51.32%** |
 
 ##### Đúc kết Ý nghĩa Học thuật:
 1. **Thu hẹp triệt để khoảng cách MAE**: 
-   - Ở mô hình đơn biến Close cũ, BiLSTM bị tụt lại phía sau ARIMA khá xa ($8.72 vs $6.93).
-   - Khi chuyển sang chuẩn đa biến OHLCV, **BiLSTM đạt MAE = $4.061 USD**, áp sát nút ARIMAX ($4.044 USD, độ chênh lệch chỉ vỏn vẹn $0.017 USD, tức < 0.4%).
+ - Ở mô hình đơn biến Close cũ, BiLSTM bị tụt lại phía sau ARIMA khá xa ($8.72 vs $6.93).
+ - Khi chuyển sang chuẩn đa biến OHLCV, **BiLSTM đạt MAE = $4.061 USD**, áp sát nút ARIMAX ($4.044 USD, độ chênh lệch chỉ vỏn vẹn $0.017 USD, tức < 0.4%).
 2. **Chiến thắng Áp đảo về Nhận diện Xu hướng (Directional Accuracy)**:
-   - Cả hai mô hình Deep Learning đa biến đều đánh bại hoàn toàn các mô hình thống kê: **1D-CNN đạt 51.85%** và **BiLSTM đạt 51.32%**, trong khi ARIMAX (48.15%) và ARIMA (49.74%) đều rơi xuống dưới mức xác suất ngẫu nhiên 50%.
+ - Cả hai mô hình Deep Learning đa biến đều đánh bại hoàn toàn các mô hình thống kê: **1D-CNN đạt 51.85%** và **BiLSTM đạt 51.32%**, trong khi ARIMAX (48.15%) và ARIMA (49.74%) đều rơi xuống dưới mức xác suất ngẫu nhiên 50%.
 3. **Tính Công Bằng Tuyệt Đối**: Bằng việc so sánh đa biến với đa biến, báo cáo khẳng định rõ ràng: Khi có cùng lượng thông tin thị trường (OHLCV), Deep Learning không chỉ xấp xỉ ngang ngửa mô hình thống kê về mức giá mà còn vượt trội về việc định hướng chuyển động giá (Market Direction).
 
 #### 4. Kiểm chứng Thực nghiệm Đối đầu: 6 Features (Quantitative) vs. 11 Features (Raw OHLCV + Quantitative)
@@ -415,8 +415,8 @@ Thay vì ném giá trị thô gây đa cộng tuyến (multicollinearity 99.9%) 
 | **11 Features (Raw + Quant)** | Causal ARIMAX(5,1,0) | $5.178 | $4.075 | 2.01% | 0.9158 | 50.26% |
 | **6 Features (Quantitative)** | Linear Regression (Ridge) | **$5.822** | **$4.512** | **2.22%** | **0.8936** | 44.44% |
 | **11 Features (Raw + Quant)** | Linear Regression (Ridge) | $5.832 | $4.562 | 2.24% | 0.8933 | 46.03% |
-| **6 Features (Quantitative)** | Multivariate 1D-CNN | $5.307 | $4.101 | 2.02% | 0.9116 | **51.85%** 🏆 |
-| **11 Features (Raw + Quant)** | Multivariate 1D-CNN | $5.243 | $4.081 | 2.01% | 0.9137 | **44.97%** ⚠️ |
+| **6 Features (Quantitative)** | Multivariate 1D-CNN | $5.307 | $4.101 | 2.02% | 0.9116 | **51.85%** |
+| **11 Features (Raw + Quant)** | Multivariate 1D-CNN | $5.243 | $4.081 | 2.01% | 0.9137 | **44.97%** [Luu y] |
 | **6 Features (Quantitative)** | Multivariate BiLSTM | $5.243 | $4.055 | 2.00% | 0.9137 | 49.21% |
 | **11 Features (Raw + Quant)** | Multivariate BiLSTM | **$5.212** | **$4.048** | **2.00%** | **0.9147** | 49.74% |
 
@@ -434,12 +434,12 @@ Bằng việc áp dụng **Bộ lọc Ngưỡng Tự Tin $\epsilon$** (chỉ m�
 
 | Mô hình | Ngưỡng $\epsilon$ (%) | Số phiên vào lệnh | Tỷ lệ Coverage (%) | Filtered DA (%) | Filtered MAE ($) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| **Multivariate 1D-CNN** | $0.0\%$ (Tất cả) | 189 / 189 | 100.0% | **51.85%** 🏆 | $4.101 |
+| **Multivariate 1D-CNN** | $0.0\%$ (Tất cả) | 189 / 189 | 100.0% | **51.85%** | $4.101 |
 | **Multivariate BiLSTM** | $0.0\%$ (Tất cả) | 189 / 189 | 100.0% | **51.32%** | $4.061 |
-| **Multivariate BiLSTM** | $0.2\%$ (Lọc nhiễu nhẹ) | 140 / 189 | 74.1% | **52.14%** 🚀 | $4.146 |
+| **Multivariate BiLSTM** | $0.2\%$ (Lọc nhiễu nhẹ) | 140 / 189 | 74.1% | **52.14%** | $4.146 |
 | **Causal ARIMAX(5,1,0)** | $0.0\%$ (Tất cả) | 189 / 189 | 100.0% | 48.15% | $4.044 |
 | **Causal ARIMAX(5,1,0)** | $0.4\%$ | 64 / 189 | 33.9% | **53.13%** | $5.320 |
-| **Causal ARIMAX(5,1,0)** | $0.8\%$ (Tín hiệu mạnh) | 16 / 189 | 8.5% | **56.25%** 🏆 | $5.108 |
+| **Causal ARIMAX(5,1,0)** | $0.8\%$ (Tín hiệu mạnh) | 16 / 189 | 8.5% | **56.25%** | $5.108 |
 
 ##### Kết luận Ứng dụng Thực Chiến:
 1. **Toàn bộ phiên (Full Coverage)**: **1D-CNN (51.85%)** và **BiLSTM (51.32%)** dẫn đầu hệ thống, vượt trội hơn hẳn so với mức 48.15% của ARIMAX.
@@ -457,8 +457,8 @@ Bằng việc áp dụng **Bộ lọc Ngưỡng Tự Tin $\epsilon$** (chỉ m�
 | :--- | :--- | :---: | :---: | :---: | :---: |
 | **Causal ARIMAX(5,1,0)** | Thống kê Đa biến Ngoại sinh | $4.044 | $5.163 | 0.9163 | 48.15% |
 | **Multivariate 1D-CNN** | Deep Learning Đa biến | $4.101 | $5.307 | 0.9116 | 51.85% |
-| **Attention-BiLSTM** | Advanced Deep Learning (Attention) | **$4.049** 🏆 | **$5.195** 🏆 | **0.9153** 🏆 | 49.74% |
-| **Optimal Stacking Ensemble** | Meta-Learner (71% CNN + 29% ARIMAX) | $4.071 | $5.242 | 0.9137 | **52.38%** 🏆🏆 |
+| **Attention-BiLSTM** | Advanced Deep Learning (Attention) | **$4.049** | **$5.195** | **0.9153** | 49.74% |
+| **Optimal Stacking Ensemble** | Meta-Learner (71% CNN + 29% ARIMAX) | $4.071 | $5.242 | 0.9137 | **52.38%** |
 
 ##### Ý nghĩa Đột phá:
 - **Attention-BiLSTM** đưa MAE của học sâu xuống **$4.049 USD**, thu hẹp khoảng cách với ARIMAX chỉ còn 0.005 USD (0.1%), đồng thời cung cấp khả năng giải thích (Explainable AI - XAI) thông qua bản đồ nhiệt trọng số Attention.
@@ -476,19 +476,19 @@ Bằng việc áp dụng **Bộ lọc Ngưỡng Tự Tin $\epsilon$** (chỉ m�
 | **Linear Regression (Ridge)** | Tuyến tính | **23.56 ms** (~0.02s) | **0.164 ms** | **0.87 &mu;s** | **1,149,285 sps** |
 | **Pure ARIMA(5,1,0)** | Thống kê Đơn biến | **251.46 ms** (~0.25s) | 19.631 ms | 103.87 &mu;s | 9,628 sps |
 | **Causal ARIMAX(5,1,0)** | Thống kê Đa biến | 2,044.63 ms (~2.04s) | 26.384 ms | 139.60 &mu;s | 7,163 sps |
-| **Multivariate 1D-CNN** | Deep Learning (PyTorch) | 2,257.53 ms (~2.26s) | **0.609 ms** ⚡ | **3.22 &mu;s** ⚡ | **310,373 sps** ⚡ |
+| **Multivariate 1D-CNN** | Deep Learning (PyTorch) | 2,257.53 ms (~2.26s) | **0.609 ms** | **3.22 &mu;s** | **310,373 sps** |
 | **Multivariate BiLSTM** | Deep Learning (PyTorch) | 10,274.22 ms (~10.27s) | 6.997 ms | 37.02 &mu;s | 27,013 sps |
 | **Attention-BiLSTM** | Advanced Deep Learning | 11,059.42 ms (~11.06s) | 6.813 ms | 36.05 &mu;s | 27,741 sps |
 
 ##### Nghịch Lý & Kết Luận Kỹ Thuật:
 1. **Ở pha Huấn Luyện (Training Phase)**:
-   - **ARIMA đơn biến nhanh hơn 9 lần** so với 1D-CNN và **nhanh hơn 40 lần** so với BiLSTM (0.25s so với 10.27s).
-   - Tuy nhiên, khi chuyển sang **ARIMAX đa biến**, thời gian fit của ARIMAX tăng vọt lên **2.04 giây** — **tương đương thời gian huấn luyện 40 epochs của 1D-CNN (2.26s)**.
+ - **ARIMA đơn biến nhanh hơn 9 lần** so với 1D-CNN và **nhanh hơn 40 lần** so với BiLSTM (0.25s so với 10.27s).
+ - Tuy nhiên, khi chuyển sang **ARIMAX đa biến**, thời gian fit của ARIMAX tăng vọt lên **2.04 giây** — **tương đương thời gian huấn luyện 40 epochs của 1D-CNN (2.26s)**.
 2. **Ở pha Dự Báo Thực Tế (Inference / Prediction Phase - Trọng tâm Giao Dịch)**:
-   - **Deep Learning NHANH HƠN ÁP ĐẢO ARIMA/ARIMAX**:
-     - **1D-CNN dự báo toàn bộ 189 phiên chỉ mất 0.609 ms** (nhanh hơn ARIMAX gấp **43 lần**, nhanh hơn ARIMA gấp **32 lần**!).
-     - **BiLSTM dự báo chỉ mất 6.997 ms** (nhanh hơn ARIMAX gấp **3.8 lần**, nhanh hơn ARIMA gấp **2.8 lần**!).
+ - **Deep Learning NHANH HƠN ÁP ĐẢO ARIMA/ARIMAX**:
+ - **1D-CNN dự báo toàn bộ 189 phiên chỉ mất 0.609 ms** (nhanh hơn ARIMAX gấp **43 lần**, nhanh hơn ARIMA gấp **32 lần**!).
+ - **BiLSTM dự báo chỉ mất 6.997 ms** (nhanh hơn ARIMAX gấp **3.8 lần**, nhanh hơn ARIMA gấp **2.8 lần**!).
 3. **Nguyên nhân cốt lõi**:
-   - PyTorch thực thi dự báo qua phép nhân ma trận tensor song song (batch vectorization).
-   - Trong khi đó, `statsmodels` thực thi bộ lọc Kalman Filter qua các vòng lặp tuần tự (sequential loops) bằng mã Python, gây tắc nghẽn thông lượng.
-   - Do đó, trong giao dịch định lượng thời gian thực (Real-Time Trading), **Deep Learning (đặc biệt là 1D-CNN) có lợi thế vượt trội về độ trễ cực thấp (3.22 &mu;s/lệnh)**.
+ - PyTorch thực thi dự báo qua phép nhân ma trận tensor song song (batch vectorization).
+ - Trong khi đó, `statsmodels` thực thi bộ lọc Kalman Filter qua các vòng lặp tuần tự (sequential loops) bằng mã Python, gây tắc nghẽn thông lượng.
+ - Do đó, trong giao dịch định lượng thời gian thực (Real-Time Trading), **Deep Learning (đặc biệt là 1D-CNN) có lợi thế vượt trội về độ trễ cực thấp (3.22 &mu;s/lệnh)**.
