@@ -101,18 +101,20 @@ def acf_pacf_report(series: Union[np.ndarray, pd.Series], nlags: int = 40) -> Au
 
 
 def _plot_train_diagnostics(series: pd.Series, output_dir: Path) -> List[str]:
-    """Save train-only decomposition, volatility and calendar diagnostics."""
+    """Save train-only decomposition, volatility and calendar diagnostics (docs/time_series.md)."""
     dates = f"{series.index[0]:%Y-%m-%d} to {series.index[-1]:%Y-%m-%d}"
+    
+    # 1. Decomposition: Level, Trend, Seasonality, Noise (docs/time_series.md)
     decomposition = seasonal_decompose(series, model="additive", period=5, extrapolate_trend="period")
     fig, axes = plt.subplots(4, 1, figsize=(12, 8), sharex=True)
     for axis, label, values in zip(
         axes,
-        ("Observed", "Trend", "Seasonal", "Residual"),
+        ("Observed (Level)", "Trend", "Seasonality", "Noise (Residual)"),
         (series, decomposition.trend, decomposition.seasonal, decomposition.resid),
     ):
         axis.plot(values.index, values, linewidth=0.8)
         axis.set_ylabel(label)
-    fig.suptitle(f"Train Price Decomposition · {dates}")
+    fig.suptitle(f"Phân Rã Chuỗi Thời Gian (Decomposition: Level, Trend, Seasonality, Noise) · {dates}", fontsize=12, fontweight="bold")
     decomposition_path = save_figure(fig, output_dir / "eda_decomposition.png")
 
     returns = np.log(series.where(series > 0)).diff() * 100
@@ -128,19 +130,32 @@ def _plot_train_diagnostics(series: pd.Series, output_dir: Path) -> List[str]:
     fig.suptitle(f"Train returns and rolling volatility · {dates}")
     volatility_path = save_figure(fig, output_dir / "eda_rolling_volatility.png")
 
+    # 2. Day-of-Week & Monthly Boxplot (docs/time_series.md)
     fig, axes = plt.subplots(2, 1, figsize=(12, 7))
-    for axis, labels, title in (
-        (axes[0], returns.index.dayofweek, "Log returns by weekday (0 = Monday)"),
-        (axes[1], returns.index.month, "Log returns by month"),
-    ):
-        groups = list(returns.dropna().groupby(pd.Series(labels, index=returns.index)))
-        if groups:
-            axis.boxplot([values.to_numpy() for _, values in groups])
-            axis.set_xticks(range(1, len(groups) + 1), [str(label) for label, _ in groups])
-        axis.axhline(0, color="gray", linewidth=0.7)
-        axis.set_title(title)
-        axis.set_ylabel("Daily log return (%)")
-    fig.suptitle(f"Train calendar distributions · {dates}")
+    weekday_names = ["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6"]
+    month_names = [f"T{i}" for i in range(1, 13)]
+
+    dow_groups = [returns[returns.index.dayofweek == i].dropna().values for i in range(5)]
+    axes[0].boxplot(dow_groups, patch_artist=True,
+                    boxprops=dict(facecolor="#dbeafe", color="#1d4ed8"),
+                    medianprops=dict(color="#b91c1c", linewidth=1.5))
+    axes[0].set_xticks(range(1, 6), weekday_names)
+    axes[0].axhline(0, color="gray", linestyle="--", linewidth=0.8)
+    axes[0].set_title("Chu kỳ Tuần: Biểu đồ hộp theo ngày trong tuần (Day-of-Week Boxplot)", fontsize=11, fontweight="bold")
+    axes[0].set_ylabel("Daily log return (%)")
+    axes[0].grid(True, alpha=0.3)
+
+    m_groups = [returns[returns.index.month == i].dropna().values for i in range(1, 13)]
+    axes[1].boxplot(m_groups, patch_artist=True,
+                    boxprops=dict(facecolor="#dcfce7", color="#15803d"),
+                    medianprops=dict(color="#b91c1c", linewidth=1.5))
+    axes[1].set_xticks(range(1, 13), month_names)
+    axes[1].axhline(0, color="gray", linestyle="--", linewidth=0.8)
+    axes[1].set_title("Chu kỳ Tháng: Biểu đồ hộp theo tháng trong năm (Monthly Boxplot)", fontsize=11, fontweight="bold")
+    axes[1].set_ylabel("Daily log return (%)")
+    axes[1].grid(True, alpha=0.3)
+
+    fig.suptitle(f"Phân Tích Chu Kỳ Tuần & Tháng Qua Biểu Đồ Hộp (Day-of-Week & Monthly Boxplot) · {dates}", fontsize=12, fontweight="bold")
     fig.tight_layout()
     calendar_path = save_figure(fig, output_dir / "eda_calendar_effects.png")
     return [str(path) for path in (decomposition_path, volatility_path, calendar_path)]
