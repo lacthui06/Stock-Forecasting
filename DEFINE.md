@@ -1,10 +1,10 @@
 # 1. PROJECT NAME
 
 - **Official Project Name / Short Name:** StockVision.
-- **Tên mô tả:** Dự báo giá đóng cửa cổ phiếu đa bước bằng LSTM và CNN, thực nghiệm trên NVDA.
+- **Tên mô tả:** Dự báo giá đóng cửa cổ phiếu đa bước bằng LSTM và 1D-CNN, thực nghiệm đối đầu trên 3 mã cổ phiếu đa thị trường (NVIDIA, Vingroup, Viettel).
 - **Domain:** Financial Time Series Forecasting (dự báo chuỗi thời gian tài chính).
 - **Project Type:** Supervised Learning / Regression (học có giám sát / hồi quy).
-- **Mô tả:** Xây dựng pipeline Python lấy dữ liệu Yahoo Finance, khảo sát và xử lý có human review, huấn luyện LSTM làm mô hình chính, so sánh CNN 1D với Linear Regression và ARIMA; dự báo phiên tiếp theo và 5 phiên tiếp theo bằng Recursive và Direct multi-output.
+- **Mô tả:** Xây dựng pipeline Python lấy dữ liệu Yahoo Finance từ 5 cột OHLCV, trích xuất bộ đặc trưng định lượng trực giao dừng, huấn luyện và đánh giá đối đầu 4 mô hình: Linear Regression Baseline, ARIMA(5,1,0) Baseline, LSTM, và 1D-CNN (đối đầu so sánh với LSTM); dự báo giá đóng cửa Close ở 3 chân trời: 1 ngày (H=1), 5 ngày (H=5, 1 tuần) và 7 ngày (H=7, gần 1.5 tuần) trên 2 cấu hình Lookback: L=5 (1 tuần giao dịch) và L=20 (1 tháng giao dịch); thực nghiệm kiểm chứng tính tổng quát hóa trên 3 mã cổ phiếu: NVDA (Mỹ), VIC.VN và CTR.VN (Việt Nam).
 
 **Trạng thái đặc tả:** Yêu cầu đã được xác nhận (Confirmed) hoặc đề xuất (Proposed) phục vụ triển khai kỹ thuật.
 
@@ -24,7 +24,7 @@ Trừ phần được đánh dấu Proposed/TBD, các yêu cầu trong tài li�
 
 ## 2.1. Current Situation (Hiện trạng)
 
-Giá cổ phiếu thay đổi theo phiên giao dịch. Dữ liệu giá và khối lượng lịch sử cho phép khảo sát xu hướng, biến động và quan hệ theo thời gian, nhưng không bảo đảm dự báo được tương lai. Bài toán đặt ra là dùng thông tin đã có sau khi phiên t đóng cửa để dự báo Close của phiên t+1 và chuỗi Close của 5 phiên kế tiếp.
+Giá cổ phiếu thay đổi theo phiên giao dịch. Dữ liệu giá và khối lượng lịch sử cho phép khảo sát xu hướng, biến động và quan hệ theo thời gian, nhưng không bảo đảm dự báo được tương lai. Bài toán đặt ra là dùng thông tin đã có sau khi phiên t đóng cửa để dự báo Close của phiên t+1 (1 ngày), chuỗi Close của 5 phiên kế tiếp (1 tuần), và chuỗi Close của 7 phiên kế tiếp (gần 1.5 tuần), thực nghiệm trên cả cổ phiếu công nghệ Mỹ (NVDA) lẫn cổ phiếu vốn hóa lớn Việt Nam (VIC.VN, CTR.VN).
 
 ## 2.2. Pain Points (Điểm đau)
 
@@ -36,13 +36,13 @@ Giá cổ phiếu thay đổi theo phiên giao dịch. Dữ liệu giá và kh�
 
 ## 2.3. Impact (Tác động)
 
-Sản phẩm cung cấp pipeline và Notebook demo có thể truy vết, biểu đồ cùng sai số đo được; hỗ trợ phân tích thực nghiệm và nghiên cứu học thuật về chuỗi thời gian. Giá trị thực nghiệm là xác định LSTM/CNN hoạt động thế nào so với baseline, không mặc định chúng phải thắng.
+Sản phẩm cung cấp pipeline và Notebook demo có thể truy vết, biểu đồ cùng sai số đo được; hỗ trợ phân tích thực nghiệm và nghiên cứu học thuật về chuỗi thời gian. Giá trị thực nghiệm là xác định LSTM/CNN hoạt động thế nào so với baseline (Linear Regression, ARIMA), không mặc định chúng phải thắng.
 
 # 3. TARGET USER
 
 | Attribute | Description | Requirement |
 |---|---|---|
-| User Group | Người tham gia thị trường chứng khoán; nhà đầu tư cá nhân, chuyên viên phân tích theo DESCRIPTION | Xem dự báo và bằng chứng đánh giá NVDA |
+| User Group | Người tham gia thị trường chứng khoán; nhà đầu tư cá nhân, chuyên viên phân tích theo DESCRIPTION | Xem dự báo và bằng chứng đánh giá trên NVDA, VIC.VN, CTR.VN |
 | Demographics | Không có căn cứ xác định tuổi/giới tính | Không tự bổ sung |
 | Technical Level | TBD | Notebook trước; mức Python/ML tối thiểu cần xác nhận khi thiết kế demo |
 | Goals | Dự báo giá cổ phiếu phục vụ phân tích | Xem ngày dự báo, mô hình, giá và sai số khi có actual |
@@ -56,59 +56,63 @@ Không yêu cầu người xem phải hiểu cách huấn luyện để đọc k
 
 ### A. Data Source
 
-Yahoo Finance qua package `yfinance`, phương thức Historical Market Data. Dataset chính là NVDA, NASDAQ, giá USD, dữ liệu ngày. Giữ 5 năm tính đến dữ liệu mới nhất lấy được tại lần thu thập; không cố định một số dòng hoặc ngày cuối chưa tải thật.
+Yahoo Finance qua package `yfinance`, phương thức Historical Market Data. 
+- **Danh sách mã cổ phiếu thực nghiệm (3 Tickers):**
+  1. `NVDA`: NVIDIA Corporation (Sàn NASDAQ, Mỹ - Cổ phiếu công nghệ tăng trưởng toàn cầu, biên độ tự do).
+  2. `VIC.VN`: Tập đoàn Vingroup (Sàn HOSE, Việt Nam - Tập đoàn đa ngành, xe điện, biên độ trần/sàn $\pm 7\%$).
+  3. `CTR.VN`: Tổng Công ty CP Công trình Viettel (Sàn HOSE, Việt Nam - Hạ tầng viễn thông Viettel, biên độ trần/sàn $\pm 7\%$).
+- **Khoảng thời gian:** Dữ liệu 5 năm lịch sử dạng ngày (1d) tính đến phiên giao dịch mới nhất.
 
-**Proposed:** chỉ lấy phiên đã đóng hoàn toàn theo lịch/múi giờ sàn; loại nến phiên đang chạy. Khi tải lần đầu, khóa snapshot cùng actual start/end, retrieval timestamp, tham số request và checksum. Chạy lại thí nghiệm dùng snapshot đó; refresh dữ liệu tạo phiên bản mới, không âm thầm thay tập test. Quy tắc tính biên 5 năm và lịch sàn cần duyệt trong plan collection.
+**Proposed:** chỉ lấy phiên đã đóng hoàn toàn theo lịch/múi giờ sàn; loại nến phiên đang chạy. Khi tải lần đầu, khóa snapshot cùng actual start/end, retrieval timestamp, tham số request và checksum. Chạy lại thí nghiệm dùng snapshot đó; refresh dữ liệu tạo phiên bản mới, không âm thầm thay tập test.
 
 ### B. Raw Data, Features, Target và Bản Chất Kinh Tế Lượng (EDA Data Nature)
 
+#### 1. Dữ liệu thô thu thập từ 5 cột OHLCV:
 | Field | Kiểu / ý nghĩa | Vai trò |
 |---|---|---|
 | Date | Datetime, phiên giao dịch; ghi múi giờ nguồn | Time index, không phải giá trị dự báo |
-| Open / High / Low | Float, giá mở/cao/thấp | Raw, khảo sát; làm cơ sở trích xuất đặc trưng hình thái nến |
-| Close | Float, giá đóng cửa Yahoo trả về, USD | Target cơ sở và thành phần trích xuất Log Return |
-| Adj Close | Float, Close có điều chỉnh cổ tức | Lưu để đối chiếu, không tự dùng làm target/feature |
-| Volume | Integer/float không âm, khối lượng giao dịch | Raw, khảo sát; làm cơ sở trích xuất đột biến thanh khoản Volume Ratio |
-| Dividends / Stock Splits | Số, corporate actions theo schema nguồn | Lưu để kiểm tra điều chỉnh, không tự làm feature |
+| Open / High / Low | Float, giá mở/cao/thấp | Raw features; cơ sở trích xuất hình thái nến và biên độ giằng co |
+| Close | Float, giá đóng cửa chính thức | **Biến mục tiêu duy nhất (Target)** và tính toán Log Return |
+| Adj Close | Float, Close có điều chỉnh cổ tức | Lưu để đối chiếu, không tự dùng làm target |
+| Volume | Integer/float không âm, khối lượng giao dịch | Raw feature; cơ sở trích xuất đột biến thanh khoản (Volume Shock) |
 
-Confirmed: `auto_adjust=False`; Close Yahoo vẫn split-adjusted, không gọi là giá hoàn toàn nguyên gốc. Lưu Adj Close và corporate actions, liên kết theo phiên nếu nguồn trả riêng. Thiếu trường cần thiết phải báo schema mismatch, không tự chế cột giả.
+#### 2. Kỹ thuật Đặc trưng Trực giao Dừng (Orthogonal Stationary Feature Extraction):
+Thay vì nạp trực tiếp giá thô gây đa cộng tuyến 99.9% và bão hòa cổng kích hoạt, 5 cột OHLCV được trích xuất thành bộ đặc trưng dừng:
+1. **Đà tăng giảm giá (Log Return)**: $f_1 = \ln(Close_t / Close_{t-1})$ (Chuỗi dừng $I(0)$).
+2. **Áp lực trong phiên (Intraday Body)**: $f_2 = (Close_t - Open_t) / Open_t$ (Thân nến).
+3. **Biên độ rủi ro (Intraday Spread)**: $f_3 = (High_t - Low_t) / Open_t$ (Bóng nến dao động).
+4. **Áp lực bán xả đỉnh (Upper Shadow Pressure)**: $f_4 = (High_t - \max(Open_t, Close_t)) / Open_t$.
+5. **Thanh khoản tương đối (Relative Volume Ratio)**: $f_5 = Volume_t / MA_{20}(Volume_{t-1})$.
+6. **Động lượng quá mua/quá bán (RSI 14)**: $f_6 = (RSI_{14}(Close) - 50) / 50 \in [-1, 1]$.
+7. **Khoảng cách xu hướng trung hạn (Trend Distance)**: $f_7 = (Close_t - MA_{20}(Close)) / MA_{20}(Close)$.
 
-Target single-step là Close phiên t+1. Target multi-step là `[Close(t+1), ..., Close(t+5)]`. 
+#### 3. Mục tiêu dự báo (Target Specification):
+- **Biến mục tiêu duy nhất:** Giá đóng cửa (**`Close`**) của cổ phiếu (tính bằng USD cho NVDA, VND cho VIC.VN và CTR.VN).
+- **3 Chân trời dự báo (Horizons):**
+  - $H=1$: Dự báo 1 ngày kế tiếp ($t+1$).
+  - $H=5$: Dự báo 5 ngày kế tiếp (1 tuần giao dịch: $t+1 \dots t+5$).
+  - $H=7$: Dự báo 7 ngày kế tiếp (gần 1.5 tuần giao dịch: $t+1 \dots t+7$).
 
-**Bản chất dữ liệu tài chính qua lăng kính EDA — Tại sao dữ liệu tài chính thường bị coi là "dữ liệu xấu" (Noisy / Bad Data):**
-1. *Tỷ lệ Tín hiệu trên Nhiễu (Signal-to-Noise Ratio - SNR) cực thấp:* Khác với chuỗi thời gian vật lý (nhiệt độ, lưu lượng mạng) có quy luật tuần hoàn cơ học rõ ràng, dữ liệu giá cổ phiếu chịu tác động bởi tâm lý đám đông, tin tức vĩ mô bất ngờ và giao dịch thuật toán tần số cao. Phần lớn biến động hàng ngày mang tính nhiễu ngẫu nhiên.
-2. *Hiện tượng Đuôi dày (Fat-Tailed Leptokurtic Distribution):* Kiểm định phân phối lợi nhuận trên tập Train cho thấy hệ số nhọn Kurtosis > 3.0. Các biến cố giảm sâu hoặc tăng sốc xảy ra với tần suất lớn hơn rất nhiều so với phân phối chuẩn (Gaussian distribution), khiến các mô hình hồi quy tuyến tính cổ điển dễ bị sai số cực đại.
-3. *Hiện tượng Cụm biến động (Volatility Clustering - Định luật Mandelbrot):* Biến động lớn có xu hướng đi liền sau biến động lớn, và biến động nhỏ đi liền sau biến động nhỏ.
-4. *Tính không dừng $I(1)$ và Trôi dạt phân phối (Distributional Drift):* Kiểm định ADF ($p=0.999$) và KPSS ($p=0.01$) xác nhận chuỗi giá đóng cửa Close của NVDA không dừng ($I(1)$). Giá tăng từ ~$15 (2021) lên ~$140 (2026). Nếu nạp trực tiếp giá thô vào mạng nơ-ron, mô hình sẽ gặp hiện tượng "Out-of-Distribution" (OOD) trên tập Test vì giá Test nằm hoàn toàn ngoài khoảng giá trị của tập Train.
-5. *Bản chất Bước đi ngẫu nhiên (Near-Random Walk with Drift):* Theo Giả thuyết thị trường hiệu quả dạng yếu (Weak-form EMH), giá hiện tại đã phản ánh toàn bộ thông tin lịch sử: $P_{t+1} = P_t + \mu + \epsilon_t$. Điều này lý giải tại sao việc dự báo giá tuyệt đối dễ rơi vào bẫy sao chép giá hôm qua.
-
-**Khảo sát tính mùa vụ (Seasonality) & Chu kỳ giao dịch để lựa chọn Cửa sổ nhìn lại (Lookback Window):**
-1. *Tính mùa vụ trong tài chính:* Khác với dữ liệu bán lẻ có mùa vụ tuần/năm rõ rệt, kiểm định EDA phân tích hiệu ứng ngày trong tuần (Day-of-Week Effect) trên NVDA cho thấy không có ngày nào có tỷ suất sinh lời vượt trội có ý nghĩa thống kê ($p > 0.05$). Mùa vụ tài chính không nằm ở lịch dương mà nằm ở **chu kỳ vận động của dòng tiền tổ chức**:
-   - *Chu kỳ tuần (5 phiên):* Chu kỳ đóng/mở vị thế trong tuần, tương ứng với Horizon dự báo $H=5$ ngày.
-   - *Chu kỳ tháng (20–22 phiên):* Chu kỳ xoay vòng danh mục quỹ đầu tư và đáo hạn hợp đồng quyền chọn (Monthly Options Expiry).
-   - *Chu kỳ quý (60–63 phiên):* Chu kỳ công bố báo cáo tài chính doanh nghiệp (Quarterly Earnings Announcements).
-2. *Phân tích Tự tương quan (ACF) & Tự tương quan riêng phần (PACF):*
-   - PACF của chuỗi Log Return cắt cụt nhanh chóng sau Lag 1 và Lag 2, cho thấy phụ thuộc tuyến tính trực tiếp chỉ tồn tại mạnh ở 1–2 phiên gần nhất.
-   - Tuy nhiên, ACF của chuỗi biến động ($r_t^2$ và High-Low spread) duy trì tương quan dương đáng kể kéo dài tới 20–30 phiên, phản ánh quán tính tâm lý thị trường.
-3. *Cơ sở thực nghiệm lựa chọn Lookback Window (Lookback 30 vs 60 phiên):*
-   - Ban đầu, $L=60$ phiên (1 quý) được chọn làm mốc chuẩn.
-   - Tuy nhiên, thực nghiệm đối đầu chuyên sâu (Case 4) chứng minh rằng: **Cửa sổ Lookback $L=30$ phiên giúp giảm MAE thêm 0.38 USD so với $L=60$ phiên**.
-   - *Giải thích kinh tế lượng:* Đối với cổ phiếu tăng trưởng công nghệ cao và biến động mạnh như NVDA, nhìn lại quá xa (60 phiên) sẽ mang theo thông tin từ các "chế độ thị trường cũ" (Regime Shifts / Structural Breaks), gây nhiễu cho mô hình. Cửa sổ $L=30$ phiên (~1.5 tháng) là điểm cân bằng tối ưu giữa việc nắm bắt xung lượng (momentum) ngắn hạn và tránh nạp nhiễu lịch sử xa xưa.
+#### 4. Khảo sát Tính Mùa Vụ (Seasonality) & Cơ Sở Chọn Lookback Window ($L=5$ vs $L=20$):
+- **Bản chất của biểu đồ Seasonal trong EDA tài chính:** Dữ liệu chứng khoán không có tính mùa vụ năm cơ học như bán lẻ hay thời tiết, mà vận động theo **chu kỳ tuần 5 phiên làm việc** (thứ 2 đến thứ 6, nghỉ cuối tuần). Biểu đồ phân rã Seasonal cho thấy sóng tuần hoàn lập lại theo chu kỳ 5 phiên.
+- **Phân tích hàm tự tương quan riêng phần (PACF):** PACF của chuỗi giá đóng cửa cắt cụt triệt để ngay sau Lag 1 và Lag 2 ($PACF \approx 0.98$ ở Lag 1 rồi rơi thẳng về dải nhiễu trắng). Điều này chứng minh giá ngày hôm nay chịu chi phối mạnh nhất bởi 1–2 phiên gần nhất.
+- **Lý do chọn 2 mốc Lookback $L=5$ và $L=20$ để đối đầu:**
+  1. **$L=5$ (1 tuần giao dịch - 5 phiên):** Chu kỳ tự nhiên ngắn nhất trọn vẹn 1 tuần, bắt trọn xung lượng nến gần nhất mà không nạp các thông tin đã lỗi thời từ các tuần trước.
+  2. **$L=20$ (1 tháng giao dịch - 4 tuần $\times$ 5 phiên):** Chu kỳ tháng điển hình của các quỹ đầu tư tái cơ cấu danh mục và phản ánh đường trung bình động $MA_{20}$ chuẩn kỹ thuật.
 
 ### C. Input Configuration
 
 | Cấu hình | Ý nghĩa / kiểu / đơn vị | Giá trị hợp lệ | Giá trị hiện hành / trạng thái |
 |---|---|---|---|
-| ticker | Mã chứng khoán, string | Mã được nguồn chấp nhận, có dữ liệu | NVDA, Confirmed; mã khác cần thí nghiệm được duyệt |
-| period | Khoảng lịch sử, string | Khoảng được nguồn hỗ trợ | 5y, Confirmed |
-| start_date / end_date | Biên ngày, YYYY-MM-DD | start < end, quy ước end exclusive nếu API áp dụng | Ngày request/thực tế TBD lúc collection; không đồng thời dùng period và ngày theo cách mơ hồ |
-| interval | Chu kỳ mỗi dòng, string | Phạm vi này 1d | 1d, Confirmed |
-| auto_adjust | Chế độ điều chỉnh, boolean | false trong phạm vi hiện tại | false, Confirmed |
-| target_col | Biến dự báo, string | Close có schema hợp lệ | Close, Confirmed |
-| features | Danh sách cột/biến | Có sẵn tại forecast origin | Close cơ sở; mở rộng qua EDA review |
-| lookback | Số phiên đầu vào, integer > 0 | Đủ lịch sử cho mọi mẫu | 60, Confirmed |
-| horizon | Số phiên dự báo, integer > 0 | Phạm vi 1 hoặc 5 | 1 single-step, 5 multi-step, Confirmed |
-| split | Tỷ lệ ba tập, float | Dương, tổng bằng 1 | 0.70 / 0.15 / 0.15, Confirmed |
+| ticker | Mã chứng khoán, string | NVDA, VIC.VN, CTR.VN | 3 mã thực nghiệm đa thị trường, Confirmed |
+| period | Khoảng lịch sử, string | 5y | 5y, Confirmed |
+| interval | Chu kỳ mỗi dòng, string | 1d | 1d, Confirmed |
+| auto_adjust | Chế độ điều chỉnh, boolean | false | false, Confirmed |
+| target_col | Biến dự báo duy nhất | Close | Close, Confirmed |
+| input_features | Đặc trưng đầu vào | 5 cột OHLCV + 7 đặc trưng dừng | Confirmed |
+| lookback | Số phiên đầu vào (L) | 5, 20 | L=5 (1 tuần) vs L=20 (1 tháng), Confirmed |
+| horizon | Số phiên dự báo (H) | 1, 5, 7 | H=1, H=5, H=7, Confirmed |
+| split | Tỷ lệ ba tập | 0.70 / 0.15 / 0.15 | Confirmed |
 
 ### D. Validation và Human Review
 
@@ -240,31 +244,38 @@ Run/snapshot ID phải duy nhất, không ghi đè thí nghiệm khác. Mỗi tr
 
 # 5. CORE AND EXTENDED FEATURES
 
-Phạm vi chức năng của dự án được phân cấp rõ ràng thành hai nhóm: **Nhóm tính năng cơ bản bắt buộc (Core / Basic Scope)** đảm bảo pipeline chuẩn tắc và mô hình nền tảng, và **Nhóm tính năng mở rộng chuyên sâu (Extended / Advanced Research Scope)** nhằm nghiên cứu thực nghiệm đa bước và so sánh kiến trúc.
+Phạm vi chức năng của dự án được phân cấp rõ ràng thành hai nhóm: **Nhóm tính năng cơ bản bắt buộc (Core / Basic Scope)** đảm bảo pipeline chuẩn tắc và mô hình nền tảng, và **Nhóm tính năng mở rộng chuyên sâu (Extended / Advanced Research Scope)** nhằm nghiên cứu thực nghiệm đa bước, đa chân trời và đối đầu kiến trúc.
 
 ## 5.1. Nhóm tính năng cơ bản (Core / Basic Scope)
 
-Bao gồm các tính năng cốt lõi F01–F06, F09, F10 và **Tối ưu hóa siêu tham số bằng Optuna trên Kaggle GPU (thuộc F03)** là yêu cầu bắt buộc:
+Bao gồm các tính năng cốt lõi F01–F06, F09, F10:
 
 | ID / Name | Description / vấn đề giải quyết | Input | Processing | Output | Acceptance Criteria |
 |---|---|---|---|---|---|
-| F01 Historical Collection | Có snapshot dữ liệu truy vết | Request theo 4.1 | Tải/cache, xác thực metadata | Raw/actions/provenance | NVDA/1d/5y request được lưu; empty/network lỗi có thông báo |
-| F02 EDA & Preprocessing | Hiểu chất lượng, kiểm định ADF, chống leakage | Raw/policy | Findings, ADF test, split/scale/window | Dataset/scaler/splits | Bằng chứng EDA train-only; fit scaler chỉ trên train; shape/date hợp lệ |
-| F03 LSTM Training & Optuna Tuning | Mô hình chính & Tối ưu hóa siêu tham số tự động | Train/val/config | Huấn luyện LSTM, Optuna TPE + MedianPruner trên Kaggle GPU | Model/best checkpoint/history | Finite loss; best checkpoint nạp lại được; Optuna budget 10 trials/study |
-| F04 Single-step | Dự báo phiên kế tiếp (t+1) | 60 Close đã có | LSTM output 1, inverse-scale về USD | Giá/date USD | Đúng 1 giá cho phiên kế tiếp, có actual khi backtest |
-| F05 Evaluation | Đo được chất lượng thực tế | Aligned predictions/actual | Metrics USD theo 7 (MAE, RMSE, MAPE, R², DA) | Bảng metrics/residuals | Khớp công thức trên USD, policy undefined rõ ràng |
-| F06 Visualization | Đọc và kiểm tra kết quả trực quan | Artifacts | Xuất bộ 9 biểu đồ chuẩn theo 4.5 | PNG + provenance | Đúng trục/đơn vị/ngày, có loss curve train/val |
-| F09 Baselines | Mốc đối chứng đơn giản và thống kê | Cùng lịch sử, actual theo thời gian | Linear Regression, ARIMA(5,1,0) | Baseline forecasts/metrics | So cùng origin và step; không tune trên test |
-| F10 Notebook Demo | Trình diễn sản phẩm trực quan | Config, snapshot, checkpoint/scaler | Load module, forecast, display/export | Notebook chạy được | Trình diễn trực quan, nạp artifact có sẵn, không chạy lại heavy tuning |
+| F01 Historical Collection | Thu thập dữ liệu 5 cột OHLCV | Request yfinance cho NVDA, VIC.VN, CTR.VN | Tải/cache, xác thực metadata, chống rò rỉ | Raw snapshot 5 cột OHLCV | Dữ liệu sạch, không rỗng, đúng schema 5 cột |
+| F02 EDA & Preprocessing | Kiểm định ADF/KPSS, giải thích Seasonality, PACF | Raw snapshot | Phân tích mùa vụ 5 phiên tuần, PACF cắt cụt, trích xuất 7 đặc trưng dừng | Cleaned data, feature spec, split manifest | Bằng chứng EDA train-only, giải thích rõ cơ sở chọn Lookback 5 vs 20 |
+| F03 LSTM Model | Kiến trúc mạng tuần tự LSTM chuẩn | Tensor cửa sổ trượt (B, L, F) | Huấn luyện LSTM 2 tầng trên Return space với Huber Loss | Trọng số mô hình, loss curves | Hội tụ ổn định, R² > 0 trên tập test |
+| F04 Single-step | Dự báo phiên kế tiếp (H=1) | Lookback L phiên (L=5 hoặc 20) | Dự báo Close phiên t+1 | Giá USD/VND | Đạt R² > 0.90 trên cả 3 mã |
+| F05 Evaluation | Đo lường chất lượng thực tế | Predictions và Actual aligned | Tính toán RMSE, MAE, MAPE, R², DA | Bảng tổng hợp metrics | Đầy đủ 5 metrics chuẩn trên giá thực |
+| F06 Visualization | Trực quan hóa kết quả | Predictions, metrics, errors | Xuất biểu đồ so sánh đối đầu | PNG chất lượng cao (300 DPI) | Trục tọa độ, đơn vị và chú giải chuẩn |
+| F09 Baselines | 2 Mô hình đối chứng thống kê | Cùng dữ liệu lịch sử | Linear Regression và ARIMA(5,1,0) | Baseline forecasts/metrics | So sánh cùng origin và horizon với DL |
+| F10 Notebook Demo | Bộ 3 Notebook hoàn chỉnh | Pipeline modules | Trình diễn toàn diện EDA, Feature Engineering và Modeling | 3 Notebooks chạy được | 01_eda, 02_feature_engineering, 03_modeling |
 
 ## 5.2. Nhóm tính năng mở rộng chuyên sâu (Extended / Advanced Research Scope)
 
-Bao gồm các nghiên cứu thực nghiệm mở rộng nhằm so sánh chiến lược đa bước và kiến trúc mô hình:
+Bao gồm các nghiên cứu thực nghiệm mở rộng nhằm so sánh đối đầu 4 mô hình qua 3 chân trời và 3 mã cổ phiếu:
 
 | ID / Name | Description / vấn đề giải quyết | Input | Processing | Output | Acceptance Criteria |
 |---|---|---|---|---|---|
-| F07 Multi-step (5 ngày) | Dự báo chuỗi 5 phiên liên tiếp | 60 Close đã có | Thực nghiệm so sánh Recursive vs Direct Multi-output | 5 predicted Close USD/mô hình | Recursive không dùng actual tương lai; direct xuất vector (B,5); đo metrics từng bước h=1..5 |
-| F08 CNN Comparison | So sánh kiến trúc tích chập 1D-CNN | Cùng snapshot/splits | Huấn luyện 1D-CNN, cùng window 60 và metrics | Bảng/ảnh so sánh với LSTM | Cùng cohort, cùng hardware/runtime, đánh giá ưu/nhược điểm trích xuất đặc trưng |
+| F07 Multi-step (5 & 7 ngày) | Dự báo đa bước H=5 (1 tuần) và H=7 (1.5 tuần) | Tensor cửa sổ trượt L=5 và L=20 | Dự báo trực tiếp vector [t+1..t+H] | Vector H giá Close | Đánh giá suy thoái R² theo quy luật tích lũy phương sai |
+| F08 CNN vs LSTM Comparison | Đối đầu 1D-CNN vs LSTM | Cùng tập dữ liệu và cohort | Huấn luyện 1D-CNN đối đầu trực tiếp với LSTM | Bảng so sánh 4 mô hình | Đánh giá năng lực trích xuất mẫu hình nến cục bộ (CNN) vs trạng thái nhớ dài hạn (LSTM) |
+| F11 Cross-Market Validation | Mở rộng 3 mã cổ phiếu đa thị trường | NVDA, VIC.VN, CTR.VN | Đánh giá tính tổng quát hóa qua 2 thị trường (US vs VN) | Bảng đối đầu 3 tickers | Phân tích tác động của biên độ trần/sàn ±7% của VN lên độ ổn định R² |
+
+**Bộ 4 Mô hình chuẩn hóa trong thực nghiệm đối đầu:**
+1. **Linear Regression Baseline**: Mô hình hồi quy tuyến tính chuẩn đa biến đa đầu ra.
+2. **ARIMA(5,1,0) Baseline**: Mô hình chuỗi thời gian kinh tế lượng cổ điển với sai phân d=1.
+3. **LSTM**: Mạng nơ-ron hồi quy tuần tự 2 tầng LSTM trích xuất trạng thái thời gian trên không gian Log Return dừng.
+4. **1D-CNN**: Mạng tích chập 1 chiều (Conv1D) trích xuất đặc trưng hình thái nến cục bộ để so sánh trực diện với LSTM.
 
 **Quy tắc triển khai:** Nhóm tính năng cơ bản (5.1) được ưu tiên hoàn thiện trước để đảm bảo tính ổn định của pipeline và baseline; sau đó nhóm tính năng mở rộng (5.2) được triển khai trên cùng tập benchmark đã khóa.
 

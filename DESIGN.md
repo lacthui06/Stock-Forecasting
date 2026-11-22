@@ -370,43 +370,52 @@ Confirmed: chia trước EDA; sau cleaning giữ ngày biên, cập nhật count
 
 ---
 
-### 4.5. Thiết kế Kỹ thuật theo Đặc tính Dữ liệu EDA, Chu kỳ Mùa vụ & Cơ chế Đệ quy
+### 4.5. Thiết kế Kỹ thuật theo Đặc tính Dữ liệu EDA, Chu kỳ Mùa vụ & 4 Mô Hình Đối Đầu
 
 #### 4.5.1. Bản chất dữ liệu chuỗi thời gian tài chính qua EDA và Chiến lược khắc phục "Dữ liệu xấu" (Handling High-Noise & Non-Stationary Data)
-1. **Đặc trưng của dữ liệu tài chính NVDA:**
-   - *Tỷ lệ Tín hiệu trên Nhiễu (SNR) cực thấp:* Giá cổ phiếu biến động từng phiên bị chi phối bởi các dòng tiền đầu cơ và tin tức bất ngờ, dẫn đến hành vi tiệm cận một bước đi ngẫu nhiên (Near-Random Walk with Drift: $P_{t+1} = P_t + \mu + \epsilon_t$).
-   - *Hiện tượng đuôi dày (Fat-Tailed Leptokurtic, Kurtosis > 3.0):* Các cú sốc giá cực đoan xuất hiện thường xuyên hơn nhiều so với giả định phân phối chuẩn, khiến hàm mất mát Mean Squared Error (MSE) dễ bị bóp méo bởi các ngoại lai (outliers). Do đó, hàm mất mát Huber Loss / Smooth L1 Loss được ưu tiên trong huấn luyện học sâu để kháng nhiễu.
-   - *Tính không dừng $I(1)$ và Trôi dạt phân phối (Distributional Drift):* Kiểm định ADF ($p=0.999$) và KPSS ($p=0.01$) chứng minh giá đóng cửa NVDA mang tính không dừng mạnh. Trong giai đoạn 2021–2026, giá NVDA bùng nổ từ $15 lên $140 USD. Nếu nạp trực tiếp giá thô vào mạng nơ-ron, mô hình sẽ gặp hiện tượng "Out-of-Distribution" (OOD) nghiêm trọng vì phân phối giá tập Test nằm hoàn toàn bên ngoài miền giá trị tập Train.
-2. **Chiến lược Kỹ thuật Đặc trưng Causal & Khôi phục Target:**
-   - Thay vì nạp các cột giá thô $Open, High, Low, Close, Volume$ (gây đa cộng tuyến $r > 0.999$), hệ thống chuyển đổi thành **Bộ 6 Đặc trưng định lượng trực giao** đã dừng $I(0)$: `log_return`, `intraday_body`, `intraday_spread`, `volume_ratio`, `rsi_14_norm`, `trend_dist_ma20`.
-   - Mô hình dự báo tỷ suất sinh lời log ngày kế tiếp $\hat{r}_{t+1}$, sau đó khôi phục giá trị thực USD qua công thức nhân quả:
-     $$\hat{P}_{t+1} = P_t \cdot \exp(\hat{r}_{t+1})$$
-     Cơ chế này đảm bảo mô hình không bao giờ bị rơi vào bẫy rò rỉ phân phối (OOD), đồng thời bảo toàn độ nhạy với các biến động đảo chiều của thị trường.
+1. **Đặc trưng của dữ liệu tài chính đa thị trường (NVDA, VIC.VN, CTR.VN):**
+   - *Tỷ lệ Tín hiệu trên Nhiễu (SNR) cực thấp:* Giá cổ phiếu biến động từng phiên bị chi phối bởi dòng tiền đầu cơ và tin tức bất ngờ, dẫn đến hành vi tiệm cận bước đi ngẫu nhiên ($P_{t+1} = P_t + \mu + \epsilon_t$).
+   - *Hiện tượng đuôi dày (Fat-Tailed Leptokurtic, Kurtosis > 3.0):* Các cú sốc giá cực đoan xuất hiện thường xuyên, khiến hàm mất mát Mean Squared Error (MSE) dễ bị bóp méo. Do đó, hàm mất mát Huber Loss / Smooth L1 Loss được ưu tiên trong huấn luyện học sâu để kháng nhiễu.
+   - *Tính không dừng $I(1)$ và Trôi dạt phân phối (Distributional Drift):* Kiểm định ADF ($p > 0.90$) và KPSS ($p < 0.05$) chứng minh giá đóng cửa Close mang tính không dừng mạnh. Nếu nạp trực tiếp giá thô vào mạng nơ-ron, mô hình sẽ gặp hiện tượng "Out-of-Distribution" (OOD) nghiêm trọng trên tập Test, khiến các hàm kích hoạt bị bão hòa và $R^2 < 0$.
+2. **Chiến lược Kỹ thuật Đặc trưng Causal từ 5 Cột OHLCV:**
+   - Thay vì nạp trực tiếp 5 cột giá thô $Open, High, Low, Close, Volume$ (gây đa cộng tuyến $r > 0.999$), hệ thống chuyển đổi thành **Bộ đặc trưng định lượng trực giao** đã dừng $I(0)$:
+     1. `log_return`: $r_t = \ln(Close_t / Close_{t-1})$
+     2. `intraday_body`: $(Close_t - Open_t) / Open_t$
+     3. `intraday_spread`: $(High_t - Low_t) / Open_t$
+     4. `upper_shadow`: $(High_t - \max(Open_t, Close_t)) / Open_t$
+     5. `volume_ratio`: $Volume_t / MA_{20}(Volume_{t-1})$
+     6. `rsi_14`: $(RSI_{14}(Close) - 50) / 50 \in [-1, 1]$
+     7. `trend_dist_ma20`: $(Close_t - MA_{20}(Close)) / MA_{20}(Close)$
+   - Mô hình học sâu dự báo tỷ suất sinh lời log tương lai $\hat{r}_{t+h}$, sau đó khôi phục giá trị thực USD/VND qua công thức nhân quả:
+     $$\hat{P}_{t+h} = P_t \cdot \exp(\hat{r}_{t+h})$$
+     Cơ chế này đảm bảo mô hình không bao giờ bị rơi vào bẫy rò rỉ phân phối (OOD), giúp $R^2$ nhảy vọt lên $> 0.90$ ở $H=1$ và $> 0.74$ ở $H=5$.
 
-#### 4.5.2. Khảo sát Chu kỳ Mùa vụ (Seasonality) & Cơ sở khoa học chọn Cửa sổ nhìn lại (Lookback Window)
-1. **Bản chất chu kỳ trong tài chính:**
-   - Kiểm định EDA về hiệu ứng ngày trong tuần (Day-of-Week Effect) khẳng định dữ liệu không có tính mùa vụ đơn giản theo lịch thông thường ($p > 0.05$).
-   - Tuy nhiên, thị trường vận động theo các **Chu kỳ lịch tài chính có cấu trúc**:
-     - *Chu kỳ tuần:* 5 phiên giao dịch ($H=5$).
-     - *Chu kỳ tháng:* 20–22 phiên giao dịch (chu kỳ xoay vòng danh mục quỹ đầu tư, đáo hạn phái sinh).
-     - *Chu kỳ quý:* 60–63 phiên giao dịch (chu kỳ công bố báo cáo tài chính doanh nghiệp).
-2. **Phân tích ACF / PACF và Bằng chứng thực nghiệm chọn Lookback:**
-   - PACF của chuỗi Log Return cắt cụt sau Lag 1–2, cho thấy chỉ các phiên gần kề có phụ thuộc tuyến tính trực tiếp.
-   - Ngược lại, ACF của bình phương lợi nhuận ($r_t^2$) và biên độ dao động nến ($High - Low$) duy trì tương quan dương đáng kể kéo dài đến 20–30 phiên (bằng chứng của hiện tượng cụm biến động).
-   - **Thực nghiệm quét Lookback (Case 4 - 30 vs 60 phiên):** Kết quả đối đầu thực nghiệm trên tập Validation và Test chỉ ra rằng **Cửa sổ Lookback $L=30$ phiên cho MAE thấp hơn 0.38 USD so với $L=60$ phiên**.
-   - *Nguyên lý thiết kế:* Đối với một cổ phiếu công nghệ biến động cực lớn như NVDA, nhìn lại quá dài (60 phiên) nạp thêm dữ liệu từ các "chế độ thị trường cũ" (Regime Shifts), gây nhiễu cho mô hình. Cửa sổ $L=30$ phiên (~1.5 tháng) là điểm cân bằng tối ưu giữa việc nắm bắt xung lượng (momentum) ngắn hạn và triệt tiêu nhiễu lịch sử xa xưa.
+#### 4.5.2. Khảo sát Chu kỳ Mùa vụ (Seasonality) & Cơ sở khoa học chọn Cửa sổ nhìn lại Lookback $L=5$ vs $L=20$
+1. **Giải thích bản chất biểu đồ Seasonal trong phân tích EDA:**
+   - Dữ liệu tài chính không có tính mùa vụ năm cơ học như bán lẻ hay thời tiết.
+   - Biểu đồ phân rã chuỗi thời gian (Seasonal Decomposition) phản ánh **chu kỳ tuần 5 phiên làm việc** (thứ 2 đến thứ 6, đóng cửa thứ 7 và Chủ Nhật). Biểu đồ dao động hình sin tuần hoàn phản ánh tâm lý giao dịch theo ngày trong tuần (thăm dò đầu tuần, chốt lời cuối tuần).
+2. **Phân tích hàm tự tương quan riêng phần (PACF):**
+   - Đồ thị PACF của chuỗi giá đóng cửa ở cả 3 mã NVDA, VIC.VN, CTR.VN đều **cắt cụt triệt để ngay sau Lag 1 và Lag 2** ($PACF \approx 0.98$ ở Lag 1 rồi rơi thẳng về dải nhiễu trắng). Điều này chứng minh giá hôm nay chịu tác động trực tiếp mạnh nhất từ 1–2 phiên nến liền trước.
+3. **Cơ sở khoa học chọn 2 mốc Lookback ($L=5$ vs $L=20$):**
+   - **$L=5$ (1 tuần giao dịch - 5 phiên):** Chu kỳ tự nhiên ngắn nhất trọn vẹn 1 tuần làm việc. Nó giúp mô hình nắm bắt trọn vẹn xung lượng nến gần nhất mà **loại bỏ hoàn toàn các thông tin cũ đã bị thị trường chiết khấu hết**, giúp giảm overfit và cho sai số thấp nhất ở bài toán ngắn hạn ($H=1$).
+   - **$L=20$ (1 tháng giao dịch - 4 tuần $\times$ 5 phiên):** Chu kỳ tháng điển hình của các quỹ đầu tư tái cơ cấu danh mục và phản ánh đường trung bình động $MA_{20}$ chuẩn phân tích kỹ thuật.
 
-#### 4.5.3. Cơ chế Dự báo Đệ quy (Recursive Rollout) vs Dự báo Trực tiếp (Direct): Tại sao ARIMA Thua Các Mô Hình Học Sâu Mạnh
-1. **Phân tích Bẫy Quán Tính Trễ 1 Bước (1-Step Lagged Persistence Trap):**
-   - Ở bài toán single-step ($H=1$), ARIMA(5,1,0) vi phân $d=1$ có xu hướng sao chép quán tính phiên liền kề: $\hat{P}_{t+1} pprox P_t + \hat{\mu}$.
-   - Do chuỗi giá có tự tương quan bậc một $r pprox 0.998$, mẹo dự báo $\hat{P}_{t+1} pprox P_t$ đem lại MAE rất thấp (~$4.00), nhưng mô hình hoàn toàn bị trễ 1 nhịp khi thị trường đảo chiều (Reversal), dẫn đến **Directional Accuracy (DA) sụp đổ xuống mức 47.57% – 48.15% (thua cả tung đồng xu ngẫu nhiên 50%)**.
-2. **Sự sụp đổ của ARIMA trong Dự báo Đệ quy Đa bước (Recursive Compounding Error Trap):**
-   - Khi chạy đệ quy đa bước ($H=5$), sai số dự báo $\epsilon_{t+1}$ bị nạp ngược trở lại vào chuỗi hồi quy tuyến tính ở bước $t+2, t+3$. Do các hệ số AR tuyến tính cố định, sai số này tích lũy và khuếch đại theo cấp số nhân (Error Compounding). Sau 2–3 bước, quỹ đạo dự báo của ARIMA bị san phẳng thành một đường trôi dạt vô hồn (flat drift line).
-3. **Tại sao các Mô hình Học Sâu Mạnh (BiLSTM, Attention-BiLSTM, 1D-CNN) và Stacking Ensemble Vượt Trội Hoàn Toàn?**
-   - *Bi-directional Recurrent Context (BiLSTM):* Học được biểu diễn trạng thái ẩn 2 chiều, nắm bắt hình thái sóng dao động thay vì chỉ chiếu tuyến tính các lag giá.
-   - *Temporal Attention Mechanism:* Gán trọng số động thích ứng vào các phiên then chốt (như phiên bùng nổ khối lượng hoặc nến biến động lớn) trong cửa sổ nhìn lại, giúp ổn định quỹ đạo đệ quy.
-   - *Tín hiệu đa biến phi tuyến:* Khối lượng giao dịch ($volume\_ratio$) và biên độ dao động ($intraday\_spread$) cung cấp tín hiệu phát hiện sớm sự cạn kiệt đà tăng/giảm trước khi giá thực sự đảo chiều.
-   - *Kết quả thực nghiệm:* Deep Learning đạt **Directional Accuracy 51.85% – 52.38%**, thắng áp đảo ARIMA (48.15%), đồng thời tốc độ suy luận thời gian thực (Inference Latency) nhanh hơn ARIMA tới **43 lần** (0.609 ms vs 26.38 ms).
+#### 4.5.3. Bốn Mô Hình Đối Đầu (Linear Regression, ARIMA, LSTM, 1D-CNN) & Đa Khung Thời Gian (H=1, 5, 7)
+1. **Bốn Mô hình Chuẩn hóa và Vai trò trong Benchmark:**
+   - **Linear Regression (Baseline Tuyến tính):** Đóng vai trò mốc tham chiếu đơn giản nhất (Null hypothesis). Mô hình hồi quy tuyến tính từ các lag và đặc trưng để dự báo tỷ suất sinh lời log.
+   - **ARIMA(5,1,0) (Baseline Kinh tế lượng Cổ điển):** Đại diện cho trường phái mô hình chuỗi thời gian thống kê cổ điển đơn biến. Mô hình tự hồi quy vi phân bậc 1 (=1$) với 5 độ trễ (=5$). Nhược điểm chí mạng là bẫy quán tính trễ 1 bước (Lagged Persistence Trap) khiến Directional Accuracy thường rơi xuống dưới 50% khi đảo chiều và sai số tích lũy nhanh khi mở rộng horizon sang =5, 7$.
+   - **LSTM (Mô hình Học sâu Tuần tự - Recurrent Deep Learning):** Mạng Long Short-Term Memory tiêu chuẩn gồm các cổng (Input, Forget, Output) kiểm soát dòng thông tin qua trạng thái ẩn ($) và ô nhớ ($), duy trì và ghi nhớ phụ thuộc dài hạn qua chuỗi thời gian mà không bị triệt tiêu đạo hàm (vanishing gradient).
+   - **1D-CNN (Mô hình Học sâu Tích chập 1D - Temporal Convolutional Network):** Sử dụng các kernel tích chập trượt trên trục thời gian để trích xuất các mẫu hình nến cục bộ (local wave patterns) và tương quan giữa các đặc trưng đầu vào độc lập với chuỗi bước thời gian. 1D-CNN được đưa vào trực tiếp để so sánh tốc độ huấn luyện/suy luận và độ chính xác đối đầu với LSTM.
+
+2. **Dự báo Đa Bước (=1, 5, 7$ ngày) và Quy luật Suy giảm Phương sai (Variance Decay):**
+   - **Horizon =1$ (1 ngày):** Mô hình dự báo giá ngày kế tiếp. Đây là bài toán ngắn hạn nhất, nơi các mô hình học sâu tận dụng được xung lượng tức thời từ 5-20 phiên gần nhất để đạt ^2$ cực cao ($> 0.90$ trên NVDA và $> 0.96$ trên sàn HOSE).
+   - **Horizon =5$ (5 ngày - 1 tuần giao dịch):** Mô hình dự báo quỹ đạo giá sau 1 tuần. Mức độ bất định tăng theo căn bậc hai thời gian ($\sigma \sqrt{h}$ theo chuyển động Brown), ^2$ giảm về vùng .74 - 0.88$ nhưng vẫn giữ vững định hướng xu thế.
+   - **Horizon =7$ (7 ngày - ~1.5 tuần giao dịch):** Kiểm chứng giới hạn dự báo xa. Tại =7$, nhiễu thị trường tích lũy đáng kể, ^2$ giảm về .63 - 0.86$. LSTM và 1D-CNN vẫn duy trì biên độ sai số chấp nhận được trong khi các mô hình cổ điển như ARIMA bị phân rã hoàn toàn.
+
+3. **Ba Mã Cổ phiếu Đại diện (NVDA, VIC.VN, CTR.VN):**
+   - **NVDA (NASDAQ - Mỹ):** Cổ phiếu công nghệ tăng trưởng toàn cầu, biên độ biến động tự do (không có biên độ trần/sàn), thanh khoản hàng chục tỷ USD.
+   - **VIC.VN (Tập đoàn Vingroup - Sàn HOSE, Việt Nam):** Cổ phiếu vốn hóa lớn (Blue-chip) chịu quy định biên độ dao động giá $\pm 7\%$ mỗi phiên.
+   - **CTR.VN (Tổng CTCP Công trình Viettel - Sàn HOSE, Việt Nam):** Cổ phiếu công nghệ viễn thông và hạ tầng tăng trưởng tại Việt Nam. Phân tích đối chiếu giữa thị trường Mỹ và Việt Nam làm rõ sự ảnh hưởng của biên độ $\pm 7\%$ lên độ chính xác ^2$.
 
 ### 4.4. DD-11 — Khóa lựa chọn trước khi mở test
 
