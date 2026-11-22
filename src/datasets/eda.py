@@ -103,16 +103,16 @@ def acf_pacf_report(series: Union[np.ndarray, pd.Series], nlags: int = 40) -> Au
 def _plot_train_diagnostics(series: pd.Series, output_dir: Path) -> List[str]:
     """Save train-only decomposition, volatility and calendar diagnostics."""
     dates = f"{series.index[0]:%Y-%m-%d} to {series.index[-1]:%Y-%m-%d}"
-    decomposition = seasonal_decompose(series, model="additive", period=5, extrapolate_trend="freq")
+    decomposition = seasonal_decompose(series, model="additive", period=5, extrapolate_trend="period")
     fig, axes = plt.subplots(4, 1, figsize=(12, 8), sharex=True)
     for axis, label, values in zip(
         axes,
-        ("Observed", "Trend", "5-session seasonal", "Residual"),
+        ("Observed", "Trend", "Seasonal", "Residual"),
         (series, decomposition.trend, decomposition.seasonal, decomposition.resid),
     ):
         axis.plot(values.index, values, linewidth=0.8)
         axis.set_ylabel(label)
-    fig.suptitle(f"Train price decomposition · {dates}")
+    fig.suptitle(f"Train Price Decomposition · {dates}")
     decomposition_path = save_figure(fig, output_dir / "eda_decomposition.png")
 
     returns = np.log(series.where(series > 0)).diff() * 100
