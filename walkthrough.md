@@ -613,3 +613,34 @@ Chọn cấu hình và checkpoint trên validation. Cả chín mô hình dùng c
 2. **Năng lực Zero-Shot kinh ngạc của Pretrained Foundation Model (Chronos)**:
    - Dù **tuyệt đối không được huấn luyện trên dữ liệu cổ phiếu NVDA**, Chronos vẫn đạt $R^2 = 0.906$ và MAE chỉ $4.295 USD ở $L=20, H=1$.
    - Khi Lookback ngắn ($L=5$), Chronos bị hạn chế vì thiếu độ dài ngữ cảnh để token hóa chuỗi (MAE = $4.933 USD). Nhưng khi được cung cấp đủ 20 phiên lịch sử ($L=20$), cơ chế self-attention của Chronos nắm bắt xu hướng giá cực tốt và đạt Directional Accuracy > 50.7% ở mọi kịch bản.
+
+#### 10. Mở Rộng Chân Trời Dự Báo 7 Ngày (Horizon H=7 — Gần 1.5 Tuần Giao Dịch)
+
+Để khảo sát năng lực dự báo và quy luật suy giảm hệ số xác định ($R^2$) khi mở rộng chân trời tương lai ra xa hơn ($H=7$ phiên liên tiếp), toàn bộ 6 mô hình được thực nghiệm đồng bộ trên cùng tập Test:
+
+##### Bảng Kết Quả Thực Nghiệm Toàn Diện (Horizon H=7):
+
+| Lookback | Horizon | Mô Hình | RMSE (USD) | MAE (USD) | MAPE (%) | R² Score | Directional Acc (%) |
+| :---: | :---: | :--- | :---: | :---: | :---: | :---: | :---: |
+| **L=5** | **H=7** | **Linear Regression** | $10.080 | $7.776 | 3.82% | 0.657 | 51.21% |
+| **L=5** | **H=7** | **ARIMA(5,1,0)** | **$10.070** | **$7.760** | **3.81%** | **0.658** | **52.30%** |
+| **L=5** | **H=7** | **LSTM** | $10.376 | $7.966 | 3.93% | 0.636 | 49.18% |
+| **L=5** | **H=7** | **BiLSTM** | $10.457 | $8.012 | 3.95% | 0.631 | 49.18% |
+| **L=5** | **H=7** | **1D-CNN** | $10.246 | $7.843 | 3.86% | 0.646 | 50.27% |
+| **L=5** | **H=7** | **Chronos (Zero-Shot)** | $11.210 | $8.695 | 4.25% | 0.576 | 50.04% |
+| **L=20** | **H=7** | **Linear Regression** | $10.116 | $7.820 | 3.84% | 0.654 | **52.93%** |
+| **L=20** | **H=7** | **ARIMA(5,1,0)** | **$10.069** | **$7.760** | **3.81%** | **0.658** | 52.22% |
+| **L=20** | **H=7** | **LSTM** | $10.374 | $7.967 | 3.93% | 0.637 | 48.95% |
+| **L=20** | **H=7** | **BiLSTM** | $10.264 | $7.885 | 3.88% | 0.644 | 49.41% |
+| **L=20** | **H=7** | **1D-CNN** | $10.510 | $8.201 | 4.03% | 0.627 | 49.65% |
+| **L=20** | **H=7** | **Chronos (Zero-Shot)** | $11.710 | $8.915 | 4.36% | 0.537 | 52.30% |
+
+##### Phân Tích Quy Luật Suy Giảm $R^2$ Theo Chân Trời Dự Báo:
+1. **Quy luật suy thoái phương sai tự nhiên (Variance Decay Law)**:
+   - $H=1$ (1 ngày): $R^2 \approx 0.908 - 0.917$ (MAE ~$4.04 USD)
+   - $H=5$ (5 ngày): $R^2 \approx 0.740 - 0.743$ (MAE ~$6.91 USD)
+   - $H=7$ (7 ngày): $R^2 \approx 0.631 - 0.658$ (MAE ~$7.76 USD)
+   - Khi chân trời dự báo kéo dài, độ bất định của thị trường tài chính tích lũy theo hàm căn bậc hai của thời gian ($\sigma \sqrt{h}$). Do đó, tổng bình phương sai số thặng dư $SS_{res}$ tăng dần và $R^2$ giảm tuyến tính là hoàn toàn phù hợp với lý thuyết toán - kinh tế lượng.
+2. **Sự ổn định đáng kinh ngạc của ARIMA và Linear Regression**:
+   - Cả hai mô hình thống kê duy trì vị trí dẫn đầu ở $H=7$ với $R^2 = 0.658$, không bị phân kỳ sai số quá mức.
+   - Deep Learning (BiLSTM, LSTM, 1D-CNN) vẫn giữ được $R^2 > 0.63$ (không hề bị âm nhờ huấn luyện trên không gian Log Return dừng $I(0)$).
