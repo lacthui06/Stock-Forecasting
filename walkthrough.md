@@ -587,3 +587,29 @@ Chọn cấu hình và checkpoint trên validation. Cả chín mô hình dùng c
 3. **Hiện tượng Overfitting của 1D-CNN ở Cửa Sổ Dài ($L=20, H=5$)**:
    - Ở $L=5$, 1D-CNN đạt kết quả xuất sắc nhất ở $H=5$ (RMSE = $8.800 USD, $R^2 = 0.743$, DA = 51.78%).
    - Tuy nhiên, khi tăng Lookback lên $L=20$ cho bài toán đa bước $H=5$, các lớp Convolution 1 chiều với receptive field lớn bị overfit trên tập Train có kích thước hữu hạn, khiến RMSE tăng vọt lên $13.015 USD ($R^2$ giảm về 0.438). Điều này khẳng định với dữ liệu chuỗi tài chính ngắn, kiến trúc đơn giản với độ dài cửa sổ vừa đủ ($L=5$) kiểm soát rủi ro overfit tốt hơn nhiều.
+
+#### 9. Mở Rộng Pretrained Time-Series Foundation Model (Chronos Zero-Shot) & BiLSTM (Bidirectional)
+
+Để mở rộng bài toán sang các mô hình hiện đại tiên tiến nhất, dự án tích hợp và đối đầu thực nghiệm hai phương pháp:
+- **BiLSTM (Bidirectional LSTM)**: Mô hình hồi quy 2 chiều quét ngữ cảnh quá khứ ↔ tương lai trong phạm vi cửa sổ trượt, huấn luyện trên không gian tỷ suất sinh lợi dừng $I(0)$.
+- **Amazon Chronos Pretrained (`amazon/chronos-t5-tiny`)**: Time-Series Foundation Model tiền huấn luyện trên hàng tỷ điểm dữ liệu, hoạt động ở chế độ **Zero-Shot** (hoàn toàn không fine-tune hay huấn luyện trước trên chuỗi giá NVDA).
+
+##### Bảng Kết Quả Thực Nghiệm Mở Rộng Trên Tập Test:
+
+| Lookback | Horizon | Mô Hình | RMSE (USD) | MAE (USD) | MAPE (%) | R² Score | Directional Acc (%) |
+| :---: | :---: | :--- | :---: | :---: | :---: | :---: | :---: |
+| **L=5** | **H=1** | **BiLSTM** | **$5.192** | **$4.052** | **2.00%** | **0.915** | 49.74% |
+| **L=5** | **H=1** | **Chronos Pretrained (Zero-Shot)** | $6.257 | $4.933 | 2.42% | 0.877 | 44.97% |
+| **L=5** | **H=5** | **BiLSTM** | **$8.959** | **$6.980** | **3.44%** | **0.734** | 49.41% |
+| **L=5** | **H=5** | **Chronos Pretrained (Zero-Shot)** | $9.451 | $7.426 | 3.63% | 0.704 | **50.70%** |
+| **L=20** | **H=1** | **BiLSTM** | **$5.186** | **$4.058** | **2.00%** | **0.916** | 50.26% |
+| **L=20** | **H=1** | **Chronos Pretrained (Zero-Shot)** | $5.460 | $4.295 | 2.11% | 0.906 | **50.79%** |
+| **L=20** | **H=5** | **BiLSTM** | **$8.997** | **$7.006** | **3.45%** | **0.732** | 49.51% |
+| **L=20** | **H=5** | **Chronos Pretrained (Zero-Shot)** | $9.901 | $7.792 | 3.82% | 0.675 | **50.81%** |
+
+##### Đúc Kết Khoa Học & Ý Nghĩa Thực Tiễn:
+1. **BiLSTM cải thiện độ ổn định ở Lookback 20**:
+   - Ở $L=20, H=1$, BiLSTM đạt RMSE = $5.186 USD ($R^2 = 0.916$), tốt hơn Vanilla LSTM 1 chiều (RMSE = $5.295 USD, $R^2 = 0.912$) nhờ cơ chế quét 2 chiều giúp nhận diện các mẫu hình nến đảo chiều chính xác hơn.
+2. **Năng lực Zero-Shot kinh ngạc của Pretrained Foundation Model (Chronos)**:
+   - Dù **tuyệt đối không được huấn luyện trên dữ liệu cổ phiếu NVDA**, Chronos vẫn đạt $R^2 = 0.906$ và MAE chỉ $4.295 USD ở $L=20, H=1$.
+   - Khi Lookback ngắn ($L=5$), Chronos bị hạn chế vì thiếu độ dài ngữ cảnh để token hóa chuỗi (MAE = $4.933 USD). Nhưng khi được cung cấp đủ 20 phiên lịch sử ($L=20$), cơ chế self-attention của Chronos nắm bắt xu hướng giá cực tốt và đạt Directional Accuracy > 50.7% ở mọi kịch bản.
