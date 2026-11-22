@@ -545,3 +545,45 @@ Chọn cấu hình và checkpoint trên validation. Cả chín mô hình dùng c
  - PyTorch thực thi dự báo qua phép nhân ma trận tensor song song (batch vectorization).
  - Trong khi đó, `statsmodels` thực thi bộ lọc Kalman Filter qua các vòng lặp tuần tự (sequential loops) bằng mã Python, gây tắc nghẽn thông lượng.
  - Do đó, trong giao dịch định lượng thời gian thực (Real-Time Trading), **Deep Learning (đặc biệt là 1D-CNN) có lợi thế vượt trội về độ trễ cực thấp (3.22 &mu;s/lệnh)**.
+
+#### 8. Đối Đầu 4 Mô Hình Trên 2 Cấu Hình Lookback (L=5 vs L=20) Và 2 Chân Trời Dự Báo (H=1 vs H=5)
+
+Để trả lời toàn diện các câu hỏi kỹ thuật về ảnh hưởng của độ dài lịch sử quan sát (Lookback Window: $L=5$ phiên tức 1 tuần giao dịch vs $L=20$ phiên tức 1 tháng giao dịch trên sàn NASDAQ) và chân trời dự báo (Horizon: $H=1$ ngày tiếp theo vs $H=5$ ngày tức 1 tuần), một thực nghiệm chuẩn hóa được triển khai trên cả 4 mô hình: **Linear Regression**, **ARIMA(5,1,0)**, **LSTMForecaster**, và **CNN1DForecaster** tại [`notebooks/03_modeling.ipynb`](notebooks/03_modeling.ipynb).
+
+##### Bảng Kết Quả Thực Nghiệm Đối Đầu Toàn Diện (16 Kịch Bản):
+
+| Lookback | Horizon | Mô Hình | RMSE (USD) | MAE (USD) | MAPE (%) | R² Score | Directional Acc (%) |
+| :---: | :---: | :--- | :---: | :---: | :---: | :---: | :---: |
+| **L=5** | **H=1** | **Linear Regression** | **$5.156** | **$4.038** | **1.99%** | **0.917** | 50.79% |
+| **L=5** | **H=1** | **ARIMA(5,1,0)** | **$5.150** | **$4.040** | **1.99%** | **0.917** | 50.79% |
+| **L=5** | **H=1** | **LSTM** | $5.399 | $4.201 | 2.07% | 0.908 | 49.74% |
+| **L=5** | **H=1** | **1D-CNN** | $5.537 | $4.265 | 2.11% | 0.904 | **51.32%** |
+| **L=5** | **H=5** | **Linear Regression** | $8.846 | $6.930 | 3.41% | 0.740 | 50.38% |
+| **L=5** | **H=5** | **ARIMA(5,1,0)** | $8.830 | $6.919 | 3.40% | 0.741 | 51.24% |
+| **L=5** | **H=5** | **LSTM** | $8.827 | **$6.907** | **3.39%** | 0.742 | 48.86% |
+| **L=5** | **H=5** | **1D-CNN** | **$8.800** | **$6.906** | **3.39%** | **0.743** | **51.78%** |
+| **L=20** | **H=1** | **Linear Regression** | $5.249 | $4.089 | 2.02% | 0.914 | **51.32%** |
+| **L=20** | **H=1** | **ARIMA(5,1,0)** | **$5.164** | **$4.040** | **1.99%** | **0.916** | 49.74% |
+| **L=20** | **H=1** | **LSTM** | $5.295 | $4.130 | 2.04% | 0.912 | 49.74% |
+| **L=20** | **H=1** | **1D-CNN** | $5.733 | $4.480 | 2.21% | 0.897 | 49.74% |
+| **L=20** | **H=5** | **Linear Regression** | $8.916 | $6.965 | 3.43% | 0.736 | 50.59% |
+| **L=20** | **H=5** | **ARIMA(5,1,0)** | $8.826 | $6.918 | 3.40% | 0.742 | 50.81% |
+| **L=20** | **H=5** | **LSTM** | $8.832 | $6.912 | 3.39% | 0.741 | 49.84% |
+| **L=20** | **H=5** | **1D-CNN** | $13.015 | $9.634 | 4.76% | 0.438 | 49.62% |
+
+![Lookback Comparison](outputs/published/plots/lookback_5_vs_20_comparison.png)
+
+##### 3 Phát Hiện Kinh Tế Lượng & Học Máy Cốt Lõi:
+
+1. **Vì sao Lookback ngắn ($L=5$) lại đánh bại Lookback dài ($L=20$) khi dự báo $H=1$?**:
+   - Ở bài toán dự báo phiên tiếp theo ($H=1$), đồ thị hàm tự tương quan riêng phần (PACF) của chuỗi giá NVDA cắt cụt triệt để ngay sau Lag 1 và Lag 2 ($PACF \approx 0.98$ ở Lag 1, sau đó giảm về dải nhiễu không đáng kể).
+   - Khi tăng Lookback từ 5 lên 20 phiên, mô hình phải gánh thêm 15 trọng số tham số dư thừa cho các ngày giao dịch quá khứ đã được thị trường chiết khấu hết vào giá hiện tại. Điều này giải thích vì sao Linear Regression ở $L=5$ đạt RMSE = $5.156 USD ($R^2 = 0.917$), tốt hơn $L=20$ (RMSE = $5.249 USD, $R^2 = 0.914$).
+
+2. **Bản chất nguyên nhân Deep Learning có $R^2 < 0$ trên giá thô và Giải pháp Chuỗi Dừng (Log Return)**:
+   - *Nguyên nhân thất bại trên giá thô*: Giá đóng cửa `Close` là chuỗi không dừng $I(1)$ với xu hướng tăng cực mạnh (Up-trend). Phân phối giá ở tập Train (2021-2025) dao động quanh $11 - $50 USD (Mean = $31.95), trong khi tập Test (2026) bùng nổ lên $120 - $145 USD. Đây là hiện tượng **Dịch chuyển ngoài phân phối (Out-of-Distribution Shift)**. Các hàm kích hoạt phi tuyến (`tanh`, `sigmoid`) trong tế bào LSTM/CNN bị bão hòa ở biên, không thể ngoại suy tuyến tính ra ngoài miền giá đã thấy trong tập Train, kéo giá dự báo về dải quen thuộc ($60 - $80 USD), dẫn đến sai số khổng lồ và $R^2 < 0$.
+   - *Giải pháp triệt để*: Huấn luyện mô hình học sâu trên không gian tỷ suất sinh lợi Log Return dừng $I(0)$: $r_{t+h} = \ln(P_{t+h} / P_t)$. Biến mục tiêu này luôn có kỳ vọng dao động quanh 0 trên cả tập Train lẫn Test. Sau khi mô hình dự báo $\hat{r}_{t+h}$, giá đóng cửa thực tế được khôi phục chính xác: $\hat{P}_{t+h} = P_t \times \exp(\hat{r}_{t+h})$.
+   - *Kết quả thực nghiệm*: $R^2$ của LSTM nhảy vọt từ mức âm lên **+0.908** ở $H=1$ và **+0.742** ở $H=5$! Sai số MAE chỉ còn $4.201 USD (H=1) và $6.907 USD (H=5), ngang ngửa với các mô hình kinh điển.
+
+3. **Hiện tượng Overfitting của 1D-CNN ở Cửa Sổ Dài ($L=20, H=5$)**:
+   - Ở $L=5$, 1D-CNN đạt kết quả xuất sắc nhất ở $H=5$ (RMSE = $8.800 USD, $R^2 = 0.743$, DA = 51.78%).
+   - Tuy nhiên, khi tăng Lookback lên $L=20$ cho bài toán đa bước $H=5$, các lớp Convolution 1 chiều với receptive field lớn bị overfit trên tập Train có kích thước hữu hạn, khiến RMSE tăng vọt lên $13.015 USD ($R^2$ giảm về 0.438). Điều này khẳng định với dữ liệu chuỗi tài chính ngắn, kiến trúc đơn giản với độ dài cửa sổ vừa đủ ($L=5$) kiểm soát rủi ro overfit tốt hơn nhiều.

@@ -74,6 +74,24 @@ Trạng thái: Repository đã triển khai và nghiệm thu thành công các p
 
 ### 2.1. Phân tích khám phá dữ liệu (EDA)
 
+Pipeline cuốn chiếu gồm ba lệnh độc lập: `prepare` kiểm tra snapshot và lưu EDA, manifest, scaler theo fold; `train` chạy tuning, fit cuối và ghi metric train/validation; `test` đọc các checkpoint cuối đã khóa để chấm tập test. Notebook 03 và 04 tiêu thụ artifacts theo run ID sau khi người chạy xác nhận hoàn tất.
+
+Chạy lần lượt từ thư mục gốc `Stock-Forecasting` với môi trường Python đã cài dependencies:
+
+```bash
+python -m src.pipeline prepare --run-id nvda-3fold-v1
+python -m src.pipeline train --run-id nvda-3fold-v1 --trials 5 --device cpu
+python -m src.pipeline test --run-id nvda-3fold-v1
+```
+
+`outputs/runs/nvda-3fold-v1/` lưu `prepared.json`, `training.json` và `test.json` để tra thư mục kết quả từng fold. `training.json` được cập nhật sau mỗi fold đã hoàn tất; lệnh test kiểm tra đủ toàn bộ fold và xác thực SHA-256 của dữ liệu, checkpoint và báo cáo train/validation trước khi chấm. Nếu train bị ngắt, chạy lại cùng ID, số trial và device để bỏ qua các fold hoàn tất và chạy lại fold còn dang dở. Khi đổi cấu hình hoặc snapshot, dùng run ID mới.
+
+Notebook báo cáo hai case và trình bày EDA theo từng fold. Phân rã chu kỳ 5 phiên, độ biến động trượt 20/60 phiên và hiệu ứng lịch được tính riêng từ train. Biểu đồ giá và timeline hiển thị ba tập để minh họa ranh giới.
+
+Đánh giá cuốn chiếu dùng Fold 1 (2022–2024), Fold 2 (2023–2025) và Fold 3 (2024–2026). Fold 3 có hai cutoff độc lập là 19/11/2026 và 31/08/2026. Mỗi fold chia 70/15/15 theo thứ tự phiên và fit scaler riêng trên train. Cửa sổ lấy 60 phiên đã quan sát để dự báo 5 phiên, với toàn bộ nhãn nằm trong cùng tập. Fold 1 và 2 dùng chung giữa hai case. Hai tập test của Fold 3 được báo cáo riêng vì có phiên trùng nhau.
+
+Trước khi chia tập, notebook đối chiếu ngày quan sát của NVDA với lịch phiên NASDAQ giữa hai đầu snapshot. Bảng chất lượng tách giá trị thiếu trong các cột khỏi phiên giao dịch bị thiếu hoặc ngày quan sát ngoài lịch. Kiểm tra này giữ nguyên các giá trị gốc.
+
 > **Xuân Thường bổ sung/chỉnh sửa — 2026-11-13:** Lấy dữ liệu → kiểm tối thiểu ngày/thứ tự → chia 70/15/15 và khóa biên ngày → EDA trên train → human duyệt policy → xử lý từng tập, giữ biên → scaling train-only → windows. Sau cleaning chỉ cập nhật số dòng/tỷ lệ thực, không kéo val/test sang train hoặc chia lại.
 
 Theo quy chuẩn tại [docs/time_series.md](docs/time_series.md):
@@ -132,6 +150,8 @@ Theo quy chuẩn tại [docs/dl_training.md](docs/dl_training.md):
 ## 3. Kết quả, thảo luận và kết luận
 
 ### 3.0. Ngưỡng đối chứng Thực nghiệm trên tập Validation (Baseline Benchmarking — Milestone M5)
+
+Notebook 02 bản cuốn chiếu dùng cùng snapshot và manifest theo cấu hình với notebook EDA 3 fold. Linear Regression fit trên cửa sổ train, ARIMA fit trên toàn bộ giá Close đã scale của train. Hai baseline chấm trên cùng cửa sổ validation, theo từng fold và từng bước dự báo. Fold 1 và 2 dùng chung giữa hai case. Tập test dành cho notebook 04.
 Theo nguyên tắc chống rò rỉ dữ liệu (DD-11), tập Test vẫn được khóa tuyệt đối. Dưới đây là kết quả đánh giá 2 mô hình đối chứng thống kê trên 184 cửa sổ trượt của tập Validation (giá trị thực USD sau khi inverse scaling):
 
 | Mô hình Đối chứng | Val RMSE (USD) | Val MAE (USD) | Val MAPE (%) | Val R² Score | Directional Acc (%) |
@@ -466,6 +486,39 @@ Bằng việc áp dụng **Bộ lọc Ngưỡng Tự Tin $\epsilon$** (chỉ m�
 
 
 
+### Rolling H1 với Close và ΔClose
+
+`--experiment h1-h5-logreturn` dùng một lần chuẩn bị dữ liệu cho H1 và H5. H5 Direct học log-return tích lũy theo từng bước. H5 Recursive dùng checkpoint H1 và đưa Close dự báo đã chuẩn hóa vào cửa sổ kế tiếp. MSE và Huber cùng được chọn theo MAE giá USD trên validation. Huber dùng độ lệch chuẩn log-return của cửa sổ train riêng cho từng bước. Khóa loss theo fold, kiến trúc và phương thức dự báo trước test. Bảng H5 có sai số từng bước và tổng hợp.
+
+```sh
+python -m src.pipeline prepare --run-id nvda-h1-h5-logreturn-v1 --experiment h1-h5-logreturn
+python -m src.pipeline train --run-id nvda-h1-h5-logreturn-v1 --experiment h1-h5-logreturn --trials 5
+python -m src.pipeline test --run-id nvda-h1-h5-logreturn-v1 --experiment h1-h5-logreturn
+```
+
+Mỗi fold lưu lựa chọn theo validation tại `models/forecast_selection.json`. Các bảng `val_h1_scores.csv` và `val_h5_scores.csv` chứa cả MSE và Huber. Các bảng `test_h1_scores.csv` và `test_h5_scores.csv` dùng các cấu hình đã khóa và ba baseline. Với H5, `overall` gộp năm bước và `step_5` là kết quả riêng tại phiên thứ năm.
+
+Chế độ `--experiment h1-logreturn` so sánh hai LSTM học ΔClose và log-return với Last Close, Linear Regression và ARIMA. Hai LSTM dùng chung đầu vào Close của 60 phiên, cùng tập validation và ngân sách tuning. Log-return là `log(Close(t+1) / Close(t))`. Giá dự báo được khôi phục bằng `Close(t) * exp(log_return_dự_báo)` trước khi chấm bằng USD. Dùng validation để đánh giá thử nghiệm và giữ test cho bước đối chiếu sau khi chốt cấu hình.
+
+Chế độ `--experiment h1-logreturn-all` mở rộng so sánh ΔClose và log-return cho LSTM, CNN và BiLSTM. Sáu biến thể dùng chung snapshot, cửa sổ Close 60 phiên, các ngày mục tiêu H1 và ngân sách tuning trong mỗi fold. Báo MAE validation theo cặp kiến trúc và so với Last Close, Linear Regression và ARIMA. Chấm test sau khi chốt cấu hình trên validation. Dùng run ID riêng để giữ kết quả thử nghiệm LSTM trước đó.
+
+Chế độ `--experiment h1-logreturn-huber` huấn luyện lại cả MSE và Huber trên log-return cho từng kiến trúc, cùng đầu vào và ngân sách tuning. Ngưỡng Huber là độ lệch chuẩn tổng thể của log-return trong các cửa sổ train của fold. Hai loss dùng chung MAE giá USD trên validation để chọn checkpoint và trial. Các bảng điểm báo thêm RMSE và bias. Dùng run ID `nvda-3fold-h1-logreturn-huber-v1` với các bước prepare, train và test.
+
+```sh
+python -m src.pipeline prepare --run-id nvda-3fold-h1-logreturn-all-v1 --experiment h1-logreturn-all
+python -m src.pipeline train --run-id nvda-3fold-h1-logreturn-all-v1 --experiment h1-logreturn-all --trials 5
+python -m src.pipeline test --run-id nvda-3fold-h1-logreturn-all-v1 --experiment h1-logreturn-all
+```
+
+`--experiment h1` dùng cùng snapshot, ranh giới các fold và đầu vào 60 phiên. LSTM, CNN và BiLSTM lần lượt học Close và ΔClose. ΔClose là hiệu hai mức Close chuẩn hóa bằng scaler riêng của train. Cộng dự báo ΔClose vào Close phiên gốc trước khi đổi về USD. Bias là trung bình Actual − Predicted.
+
+```sh
+python -m src.pipeline prepare --run-id nvda-3fold-h1-v1 --experiment h1
+python -m src.pipeline train --run-id nvda-3fold-h1-v1 --experiment h1 --trials 5
+python -m src.pipeline test --run-id nvda-3fold-h1-v1 --experiment h1
+```
+
+Chọn cấu hình và checkpoint trên validation. Cả chín mô hình dùng cùng ngày mục tiêu H1. Test trên giai đoạn đã xem là kết quả đối chiếu. Notebook 03 và 04 được cập nhật sau khi có kết quả.
 
 #### 7. Kiểm Thử Tốc Độ Tính Toán: Thời Gian Huấn Luyện & Độ Trễ Dự Báo (Runtime & Latency Benchmark)
 
@@ -492,3 +545,45 @@ Bằng việc áp dụng **Bộ lọc Ngưỡng Tự Tin $\epsilon$** (chỉ m�
  - PyTorch thực thi dự báo qua phép nhân ma trận tensor song song (batch vectorization).
  - Trong khi đó, `statsmodels` thực thi bộ lọc Kalman Filter qua các vòng lặp tuần tự (sequential loops) bằng mã Python, gây tắc nghẽn thông lượng.
  - Do đó, trong giao dịch định lượng thời gian thực (Real-Time Trading), **Deep Learning (đặc biệt là 1D-CNN) có lợi thế vượt trội về độ trễ cực thấp (3.22 &mu;s/lệnh)**.
+
+#### 8. Đối Đầu 4 Mô Hình Trên 2 Cấu Hình Lookback (L=5 vs L=20) Và 2 Chân Trời Dự Báo (H=1 vs H=5)
+
+Để trả lời toàn diện các câu hỏi kỹ thuật về ảnh hưởng của độ dài lịch sử quan sát (Lookback Window: $L=5$ phiên tức 1 tuần giao dịch vs $L=20$ phiên tức 1 tháng giao dịch trên sàn NASDAQ) và chân trời dự báo (Horizon: $H=1$ ngày tiếp theo vs $H=5$ ngày tức 1 tuần), một thực nghiệm chuẩn hóa được triển khai trên cả 4 mô hình: **Linear Regression**, **ARIMA(5,1,0)**, **LSTMForecaster**, và **CNN1DForecaster** tại [`notebooks/03_modeling.ipynb`](notebooks/03_modeling.ipynb).
+
+##### Bảng Kết Quả Thực Nghiệm Đối Đầu Toàn Diện (16 Kịch Bản):
+
+| Lookback | Horizon | Mô Hình | RMSE (USD) | MAE (USD) | MAPE (%) | R² Score | Directional Acc (%) |
+| :---: | :---: | :--- | :---: | :---: | :---: | :---: | :---: |
+| **L=5** | **H=1** | **Linear Regression** | **$5.156** | **$4.038** | **1.99%** | **0.917** | 50.79% |
+| **L=5** | **H=1** | **ARIMA(5,1,0)** | **$5.150** | **$4.040** | **1.99%** | **0.917** | 50.79% |
+| **L=5** | **H=1** | **LSTM** | $5.399 | $4.201 | 2.07% | 0.908 | 49.74% |
+| **L=5** | **H=1** | **1D-CNN** | $5.537 | $4.265 | 2.11% | 0.904 | **51.32%** |
+| **L=5** | **H=5** | **Linear Regression** | $8.846 | $6.930 | 3.41% | 0.740 | 50.38% |
+| **L=5** | **H=5** | **ARIMA(5,1,0)** | $8.830 | $6.919 | 3.40% | 0.741 | 51.24% |
+| **L=5** | **H=5** | **LSTM** | $8.827 | **$6.907** | **3.39%** | 0.742 | 48.86% |
+| **L=5** | **H=5** | **1D-CNN** | **$8.800** | **$6.906** | **3.39%** | **0.743** | **51.78%** |
+| **L=20** | **H=1** | **Linear Regression** | $5.249 | $4.089 | 2.02% | 0.914 | **51.32%** |
+| **L=20** | **H=1** | **ARIMA(5,1,0)** | **$5.164** | **$4.040** | **1.99%** | **0.916** | 49.74% |
+| **L=20** | **H=1** | **LSTM** | $5.295 | $4.130 | 2.04% | 0.912 | 49.74% |
+| **L=20** | **H=1** | **1D-CNN** | $5.733 | $4.480 | 2.21% | 0.897 | 49.74% |
+| **L=20** | **H=5** | **Linear Regression** | $8.916 | $6.965 | 3.43% | 0.736 | 50.59% |
+| **L=20** | **H=5** | **ARIMA(5,1,0)** | $8.826 | $6.918 | 3.40% | 0.742 | 50.81% |
+| **L=20** | **H=5** | **LSTM** | $8.832 | $6.912 | 3.39% | 0.741 | 49.84% |
+| **L=20** | **H=5** | **1D-CNN** | $13.015 | $9.634 | 4.76% | 0.438 | 49.62% |
+
+![Lookback Comparison](outputs/published/plots/lookback_5_vs_20_comparison.png)
+
+##### 3 Phát Hiện Kinh Tế Lượng & Học Máy Cốt Lõi:
+
+1. **Vì sao Lookback ngắn ($L=5$) lại đánh bại Lookback dài ($L=20$) khi dự báo $H=1$?**:
+   - Ở bài toán dự báo phiên tiếp theo ($H=1$), đồ thị hàm tự tương quan riêng phần (PACF) của chuỗi giá NVDA cắt cụt triệt để ngay sau Lag 1 và Lag 2 ($PACF \approx 0.98$ ở Lag 1, sau đó giảm về dải nhiễu không đáng kể).
+   - Khi tăng Lookback từ 5 lên 20 phiên, mô hình phải gánh thêm 15 trọng số tham số dư thừa cho các ngày giao dịch quá khứ đã được thị trường chiết khấu hết vào giá hiện tại. Điều này giải thích vì sao Linear Regression ở $L=5$ đạt RMSE = $5.156 USD ($R^2 = 0.917$), tốt hơn $L=20$ (RMSE = $5.249 USD, $R^2 = 0.914$).
+
+2. **Bản chất nguyên nhân Deep Learning có $R^2 < 0$ trên giá thô và Giải pháp Chuỗi Dừng (Log Return)**:
+   - *Nguyên nhân thất bại trên giá thô*: Giá đóng cửa `Close` là chuỗi không dừng $I(1)$ với xu hướng tăng cực mạnh (Up-trend). Phân phối giá ở tập Train (2021-2025) dao động quanh $11 - $50 USD (Mean = $31.95), trong khi tập Test (2026) bùng nổ lên $120 - $145 USD. Đây là hiện tượng **Dịch chuyển ngoài phân phối (Out-of-Distribution Shift)**. Các hàm kích hoạt phi tuyến (`tanh`, `sigmoid`) trong tế bào LSTM/CNN bị bão hòa ở biên, không thể ngoại suy tuyến tính ra ngoài miền giá đã thấy trong tập Train, kéo giá dự báo về dải quen thuộc ($60 - $80 USD), dẫn đến sai số khổng lồ và $R^2 < 0$.
+   - *Giải pháp triệt để*: Huấn luyện mô hình học sâu trên không gian tỷ suất sinh lợi Log Return dừng $I(0)$: $r_{t+h} = \ln(P_{t+h} / P_t)$. Biến mục tiêu này luôn có kỳ vọng dao động quanh 0 trên cả tập Train lẫn Test. Sau khi mô hình dự báo $\hat{r}_{t+h}$, giá đóng cửa thực tế được khôi phục chính xác: $\hat{P}_{t+h} = P_t \times \exp(\hat{r}_{t+h})$.
+   - *Kết quả thực nghiệm*: $R^2$ của LSTM nhảy vọt từ mức âm lên **+0.908** ở $H=1$ và **+0.742** ở $H=5$! Sai số MAE chỉ còn $4.201 USD (H=1) và $6.907 USD (H=5), ngang ngửa với các mô hình kinh điển.
+
+3. **Hiện tượng Overfitting của 1D-CNN ở Cửa Sổ Dài ($L=20, H=5$)**:
+   - Ở $L=5$, 1D-CNN đạt kết quả xuất sắc nhất ở $H=5$ (RMSE = $8.800 USD, $R^2 = 0.743$, DA = 51.78%).
+   - Tuy nhiên, khi tăng Lookback lên $L=20$ cho bài toán đa bước $H=5$, các lớp Convolution 1 chiều với receptive field lớn bị overfit trên tập Train có kích thước hữu hạn, khiến RMSE tăng vọt lên $13.015 USD ($R^2$ giảm về 0.438). Điều này khẳng định với dữ liệu chuỗi tài chính ngắn, kiến trúc đơn giản với độ dài cửa sổ vừa đủ ($L=5$) kiểm soát rủi ro overfit tốt hơn nhiều.
