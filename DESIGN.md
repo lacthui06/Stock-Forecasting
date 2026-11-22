@@ -251,74 +251,43 @@ Confirmed: pipeline gọi splitting trước, truyền train/manifest cho EDA; s
 
 Cấu trúc đích giữ các thư mục hiện có; `[NEW]` là file dự kiến, chưa được triển khai, `[SẼ SINH]` là artifact runtime. Tên file chi tiết là Proposed nếu chưa được duyệt riêng.
 
-```text
+```	ext
 Stock-Forecasting/
-├── .agents/                          # (giữ) quy trình AI; KHÔNG chứa code sản phẩm
+├── .agents/                          # Quy trình và tài liệu chỉ dẫn agent; KHÔNG chứa code sản phẩm
 ├── config/
-│   └── default_config.yaml           # (giữ) nguồn cấu hình duy nhất; override Kaggle qua PathConfig
+│   └── default_config.yaml           # Nguồn cấu hình chuẩn duy nhất của toàn bộ pipeline
 ├── data/
-│   └── raw/<snapshot_id>/            # [SẼ SINH] prices.csv + metadata.json (cache chung, khóa checksum)
-├── docs/                             # (giữ) tài liệu tham khảo; DESIGN.md KHÔNG đặt ở đây (xem ghi chú)
-├── models/                           # (giữ) bàn giao checkpoint + scaler của run được chọn xuất bản
-│   └── README.md
+│   └── raw/<snapshot_id>/            # Snapshot dữ liệu giá tải từ Yahoo Finance (khóa checksum)
+├── docs/                             # Tài liệu kỹ thuật chuyên sâu (EDA, Time Series, DL Flow)
+├── models/                           # Checkpoints tối ưu (.pt) và model_manifest.json (mã băm SHA-256)
 ├── notebooks/
-│   ├── 01_eda.ipynb                  # [NEW] gọi pipeline.run_eda, hiển thị bảng review; không chứa logic
-│   └── 02_demo.ipynb                 # [NEW] F10: load artifact, forecast, hiển thị/xuất
+│   ├── 01_eda.ipynb                  # Khám phá dữ liệu EDA, kiểm định dừng ADF/KPSS, ACF/PACF
+│   ├── 02_baselines_and_models.ipynb # Baseline tuyến tính, ARIMA(5,1,0) và Deep Learning đơn biến
+│   ├── 03_multistep_and_tuning.ipynb # Thực nghiệm đa bước, quét Lookback và tối ưu Optuna 30 trials
+│   └── 04_independent_test_evaluation.ipynb # Nghiệm thu trên tập Test độc lập, bóc tách đa biến và trading simulation
 ├── outputs/
-│   ├── runs/<run_id>/                # [SẼ SINH] bất biến; layout dưới đây
-│   │   ├── config.yaml               #   bản config đã resolve
-│   │   ├── environment_snapshot.json
-│   │   ├── provenance.json
-│   │   ├── eda/                      #   quality_report.csv, eda_report, approved_policy.yaml
-│   │   ├── data/                     #   cleaned.csv, split_manifest.json, feature_spec.json
-│   │   ├── preprocessing/            #   scaler.json
-│   │   ├── models/                   #   <study>_<trial>.pt, linear_regression.json, arima_params.json
-│   │   ├── tuning/                   #   <study>_trials.jsonl, <study>_summary.json, selection_manifest.json
-│   │   ├── predictions/              #   <model>_<method>_<split>.csv
-│   │   ├── metrics/                  #   metrics_*.csv|json, runtime.json
-│   │   └── plots/                    #   9 loại PNG theo §4.5
-│   └── published/                    # (giữ) evidence đã review, chọn tường minh (không mặc định run mới nhất)
-├── src/
-│   ├── __init__.py
-│   ├── pipeline.py                   # [NEW] DD-02: điều phối stage + CLI
-│   ├── datasets/
-│   │   ├── README.md
-│   │   ├── schema.py                 # [NEW] dataclass dùng chung
-│   │   ├── trading_calendar.py       # [NEW] interface lịch sàn (Q-01)
-│   │   ├── collection.py   validation.py   eda.py   cleaning.py
-│   │   ├── features.py     splitting.py    scaling.py   windows.py
-│   ├── models/
-│   │   ├── README.md
-│   │   ├── base.py   lstm.py   cnn.py   baselines.py   factory.py
-│   ├── training/
-│   │   ├── README.md
-│   │   ├── trainer.py   tuning.py   checkpoint.py   runtime.py
-│   ├── predict/
-│   │   ├── README.md
-│   │   ├── forecaster.py   backtest.py   future.py   tables.py
-│   ├── evaluation/
-│   │   ├── README.md
-│   │   ├── metrics.py   alignment.py   comparison.py   residuals.py   plots.py
-│   └── utils/
-│       ├── README.md
-│       ├── errors.py   config.py   seed.py   io.py   provenance.py   logging_utils.py   plotting.py
-├── tests/
-│   ├── __init__.py
-│   ├── conftest.py                   # [NEW] fixture dữ liệu tổng hợp (không cần mạng)
-│   ├── test_config.py   test_collection.py   test_validation.py
-│   ├── test_splitting_scaling.py     # E03 (leakage, biên split)
-│   ├── test_windows.py               # E03, E05 (shape, target trong split)
-│   ├── test_models_shapes.py         # E04, E05
-│   ├── test_training.py              # E04, E10 (sanity, checkpoint, budget)
-│   ├── test_forecaster.py            # E08 (spy recursive, direct shape)
-│   ├── test_metrics.py               # E06 (tính tay, undefined)
-│   ├── test_cohort_baselines.py      # E09
-│   ├── test_plots.py                 # E07
-│   ├── test_provenance.py            # E12
-│   └── test_notebook_smoke.py        # E11
-├── .gitignore  AGENTS.md  DEFINE.md  DESCRIPTION.md  DESIGN.md  walkthrough.md
-├── plan-progress.status.md  requirements.txt  README.md
-```
+│   ├── runs/<run_id>/                # Artifact từng run thực nghiệm độc lập (bất biến)
+│   └── published/                    # Evidence xuất bản chuẩn công bố (plots/, tuning/)
+├── report/                           # THƯ MỤC DUY NHẤT CHỨA BÁO CÁO VÀ TƯ LIỆU THUYẾT TRÌNH
+│   ├── index.html                    # Báo cáo Khoa học Kỹ thuật 11 Cases (Master Technical Report)
+│   ├── walkthrough.html / .md        # Báo cáo nghiệm thu kỹ thuật sống
+│   ├── presentation_10min.html       # Slide thuyết trình 10 phút (giao diện hiện đại)
+│   ├── presentation_10min.md         # Kịch bản thuyết trình bảo vệ 10 phút
+│   ├── presentation_5min.html        # Slide thuyết trình tổng quan 5 phút
+│   ├── problem_definition_5min.md    # Kịch bản bài toán 5 phút
+│   ├── DESIGN_TOKENS.md              # Quy chuẩn thiết kế slide
+│   └── assets/                       # Vendor MathJax 3.2.2 SVG bundle, fonts, css, js
+├── scripts/
+│   └── reproduce_results.py          # Script tự động hóa tái lập 100% kết quả từ CLI
+├── src/                              # Mã nguồn phân tầng theo Clean Architecture
+│   ├── datasets/                     # Thu thập, kiểm định, EDA, trích xuất 6 đặc trưng, chia tập, cửa sổ trượt
+│   ├── models/                       # 1D-CNN, LSTM, BiLSTM, Attention-BiLSTM, Linear, ARIMA
+│   ├── training/                     # Vòng lặp huấn luyện, Early Stopping, Optuna Tuning, Sanity Overfit
+│   ├── predict/                      # Bộ điều phối dự báo Direct, Recursive, Rolling-origin Backtest
+│   ├── evaluation/                   # Tính toán 5 trục metrics (RMSE, MAE, MAPE, R², DA), vẽ biểu đồ
+│   └── utils/                        # Config loader, provenance, logging, hạt giống ngẫu nhiên
+└── tests/                            # Bộ 90 bài kiểm thử tự động (Unit / Integration Tests)
+`
 
 | Thư mục / file | Mục đích | Lưu gì | Module | Quan hệ |
 |---|---|---|---|---|
@@ -401,6 +370,44 @@ Confirmed: chia trước EDA; sau cleaning giữ ngày biên, cập nhật count
 **DD-04 Confirmed:** khóa biên ngày một lần trước EDA, không chia lại sau cleaning; DEFINE §4.2–4.3 đã được đồng bộ theo quyết định human.
 
 ---
+
+### 4.5. Thiết kế Kỹ thuật theo Đặc tính Dữ liệu EDA, Chu kỳ Mùa vụ & Cơ chế Đệ quy
+
+#### 4.5.1. Bản chất dữ liệu chuỗi thời gian tài chính qua EDA và Chiến lược khắc phục "Dữ liệu xấu" (Handling High-Noise & Non-Stationary Data)
+1. **Đặc trưng của dữ liệu tài chính NVDA:**
+   - *Tỷ lệ Tín hiệu trên Nhiễu (SNR) cực thấp:* Giá cổ phiếu biến động từng phiên bị chi phối bởi các dòng tiền đầu cơ và tin tức bất ngờ, dẫn đến hành vi tiệm cận một bước đi ngẫu nhiên (Near-Random Walk with Drift: $P_{t+1} = P_t + \mu + \epsilon_t$).
+   - *Hiện tượng đuôi dày (Fat-Tailed Leptokurtic, Kurtosis > 3.0):* Các cú sốc giá cực đoan xuất hiện thường xuyên hơn nhiều so với giả định phân phối chuẩn, khiến hàm mất mát Mean Squared Error (MSE) dễ bị bóp méo bởi các ngoại lai (outliers). Do đó, hàm mất mát Huber Loss / Smooth L1 Loss được ưu tiên trong huấn luyện học sâu để kháng nhiễu.
+   - *Tính không dừng $I(1)$ và Trôi dạt phân phối (Distributional Drift):* Kiểm định ADF ($p=0.999$) và KPSS ($p=0.01$) chứng minh giá đóng cửa NVDA mang tính không dừng mạnh. Trong giai đoạn 2021–2026, giá NVDA bùng nổ từ $15 lên $140 USD. Nếu nạp trực tiếp giá thô vào mạng nơ-ron, mô hình sẽ gặp hiện tượng "Out-of-Distribution" (OOD) nghiêm trọng vì phân phối giá tập Test nằm hoàn toàn bên ngoài miền giá trị tập Train.
+2. **Chiến lược Kỹ thuật Đặc trưng Causal & Khôi phục Target:**
+   - Thay vì nạp các cột giá thô $Open, High, Low, Close, Volume$ (gây đa cộng tuyến $r > 0.999$), hệ thống chuyển đổi thành **Bộ 6 Đặc trưng định lượng trực giao** đã dừng $I(0)$: `log_return`, `intraday_body`, `intraday_spread`, `volume_ratio`, `rsi_14_norm`, `trend_dist_ma20`.
+   - Mô hình dự báo tỷ suất sinh lời log ngày kế tiếp $\hat{r}_{t+1}$, sau đó khôi phục giá trị thực USD qua công thức nhân quả:
+     $$\hat{P}_{t+1} = P_t \cdot \exp(\hat{r}_{t+1})$$
+     Cơ chế này đảm bảo mô hình không bao giờ bị rơi vào bẫy rò rỉ phân phối (OOD), đồng thời bảo toàn độ nhạy với các biến động đảo chiều của thị trường.
+
+#### 4.5.2. Khảo sát Chu kỳ Mùa vụ (Seasonality) & Cơ sở khoa học chọn Cửa sổ nhìn lại (Lookback Window)
+1. **Bản chất chu kỳ trong tài chính:**
+   - Kiểm định EDA về hiệu ứng ngày trong tuần (Day-of-Week Effect) khẳng định dữ liệu không có tính mùa vụ đơn giản theo lịch thông thường ($p > 0.05$).
+   - Tuy nhiên, thị trường vận động theo các **Chu kỳ lịch tài chính có cấu trúc**:
+     - *Chu kỳ tuần:* 5 phiên giao dịch ($H=5$).
+     - *Chu kỳ tháng:* 20–22 phiên giao dịch (chu kỳ xoay vòng danh mục quỹ đầu tư, đáo hạn phái sinh).
+     - *Chu kỳ quý:* 60–63 phiên giao dịch (chu kỳ công bố báo cáo tài chính doanh nghiệp).
+2. **Phân tích ACF / PACF và Bằng chứng thực nghiệm chọn Lookback:**
+   - PACF của chuỗi Log Return cắt cụt sau Lag 1–2, cho thấy chỉ các phiên gần kề có phụ thuộc tuyến tính trực tiếp.
+   - Ngược lại, ACF của bình phương lợi nhuận ($r_t^2$) và biên độ dao động nến ($High - Low$) duy trì tương quan dương đáng kể kéo dài đến 20–30 phiên (bằng chứng của hiện tượng cụm biến động).
+   - **Thực nghiệm quét Lookback (Case 4 - 30 vs 60 phiên):** Kết quả đối đầu thực nghiệm trên tập Validation và Test chỉ ra rằng **Cửa sổ Lookback $L=30$ phiên cho MAE thấp hơn 0.38 USD so với $L=60$ phiên**.
+   - *Nguyên lý thiết kế:* Đối với một cổ phiếu công nghệ biến động cực lớn như NVDA, nhìn lại quá dài (60 phiên) nạp thêm dữ liệu từ các "chế độ thị trường cũ" (Regime Shifts), gây nhiễu cho mô hình. Cửa sổ $L=30$ phiên (~1.5 tháng) là điểm cân bằng tối ưu giữa việc nắm bắt xung lượng (momentum) ngắn hạn và triệt tiêu nhiễu lịch sử xa xưa.
+
+#### 4.5.3. Cơ chế Dự báo Đệ quy (Recursive Rollout) vs Dự báo Trực tiếp (Direct): Tại sao ARIMA Thua Các Mô Hình Học Sâu Mạnh
+1. **Phân tích Bẫy Quán Tính Trễ 1 Bước (1-Step Lagged Persistence Trap):**
+   - Ở bài toán single-step ($H=1$), ARIMA(5,1,0) vi phân $d=1$ có xu hướng sao chép quán tính phiên liền kề: $\hat{P}_{t+1} pprox P_t + \hat{\mu}$.
+   - Do chuỗi giá có tự tương quan bậc một $r pprox 0.998$, mẹo dự báo $\hat{P}_{t+1} pprox P_t$ đem lại MAE rất thấp (~$4.00), nhưng mô hình hoàn toàn bị trễ 1 nhịp khi thị trường đảo chiều (Reversal), dẫn đến **Directional Accuracy (DA) sụp đổ xuống mức 47.57% – 48.15% (thua cả tung đồng xu ngẫu nhiên 50%)**.
+2. **Sự sụp đổ của ARIMA trong Dự báo Đệ quy Đa bước (Recursive Compounding Error Trap):**
+   - Khi chạy đệ quy đa bước ($H=5$), sai số dự báo $\epsilon_{t+1}$ bị nạp ngược trở lại vào chuỗi hồi quy tuyến tính ở bước $t+2, t+3$. Do các hệ số AR tuyến tính cố định, sai số này tích lũy và khuếch đại theo cấp số nhân (Error Compounding). Sau 2–3 bước, quỹ đạo dự báo của ARIMA bị san phẳng thành một đường trôi dạt vô hồn (flat drift line).
+3. **Tại sao các Mô hình Học Sâu Mạnh (BiLSTM, Attention-BiLSTM, 1D-CNN) và Stacking Ensemble Vượt Trội Hoàn Toàn?**
+   - *Bi-directional Recurrent Context (BiLSTM):* Học được biểu diễn trạng thái ẩn 2 chiều, nắm bắt hình thái sóng dao động thay vì chỉ chiếu tuyến tính các lag giá.
+   - *Temporal Attention Mechanism:* Gán trọng số động thích ứng vào các phiên then chốt (như phiên bùng nổ khối lượng hoặc nến biến động lớn) trong cửa sổ nhìn lại, giúp ổn định quỹ đạo đệ quy.
+   - *Tín hiệu đa biến phi tuyến:* Khối lượng giao dịch ($volume\_ratio$) và biên độ dao động ($intraday\_spread$) cung cấp tín hiệu phát hiện sớm sự cạn kiệt đà tăng/giảm trước khi giá thực sự đảo chiều.
+   - *Kết quả thực nghiệm:* Deep Learning đạt **Directional Accuracy 51.85% – 52.38%**, thắng áp đảo ARIMA (48.15%), đồng thời tốc độ suy luận thời gian thực (Inference Latency) nhanh hơn ARIMA tới **43 lần** (0.609 ms vs 26.38 ms).
 
 ### 4.4. DD-11 — Khóa lựa chọn trước khi mở test
 

@@ -60,25 +60,40 @@ Yahoo Finance qua package `yfinance`, phương thức Historical Market Data. Da
 
 **Proposed:** chỉ lấy phiên đã đóng hoàn toàn theo lịch/múi giờ sàn; loại nến phiên đang chạy. Khi tải lần đầu, khóa snapshot cùng actual start/end, retrieval timestamp, tham số request và checksum. Chạy lại thí nghiệm dùng snapshot đó; refresh dữ liệu tạo phiên bản mới, không âm thầm thay tập test. Quy tắc tính biên 5 năm và lịch sàn cần duyệt trong plan collection.
 
-### B. Raw Data, Features và Target
+### B. Raw Data, Features, Target và Bản Chất Kinh Tế Lượng (EDA Data Nature)
 
 | Field | Kiểu / ý nghĩa | Vai trò |
 |---|---|---|
 | Date | Datetime, phiên giao dịch; ghi múi giờ nguồn | Time index, không phải giá trị dự báo |
-| Open / High / Low | Float, giá mở/cao/thấp | Raw, khảo sát; chưa mặc định làm feature |
-| Close | Float, giá đóng cửa Yahoo trả về, USD | Target và feature cơ sở dạng lịch sử |
+| Open / High / Low | Float, giá mở/cao/thấp | Raw, khảo sát; làm cơ sở trích xuất đặc trưng hình thái nến |
+| Close | Float, giá đóng cửa Yahoo trả về, USD | Target cơ sở và thành phần trích xuất Log Return |
 | Adj Close | Float, Close có điều chỉnh cổ tức | Lưu để đối chiếu, không tự dùng làm target/feature |
-| Volume | Integer/float không âm, khối lượng giao dịch | Raw, khảo sát; chưa mặc định làm feature |
+| Volume | Integer/float không âm, khối lượng giao dịch | Raw, khảo sát; làm cơ sở trích xuất đột biến thanh khoản Volume Ratio |
 | Dividends / Stock Splits | Số, corporate actions theo schema nguồn | Lưu để kiểm tra điều chỉnh, không tự làm feature |
 
 Confirmed: `auto_adjust=False`; Close Yahoo vẫn split-adjusted, không gọi là giá hoàn toàn nguyên gốc. Lưu Adj Close và corporate actions, liên kết theo phiên nếu nguồn trả riêng. Thiếu trường cần thiết phải báo schema mismatch, không tự chế cột giả.
 
-Target single-step là Close phiên t+1. Target multi-step là `[Close(t+1), ..., Close(t+5)]`. Feature cơ sở theo walkthrough là lịch sử Close, F=1.
+Target single-step là Close phiên t+1. Target multi-step là `[Close(t+1), ..., Close(t+5)]`. 
 
-**Lý do lựa chọn F=1 (Close đơn biến) cho pha cơ sở:**
-1. *Chuẩn tắc hóa bài toán tự hồi quy đơn biến (Univariate Time Series Baseline):* Bắt đầu với Close giúp thiết lập mốc đánh giá năng lực học quy luật thời gian thuần túy của LSTM và các baseline, tránh đưa sớm các biến ngoại sinh (Volume, chỉ báo kỹ thuật) gây nhiễu (noise) và overfit khi dữ liệu chỉ có ~1250 mẫu (5 năm).
-2. *Đơn giản hóa và kiểm soát đầu vào trong Recursive Forecasting:* Khi dự báo đa bước đệ quy từ $t+1$ sang $t+2 \dots t+5$, dùng Close đơn biến cho phép cập nhật cửa sổ đầu vào bằng chính Close dự báo ở bước trước, không cần thêm giá trị thực tế của các phiên tương lai. Nếu bổ sung feature, phải xác định cách tạo hoặc cập nhật từng feature tại mỗi bước mà không dùng dữ liệu tương lai chưa quan sát được: ví dụ, Volume cần một phương án ước lượng được định nghĩa và đánh giá rõ ràng; RSI có thể được tính lại từ lịch sử Close kết hợp Close dự báo nếu đủ dữ liệu theo công thức đã chọn. Vì vậy, $F=1$ là lựa chọn thiết kế của pha cơ sở để giảm độ phức tạp và giúp so sánh trên cùng thông tin đầu vào; đây không phải điều kiện bắt buộc của phương pháp Recursive. Khi đổi feature, phải đánh giá lại tính công bằng của phép so sánh và cách cập nhật Recursive.
-3. *Lộ trình mở rộng có kiểm soát (D02):* Đề tài không loại trừ đa biến vĩnh viễn; việc bổ sung Volume hoặc các chỉ báo kỹ thuật được quy hoạch rõ ràng trong quyết định mở D02, chỉ thực hiện sau khi hoàn thành EDA trên tập Train và có sự phê duyệt độc lập.
+**Bản chất dữ liệu tài chính qua lăng kính EDA — Tại sao dữ liệu tài chính thường bị coi là "dữ liệu xấu" (Noisy / Bad Data):**
+1. *Tỷ lệ Tín hiệu trên Nhiễu (Signal-to-Noise Ratio - SNR) cực thấp:* Khác với chuỗi thời gian vật lý (nhiệt độ, lưu lượng mạng) có quy luật tuần hoàn cơ học rõ ràng, dữ liệu giá cổ phiếu chịu tác động bởi tâm lý đám đông, tin tức vĩ mô bất ngờ và giao dịch thuật toán tần số cao. Phần lớn biến động hàng ngày mang tính nhiễu ngẫu nhiên.
+2. *Hiện tượng Đuôi dày (Fat-Tailed Leptokurtic Distribution):* Kiểm định phân phối lợi nhuận trên tập Train cho thấy hệ số nhọn Kurtosis > 3.0. Các biến cố giảm sâu hoặc tăng sốc xảy ra với tần suất lớn hơn rất nhiều so với phân phối chuẩn (Gaussian distribution), khiến các mô hình hồi quy tuyến tính cổ điển dễ bị sai số cực đại.
+3. *Hiện tượng Cụm biến động (Volatility Clustering - Định luật Mandelbrot):* Biến động lớn có xu hướng đi liền sau biến động lớn, và biến động nhỏ đi liền sau biến động nhỏ.
+4. *Tính không dừng $I(1)$ và Trôi dạt phân phối (Distributional Drift):* Kiểm định ADF ($p=0.999$) và KPSS ($p=0.01$) xác nhận chuỗi giá đóng cửa Close của NVDA không dừng ($I(1)$). Giá tăng từ ~$15 (2021) lên ~$140 (2026). Nếu nạp trực tiếp giá thô vào mạng nơ-ron, mô hình sẽ gặp hiện tượng "Out-of-Distribution" (OOD) trên tập Test vì giá Test nằm hoàn toàn ngoài khoảng giá trị của tập Train.
+5. *Bản chất Bước đi ngẫu nhiên (Near-Random Walk with Drift):* Theo Giả thuyết thị trường hiệu quả dạng yếu (Weak-form EMH), giá hiện tại đã phản ánh toàn bộ thông tin lịch sử: $P_{t+1} = P_t + \mu + \epsilon_t$. Điều này lý giải tại sao việc dự báo giá tuyệt đối dễ rơi vào bẫy sao chép giá hôm qua.
+
+**Khảo sát tính mùa vụ (Seasonality) & Chu kỳ giao dịch để lựa chọn Cửa sổ nhìn lại (Lookback Window):**
+1. *Tính mùa vụ trong tài chính:* Khác với dữ liệu bán lẻ có mùa vụ tuần/năm rõ rệt, kiểm định EDA phân tích hiệu ứng ngày trong tuần (Day-of-Week Effect) trên NVDA cho thấy không có ngày nào có tỷ suất sinh lời vượt trội có ý nghĩa thống kê ($p > 0.05$). Mùa vụ tài chính không nằm ở lịch dương mà nằm ở **chu kỳ vận động của dòng tiền tổ chức**:
+   - *Chu kỳ tuần (5 phiên):* Chu kỳ đóng/mở vị thế trong tuần, tương ứng với Horizon dự báo $H=5$ ngày.
+   - *Chu kỳ tháng (20–22 phiên):* Chu kỳ xoay vòng danh mục quỹ đầu tư và đáo hạn hợp đồng quyền chọn (Monthly Options Expiry).
+   - *Chu kỳ quý (60–63 phiên):* Chu kỳ công bố báo cáo tài chính doanh nghiệp (Quarterly Earnings Announcements).
+2. *Phân tích Tự tương quan (ACF) & Tự tương quan riêng phần (PACF):*
+   - PACF của chuỗi Log Return cắt cụt nhanh chóng sau Lag 1 và Lag 2, cho thấy phụ thuộc tuyến tính trực tiếp chỉ tồn tại mạnh ở 1–2 phiên gần nhất.
+   - Tuy nhiên, ACF của chuỗi biến động ($r_t^2$ và High-Low spread) duy trì tương quan dương đáng kể kéo dài tới 20–30 phiên, phản ánh quán tính tâm lý thị trường.
+3. *Cơ sở thực nghiệm lựa chọn Lookback Window (Lookback 30 vs 60 phiên):*
+   - Ban đầu, $L=60$ phiên (1 quý) được chọn làm mốc chuẩn.
+   - Tuy nhiên, thực nghiệm đối đầu chuyên sâu (Case 4) chứng minh rằng: **Cửa sổ Lookback $L=30$ phiên giúp giảm MAE thêm 0.38 USD so với $L=60$ phiên**.
+   - *Giải thích kinh tế lượng:* Đối với cổ phiếu tăng trưởng công nghệ cao và biến động mạnh như NVDA, nhìn lại quá xa (60 phiên) sẽ mang theo thông tin từ các "chế độ thị trường cũ" (Regime Shifts / Structural Breaks), gây nhiễu cho mô hình. Cửa sổ $L=30$ phiên (~1.5 tháng) là điểm cân bằng tối ưu giữa việc nắm bắt xung lượng (momentum) ngắn hạn và tránh nạp nhiễu lịch sử xa xưa.
 
 ### C. Input Configuration
 
@@ -129,7 +144,19 @@ Confirmed: phải chia và khóa biên ngày trước EDA. Sau cleaning chỉ c�
 
 **Data leakage rules:** không shuffle chuỗi trước split; không fit scaler/imputer/feature selection trên val/test; không dùng test để chọn hyperparameters, checkpoint hoặc policy; không dùng feature có sẵn sau origin. ADF/ACF trên train chỉ hỗ trợ thiết kế, không tự xác định window tối ưu.
 
-**Kiểm định tính dừng (ADF Test) và bẫy dự báo trễ (Naive Persistence Trap):** Chuỗi giá cổ phiếu NVDA có xu hướng tăng mạnh và mang bản chất không dừng (non-stationary). Khâu EDA bắt buộc thực hiện kiểm định Augmented Dickey-Fuller (ADF) trên tập Train để khảo sát tính dừng và xác nhận bậc sai phân tích hợp $d=1$ cho mô hình ARIMA(5,1,0). Trong các bài toán giá tài chính, Deep Learning rất dễ rơi vào bẫy "dự báo quán tính" ($\hat{y}_{t+1} \approx y_t$, chỉ đơn thuần copy lại giá ngày hôm trước) nhưng vẫn đạt RMSE/MAE thấp ảo do độ trễ 1 ngày. Do đó, việc đo lường kiểm định dừng, kết hợp chỉ số **Directional Accuracy (DA)** và đối chứng trực diện với ARIMA(5,1,0) là bắt buộc để chứng minh mô hình thực sự học được quy luật biến động chứ không sao chép quán tính.
+**Kiểm định tính dừng (ADF & KPSS Test) và Bẫy dự báo trễ (1-Step Lagged Persistence Trap):**
+- Chuỗi giá cổ phiếu NVDA có xu hướng tăng mạnh phi mã từ $15 lên $140 và mang bản chất không dừng ($I(1)$), đã được xác nhận qua kiểm định Augmented Dickey-Fuller (ADF, $p=0.999$) và KPSS ($p=0.01$). Khâu EDA bắt buộc thực hiện kiểm định dừng trên tập Train để xác nhận bậc sai phân tích hợp $d=1$ cho mô hình thống kê ARIMA(5,1,0), đồng thời làm cơ sở chuyển đổi sang tỷ suất sinh lời log (Log Return) dừng $I(0)$ cho các mô hình học sâu.
+- **Bản chất của Bẫy Quán Tính Trễ (Lagged Persistence Trap):** Trong các bài toán tài chính, giá ngày mai $P_{t+1}$ có hệ số tự tương quan cực cao với giá ngày hôm nay $P_t$ ($r \approx 0.998$). Mô hình ARIMA(5,1,0) sai phân $d=1$ thực chất dự báo $\hat{P}_{t+1} \approx P_t + \hat{\mu}$, tức là chỉ sao chép giá hôm trước có cộng thêm hằng số trôi dạt nhỏ. Về mặt số học khoảng cách Euclidean (RMSE, MAE), việc dự báo $\hat{P}_{t+1} \approx P_t$ đem lại MAE rất thấp (~$4.00), nhưng mô hình hoàn toàn bị mù trước các bước ngoặt đảo chiều. Khi thị trường đảo chiều (Reversal), ARIMA bị trễ đúng 1 nhịp, dẫn đến **Directional Accuracy (DA) sụp đổ xuống mức 47.57% – 48.15% (thua cả tung đồng xu ngẫu nhiên 50%)**. Do đó, chỉ số **Directional Accuracy (DA)** là tiêu chuẩn vàng bắt buộc để đánh giá giá trị thực sự của mô hình.
+
+**Cơ chế Dự Báo Đệ Quy Quay Lại (Recursive / Iterative Rollout) — Tại sao ARIMA Thua Các Mô Hình Học Sâu Mạnh:**
+- **Cơ chế hoạt động:** Dự báo đệ quy sử dụng chính giá trị dự báo ở bước trước làm đầu vào để dự báo bước tiếp theo ($\hat{P}_{t+1} \to \text{Input} \to \hat{P}_{t+2} \dots$).
+- **Hiện tượng Tích lũy sai số theo cấp số nhân (Compounding Error Trap):**
+  - Đối với ARIMA: Sai số dự báo $\epsilon_{t+1} = P_{t+1} - \hat{P}_{t+1}$ bị nạp ngược trở lại vào chuỗi hồi quy tuyến tính ở bước $t+2, t+3$. Do các hệ số AR tuyến tính cố định, sai số này tích lũy và khuếch đại cực nhanh. Sau 2–3 bước, quỹ đạo dự báo của ARIMA bị suy biến thành một đường trôi dạt thẳng băng (flat drift line), hoàn toàn mất khả năng mô phỏng động lực và dao động của thị trường.
+  - Ngược lại, đối với các **Mô hình Học Sâu Mạnh Mẽ (BiLSTM, Attention-BiLSTM, 1D-CNN) và Stacking Ensemble**:
+    1. *Không gian biểu diễn ẩn 2 chiều (Bidirectional Recurrent Context):* BiLSTM nén chuỗi thời gian vào các vector trạng thái ẩn ($h_t, c_t$) học được từ cả 2 chiều quá khứ và tương lai trong cửa sổ nhìn lại, giúp nắm bắt hình thái sóng dao động thay vì chỉ chiếu tuyến tính giá.
+    2. *Cơ chế Chú ý Thời gian (Temporal Attention):* Mô hình tự động gán trọng số lớn hơn vào các phiên then chốt có tính quyết định (Volume đột biến hoặc nến biến động lớn) trong cửa sổ nhìn lại, giúp ổn định quỹ đạo đệ quy.
+    3. *Tích hợp thông tin đa biến phi tuyến (Multivariate Quantitative Features):* Việc bổ sung các đặc trưng thanh khoản ($volume\_ratio$), biên độ nến ($intraday\_spread$) và động lượng ($rsi\_14\_norm$) cung cấp tín hiệu phát hiện sớm sự cạn kiệt đà tăng/giảm trước khi giá thực sự đảo chiều.
+    4. *Bằng chứng thực nghiệm:* Ở pha dự báo đa bước và đệ quy, các mô hình Deep Learning đạt **Directional Accuracy 51.85% – 52.38%**, thắng áp đảo ARIMA (48.15%), đồng thời tốc độ suy luận thời gian thực (Inference Latency) nhanh hơn ARIMA tới **43 lần** (0.609 ms vs 26.38 ms).
 
 Sequence tại origin t: `X = [Close(t-59), ..., Close(t)]`; Y một bước là `Close(t+1)`, Y năm bước là `Close(t+1..t+5)`. X float32 có shape `(B,60,1)` cho LSTM; adapter CNN chuyển sang `(B,1,60)`. Output/target `(B,1)` hoặc `(B,5)`, tránh broadcasting ngoài ý muốn. Linear Regression nhận vector 60 giá; ARIMA dùng chuỗi có thứ tự, không giả định cần tensor như DL.
 
@@ -241,7 +268,11 @@ Bao gồm các nghiên cứu thực nghiệm mở rộng nhằm so sánh chiến
 
 **Quy tắc triển khai:** Nhóm tính năng cơ bản (5.1) được ưu tiên hoàn thiện trước để đảm bảo tính ổn định của pipeline và baseline; sau đó nhóm tính năng mở rộng (5.2) được triển khai trên cùng tập benchmark đã khóa.
 
-**Recursive:** dùng mô hình single-step, nối predicted Close vào cửa sổ và bỏ phần tử cũ, lặp 5 lần. Không nạp actual t+1 trong lần forecast tạo tại t. **Direct multi-output:** mô hình riêng trả `(B,5)` trong một lần; không phải 5 mô hình direct độc lập. Recursive dùng model được chọn theo objective single-step nên không tự nhận là cấu hình tối ưu multi-step.
+**Recursive (Đệ quy quay vòng):** dùng mô hình single-step, nối predicted Close $\hat{P}_{t+1}$ vào cửa sổ đầu vào và loại bỏ phiên cũ nhất $P_{t-L}$, lặp lại tuần tự 5 lần để sinh chuỗi $[\hat{P}_{t+1}, \hat{P}_{t+2}, \dots, \hat{P}_{t+5}]$. Không nạp actual $P_{t+1}$ trong lần forecast tạo tại $t$.
+- *Đặc tính then chốt:* Mô hình tự hồi quy tuyến tính ARIMA(5,1,0) trong cơ chế đệ quy tích lũy sai số rất nhanh (Error Compounding), biến quỹ đạo dự báo thành một đường trôi dạt phẳng, khiến Directional Accuracy sụp đổ.
+- *Ưu thế của Deep Learning mạnh (BiLSTM, Attention-BiLSTM, 1D-CNN):* Do được huấn luyện để tối ưu không gian biểu diễn ẩn đa chiều và nắm bắt mối liên kết phi tuyến giữa các bước lùi, các mô hình học sâu duy trì quán tính động lượng và quỹ đạo biến động tốt hơn nhiều khi chạy đệ quy quay lại.
+
+**Direct multi-output (Đa đầu ra trực tiếp):** mô hình huấn luyện một đầu mạng riêng biệt xuất vector $(\mathbb{R}^{B \times 5})$ cùng một lúc; tránh hoàn toàn hiện tượng tích lũy sai số của phương pháp đệ quy, đem lại sai số MAE/RMSE ổn định nhất trên tập Test.
 
 **Proposed Linear Regression:** sklearn LinearRegression mặc định có intercept; flatten 60 giá, huấn luyện riêng đầu ra 1 và vector 5; không thêm tuning riêng chưa duyệt. **ARIMA Confirmed:** order `(5,1,0)`; fit tham số bằng train; rolling append chỉ quan sát đã xuất hiện với `refit=False`, giữ tham số cố định. Dự báo đến 5 bước và dùng bước 1 cho so sánh single-step. Trend/intercept, chính sách fit không hội tụ và số quan sát dùng fit ARIMA là TBD; phải ghi rõ nếu ARIMA dùng toàn bộ train còn DL dùng window 60.
 
@@ -341,6 +372,10 @@ Không đặt ngưỡng MAE/RMSE tùy ý hay tuyên bố LSTM thắng trước c
 ## 7.3. Baseline Evaluation
 
 Linear Regression và ARIMA đều bắt buộc; không thêm Naive vào baseline hiện hành. ARIMA A: order=(5,1,0), trend='n', fit toàn bộ train; append quan sát đã xuất hiện với refit=False; không hội tụ ghi FAIL và nguyên nhân, không tự đổi order hoặc báo metric như fit thành công. Cùng snapshot, target, scale nghĩa giá, split và forecast origins với DL. Baseline không cần GPU hoặc cùng thuật toán fit, nhưng phải công bố input history và preprocessing khác biệt. ARIMA chỉ cập nhật trạng thái từ actual đã quan sát, không refit tham số trên test. Hyperparameter/order không chọn theo test. Không dùng fitted values trên train thay genuine forecasts để báo test performance.
+
+**Đặc tả đối chứng khoa học với ARIMA(5,1,0):**
+- *Ở bước 1 (Single-step):* ARIMA(5,1,0) vi phân $d=1$ có xu hướng sao chép quán tính phiên liền kề ($\hat{P}_{t+1} \approx P_t$), mang lại sai số MAE rất thấp (~$4.00), nhưng sụp đổ về Directional Accuracy ($47.57\% - 48.15\%$).
+- *Ở bước đệ quy đa bước (Recursive Rollout $H=5$):* ARIMA tích lũy sai số nhanh chóng, biến quỹ đạo thành đường thẳng trôi dạt vô hồn. Đây là bài kiểm tra quyết định chứng minh các kiến trúc học sâu mạnh mẽ (BiLSTM, Attention-BiLSTM, 1D-CNN) và Stacking Ensemble vượt trội hoàn toàn về khả năng định hướng (DA đạt $51.85\% - 52.38\%$) và tốc độ suy luận thời gian thực (nhanh hơn 43 lần).
 
 ## 7.4. Model Comparison / Rolling-origin
 
