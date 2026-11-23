@@ -68,12 +68,14 @@ graph TD
   * **Advanced Augmentations (Nâng cao):** **MixUp** (trộn 2 ảnh với trọng số $\lambda$), **CutMix** (cắt một phần ảnh này dán vào ảnh kia).
 * **Why:** Mạng Deep Learning có hàng chục triệu tham số rất dễ học vẹt (Overfit). Augmentation làm giàu dữ liệu nhân tạo, ép mạng phải học các đặc trưng bất biến (Invariance).
 
-### Bước 3. Cấu hình `DataLoader` Hiệu Năng Cao
-* **What:** Đóng gói Dataset thành bộ nạp batch với cấu hình tối ưu:
+### Bước 3. Cấu hình `DataLoader` Hiệu Năng Cao & Chiến Lược Kiểm Định Cửa Sổ Mở Rộng
+* **What:** Đóng gói Dataset thành bộ nạp batch với cấu hình tối ưu và thiết kế kiểm định chéo chống rò rỉ:
   * `batch_size`: Chọn số mũ của 2 (16, 32, 64) phù hợp với dung lượng VRAM.
   * `shuffle=True`: Chỉ bật trên tập Train; tập Validation/Test luôn đặt `shuffle=False`.
   * `num_workers=2` hoặc `4`: Nạp dữ liệu đa tiến trình song song trên CPU trong khi GPU đang tính toán.
   * `pin_memory=True`: Khóa trang bộ nhớ RAM giúp chuyển Tensor sang GPU nhanh hơn.
+  * **Expanding Window Walk-Forward CV:** Huấn luyện trên cửa sổ mở rộng (Train 600 -> 750 -> 1020 phiên) và đánh giá trên Val 40 phiên, kết hợp kiểm định chốt hạ trên Pure Holdout Test (15% cuối cùng niêm phong).
+  * **Chiến lược học:** Đối đầu giữa TH1 (Cold Start - khởi tạo mới) và TH2 (Warm Start - kế thừa weights liên tục $W_0 \to W_1 \to W_2 \to W_3$) để đo lường khả năng thích nghi theo thời gian.
   * `drop_last=True`: Bỏ batch cuối cùng của tập train nếu kích thước $= 1$ để tránh lỗi với `BatchNorm`.
 
 ---

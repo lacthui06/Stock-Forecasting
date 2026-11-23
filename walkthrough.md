@@ -145,6 +145,22 @@ Theo quy chuẩn tại [docs/dl_training.md](docs/dl_training.md):
  - Ghi nhận đầy đủ thông tin từng trial bất biến vào `<study>_trials.jsonl` qua `StudyStore`. Mỗi trial có checkpoint riêng, các trial bị pruned/failed không sinh trial bù.
 - **Phân vai metrics — Xuân Thường xác nhận 2026-11-13**: MAE/RMSE USD là chỉ số chính trên slide; báo cáo đủ MAE/RMSE/MAPE/R²/DA. Lưu thêm MSE USD² sau inverse scaling trong bảng/artifact chi tiết từng bước và gộp. MSE scaled không phải sai số USD.
 
+### 2.5. Chiến lược Kiểm Định Chéo Cửa Sổ Mở Rộng & Pure Holdout Test (Expanding Window Walk-Forward CV)
+*(Cập nhật theo chuẩn quốc tế chống rò rỉ dữ liệu Zero Snooping Leakage)*
+Nhằm đánh giá năng lực thích nghi và tính tổng quát hóa của các mô hình qua nhiều chu kỳ thị trường, hệ thống thiết lập kiến trúc phân tầng 2 cấp độ:
+1. **Pure Holdout Test (Khối Niêm Phong Cuối Cùng):** 15% chuỗi thời gian ở đoạn cuối (~190 phiên) được khóa chặt hoàn toàn, không tham gia vào bất kỳ vòng Cross-Validation hay lựa chọn mô hình nào.
+2. **Development Data (85% dữ liệu phía trước):** Thực hiện cắt cửa sổ mở rộng tịnh tiến theo thời gian (Expanding Window Walk-Forward CV) theo thứ tự từ trên xuống dưới:
+   - **Fold 1:** Train 600 phiên -> Val 40 phiên tiếp theo.
+   - **Fold 2:** Mở rộng Train lên 750 phiên -> Val 40 phiên tiếp theo.
+   - **Fold 3:** Mở rộng Train lên toàn bộ Development Set -> Val 40 phiên tiếp theo.
+3. **Đối đầu 2 Chiến lược Học Sâu (TH1 vs TH2):**
+   - **TH1: Cold Start (Khởi tạo mới):** Reset mô hình ngẫu nhiên ở mỗi Fold để đo lường năng lực tự học thuần túy của thuật toán.
+   - **TH2: Warm Start (Kế thừa liên tục):** Kế thừa trọng số $W_0 \xrightarrow{\text{Fold 1}} W_1 \xrightarrow{\text{Fold 2}} W_2 \xrightarrow{\text{Fold 3}} W_3$ qua gradient descent liên tục để mô phỏng bot giao dịch thực chiến cập nhật liên tục dữ liệu mới.
+4. **Trực quan hóa bắt buộc:**
+   - [expanding_folds_timeline.png](outputs/published/plots/expanding_folds_timeline.png): Sơ đồ phân bổ các Fold mở rộng và khối Holdout Test.
+   - [expanding_cv_th1_vs_th2_comparison.png](outputs/published/plots/expanding_cv_th1_vs_th2_comparison.png): Biểu đồ cột đối đầu R² và MAE giữa TH1 và TH2 qua từng Fold.
+   - [expanding_cv_holdout_trajectories.png](outputs/published/plots/expanding_cv_holdout_trajectories.png): Quỹ đạo dự báo thực tế trên tập Pure Holdout Test.
+
 ---
 
 ## 3. Kết quả, thảo luận và kết luận

@@ -200,7 +200,10 @@ Mỗi bước đều tích hợp đầy đủ **Nội dung chi tiết** và **Ph
         *   $F$ (Features - số lượng đặc trưng đầu vào tại mỗi bước thời gian).
     *   **Hai chiến lược phân vùng cửa sổ trượt:**
         1.  **Single-Split Windows (Phân vùng cố định 70/15/15):** Áp dụng trên toàn bộ chuỗi 5 năm, cắt thành 3 tập độc lập: Train (813 cửa sổ), Validation (184 cửa sổ), Test (184 cửa sổ) phục vụ phát triển và so sánh mô hình cơ sở.
-        2.  **Multi-Fold Windows (Đa phân vùng trượt / Walk-Forward CV):** Cắt cửa sổ trượt trên nhiều Folds thời gian (ví dụ: `fold-1` 2022-2024: 681 windows; `fold-2` 2023-2025: 680 windows; `fold-3b` 2024-2026: 596 windows). Mỗi fold thực hiện fit Scaler và cắt Train/Val/Test riêng biệt để kiểm tra tính ổn định của mô hình qua nhiều chế độ thị trường (Market Regimes).
+        2.  **Expanding Window Walk-Forward CV & Pure Holdout Test (Cửa sổ mở rộng & Kiểm định mù):**
+            *   **Pure Holdout Test (Khối Đỏ):** Niêm phong 15% chuỗi dữ liệu cuối cùng (~190 phiên), tuyệt đối không dùng trong quá trình tuning hay huấn luyện.
+            *   **Development Folds (Cửa sổ mở rộng - Expanding):** Fold 1 (Train 600 phiên -> Val 40 phiên) -> Fold 2 (Train mở rộng 750 phiên -> Val 40 phiên) -> Fold 3 (Train mở rộng toàn bộ Dev -> Val 40 phiên).
+            *   **2 Chiến lược học sâu:** Đối đầu thực nghiệm giữa **TH1: Cold Start** (khởi tạo lại model mới mỗi Fold) và **TH2: Warm Start** (mô hình kế thừa trọng số liên tục $W_0 \to W_1 \to W_2 \to W_3$ qua gradient descent) để đo lường năng lực tích lũy tri thức so với hiện tượng quên lãng tai hại (Catastrophic Forgetting).
 *   **Cấu trúc biến mục tiêu dự báo đa bước (Multi-Step Horizon):**
     *   Nhãn mục tiêu $\mathbf{Y}$ dạng vector dự báo $H$ phiên tiếp theo:
         $$\mathbf{Y}_t = [y_{t+1}, y_{t+2}, \dots, y_{t+H}] \in \mathbb{R}^{B \times H}$$
