@@ -105,7 +105,13 @@ def _plot_train_diagnostics(series: pd.Series, output_dir: Path) -> List[str]:
     dates = f"{series.index[0]:%Y-%m-%d} to {series.index[-1]:%Y-%m-%d}"
     
     # 1. Decomposition: Level, Trend, Seasonality, Noise (docs/time_series.md)
-    decomposition = seasonal_decompose(series, model="additive", period=5, extrapolate_trend="period")
+    seasonal_period = 5
+    decomposition = seasonal_decompose(
+        series,
+        model="additive",
+        period=seasonal_period,
+        extrapolate_trend=seasonal_period - 1,
+    )
     fig, axes = plt.subplots(4, 1, figsize=(12, 8), sharex=True)
     for axis, label, values in zip(
         axes,
