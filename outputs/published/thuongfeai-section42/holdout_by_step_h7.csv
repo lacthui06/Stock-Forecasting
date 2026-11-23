@@ -1,0 +1,169 @@
+Case,Ticker,Model,Lead,MAE,H
+Case 1 — independent,NVDA,Linear Regression,1,4.370281305183666,7
+Case 1 — independent,NVDA,Linear Regression,2,6.224292478411551,7
+Case 1 — independent,NVDA,Linear Regression,3,7.849644931308553,7
+Case 1 — independent,NVDA,Linear Regression,4,9.058855928475161,7
+Case 1 — independent,NVDA,Linear Regression,5,10.097603839453717,7
+Case 1 — independent,NVDA,Linear Regression,6,11.395704697972642,7
+Case 1 — independent,NVDA,Linear Regression,7,12.399794555511987,7
+Case 1 — independent,NVDA,"ARIMA(5,1,0)",1,4.228995204957066,7
+Case 1 — independent,NVDA,"ARIMA(5,1,0)",2,5.956427708145015,7
+Case 1 — independent,NVDA,"ARIMA(5,1,0)",3,7.556324604129003,7
+Case 1 — independent,NVDA,"ARIMA(5,1,0)",4,8.726619878091103,7
+Case 1 — independent,NVDA,"ARIMA(5,1,0)",5,9.655607617591038,7
+Case 1 — independent,NVDA,"ARIMA(5,1,0)",6,10.808462978394564,7
+Case 1 — independent,NVDA,"ARIMA(5,1,0)",7,11.536277581837552,7
+Case 1 — independent,NVDA,LSTM,1,4.272682414779608,7
+Case 1 — independent,NVDA,LSTM,2,6.09981088678377,7
+Case 1 — independent,NVDA,LSTM,3,7.903596396410664,7
+Case 1 — independent,NVDA,LSTM,4,8.929922532627966,7
+Case 1 — independent,NVDA,LSTM,5,10.301783908139013,7
+Case 1 — independent,NVDA,LSTM,6,11.785381758770747,7
+Case 1 — independent,NVDA,LSTM,7,12.641659936873667,7
+Case 1 — independent,NVDA,1D-CNN,1,4.690588214294758,7
+Case 1 — independent,NVDA,1D-CNN,2,6.657300959676081,7
+Case 1 — independent,NVDA,1D-CNN,3,8.226555158351779,7
+Case 1 — independent,NVDA,1D-CNN,4,9.365788977552421,7
+Case 1 — independent,NVDA,1D-CNN,5,11.149060652852253,7
+Case 1 — independent,NVDA,1D-CNN,6,12.171721432608289,7
+Case 1 — independent,NVDA,1D-CNN,7,12.388784709415797,7
+Case 2 — warm-start,NVDA,Linear Regression,1,4.370281305183666,7
+Case 2 — warm-start,NVDA,Linear Regression,2,6.224292478411551,7
+Case 2 — warm-start,NVDA,Linear Regression,3,7.849644931308553,7
+Case 2 — warm-start,NVDA,Linear Regression,4,9.058855928475161,7
+Case 2 — warm-start,NVDA,Linear Regression,5,10.097603839453717,7
+Case 2 — warm-start,NVDA,Linear Regression,6,11.395704697972642,7
+Case 2 — warm-start,NVDA,Linear Regression,7,12.399794555511987,7
+Case 2 — warm-start,NVDA,"ARIMA(5,1,0)",1,4.228995204957066,7
+Case 2 — warm-start,NVDA,"ARIMA(5,1,0)",2,5.956427708145015,7
+Case 2 — warm-start,NVDA,"ARIMA(5,1,0)",3,7.556324604129003,7
+Case 2 — warm-start,NVDA,"ARIMA(5,1,0)",4,8.726619878091103,7
+Case 2 — warm-start,NVDA,"ARIMA(5,1,0)",5,9.655607617591038,7
+Case 2 — warm-start,NVDA,"ARIMA(5,1,0)",6,10.808462978394564,7
+Case 2 — warm-start,NVDA,"ARIMA(5,1,0)",7,11.536277581837552,7
+Case 2 — warm-start,NVDA,LSTM,1,4.252486839377286,7
+Case 2 — warm-start,NVDA,LSTM,2,6.093486056689689,7
+Case 2 — warm-start,NVDA,LSTM,3,7.9607415382424955,7
+Case 2 — warm-start,NVDA,LSTM,4,9.017702263164955,7
+Case 2 — warm-start,NVDA,LSTM,5,10.434732490755716,7
+Case 2 — warm-start,NVDA,LSTM,6,11.795355751964104,7
+Case 2 — warm-start,NVDA,LSTM,7,12.768711449393244,7
+Case 2 — warm-start,NVDA,1D-CNN,1,4.597675888482358,7
+Case 2 — warm-start,NVDA,1D-CNN,2,6.649048802372412,7
+Case 2 — warm-start,NVDA,1D-CNN,3,8.179288864785535,7
+Case 2 — warm-start,NVDA,1D-CNN,4,9.750341238245852,7
+Case 2 — warm-start,NVDA,1D-CNN,5,11.263392532902484,7
+Case 2 — warm-start,NVDA,1D-CNN,6,12.525916157867004,7
+Case 2 — warm-start,NVDA,1D-CNN,7,12.889258404820275,7
+Case 1 — independent,VIC.VN,Linear Regression,1,3875.5203384399415,7
+Case 1 — independent,VIC.VN,Linear Regression,2,5986.224062156675,7
+Case 1 — independent,VIC.VN,Linear Regression,3,7117.412510919569,7
+Case 1 — independent,VIC.VN,Linear Regression,4,8418.011089658734,7
+Case 1 — independent,VIC.VN,Linear Regression,5,9618.075593280792,7
+Case 1 — independent,VIC.VN,Linear Regression,6,10750.420610666271,7
+Case 1 — independent,VIC.VN,Linear Regression,7,11810.111396980286,7
+Case 1 — independent,VIC.VN,"ARIMA(5,1,0)",1,3754.81325,7
+Case 1 — independent,VIC.VN,"ARIMA(5,1,0)",2,5662.93,7
+Case 1 — independent,VIC.VN,"ARIMA(5,1,0)",3,6825.024125,7
+Case 1 — independent,VIC.VN,"ARIMA(5,1,0)",4,8022.259125,7
+Case 1 — independent,VIC.VN,"ARIMA(5,1,0)",5,9249.650375,7
+Case 1 — independent,VIC.VN,"ARIMA(5,1,0)",6,10246.31075,7
+Case 1 — independent,VIC.VN,"ARIMA(5,1,0)",7,11327.1075,7
+Case 1 — independent,VIC.VN,LSTM,1,3709.8317217350013,7
+Case 1 — independent,VIC.VN,LSTM,2,5578.905767393111,7
+Case 1 — independent,VIC.VN,LSTM,3,6783.99931511879,7
+Case 1 — independent,VIC.VN,LSTM,4,8030.104227495193,7
+Case 1 — independent,VIC.VN,LSTM,5,9259.22724866867,7
+Case 1 — independent,VIC.VN,LSTM,6,10393.294386816022,7
+Case 1 — independent,VIC.VN,LSTM,7,11433.170607948303,7
+Case 1 — independent,VIC.VN,1D-CNN,1,5255.254216909409,7
+Case 1 — independent,VIC.VN,1D-CNN,2,6264.5982168197625,7
+Case 1 — independent,VIC.VN,1D-CNN,3,7430.175027179716,7
+Case 1 — independent,VIC.VN,1D-CNN,4,8791.994771385189,7
+Case 1 — independent,VIC.VN,1D-CNN,5,11117.763617420194,7
+Case 1 — independent,VIC.VN,1D-CNN,6,12974.148809766768,7
+Case 1 — independent,VIC.VN,1D-CNN,7,12347.945303058625,7
+Case 2 — warm-start,VIC.VN,Linear Regression,1,3875.5203384399415,7
+Case 2 — warm-start,VIC.VN,Linear Regression,2,5986.224062156675,7
+Case 2 — warm-start,VIC.VN,Linear Regression,3,7117.412510919569,7
+Case 2 — warm-start,VIC.VN,Linear Regression,4,8418.011089658734,7
+Case 2 — warm-start,VIC.VN,Linear Regression,5,9618.075593280792,7
+Case 2 — warm-start,VIC.VN,Linear Regression,6,10750.420610666271,7
+Case 2 — warm-start,VIC.VN,Linear Regression,7,11810.111396980286,7
+Case 2 — warm-start,VIC.VN,"ARIMA(5,1,0)",1,3754.81325,7
+Case 2 — warm-start,VIC.VN,"ARIMA(5,1,0)",2,5662.93,7
+Case 2 — warm-start,VIC.VN,"ARIMA(5,1,0)",3,6825.024125,7
+Case 2 — warm-start,VIC.VN,"ARIMA(5,1,0)",4,8022.259125,7
+Case 2 — warm-start,VIC.VN,"ARIMA(5,1,0)",5,9249.650375,7
+Case 2 — warm-start,VIC.VN,"ARIMA(5,1,0)",6,10246.31075,7
+Case 2 — warm-start,VIC.VN,"ARIMA(5,1,0)",7,11327.1075,7
+Case 2 — warm-start,VIC.VN,LSTM,1,3902.7335040569305,7
+Case 2 — warm-start,VIC.VN,LSTM,2,5711.872655057905,7
+Case 2 — warm-start,VIC.VN,LSTM,3,7006.0462849617,7
+Case 2 — warm-start,VIC.VN,LSTM,4,8448.508099794384,7
+Case 2 — warm-start,VIC.VN,LSTM,5,9890.392593765257,7
+Case 2 — warm-start,VIC.VN,LSTM,6,11173.433800792693,7
+Case 2 — warm-start,VIC.VN,LSTM,7,12241.51032729149,7
+Case 2 — warm-start,VIC.VN,1D-CNN,1,3864.0393052577974,7
+Case 2 — warm-start,VIC.VN,1D-CNN,2,6023.967561244965,7
+Case 2 — warm-start,VIC.VN,1D-CNN,3,6992.823907899857,7
+Case 2 — warm-start,VIC.VN,1D-CNN,4,8531.504003095626,7
+Case 2 — warm-start,VIC.VN,1D-CNN,5,10076.407552051542,7
+Case 2 — warm-start,VIC.VN,1D-CNN,6,11048.635080242153,7
+Case 2 — warm-start,VIC.VN,1D-CNN,7,11807.808180809021,7
+Case 1 — independent,CTR.VN,Linear Regression,1,771.9337270763365,7
+Case 1 — independent,CTR.VN,Linear Regression,2,1213.3591451750658,7
+Case 1 — independent,CTR.VN,Linear Regression,3,1451.8470017992854,7
+Case 1 — independent,CTR.VN,Linear Regression,4,1690.6063648800407,7
+Case 1 — independent,CTR.VN,Linear Regression,5,1905.9476200539843,7
+Case 1 — independent,CTR.VN,Linear Regression,6,2118.5431366034372,7
+Case 1 — independent,CTR.VN,Linear Regression,7,2350.1361498058327,7
+Case 1 — independent,CTR.VN,"ARIMA(5,1,0)",1,756.1171874999998,7
+Case 1 — independent,CTR.VN,"ARIMA(5,1,0)",2,1167.9345,7
+Case 1 — independent,CTR.VN,"ARIMA(5,1,0)",3,1384.7691875,7
+Case 1 — independent,CTR.VN,"ARIMA(5,1,0)",4,1595.6003125000004,7
+Case 1 — independent,CTR.VN,"ARIMA(5,1,0)",5,1798.23625,7
+Case 1 — independent,CTR.VN,"ARIMA(5,1,0)",6,2010.2288125,7
+Case 1 — independent,CTR.VN,"ARIMA(5,1,0)",7,2219.6165,7
+Case 1 — independent,CTR.VN,LSTM,1,837.8218959747774,7
+Case 1 — independent,CTR.VN,LSTM,2,1212.916527224034,7
+Case 1 — independent,CTR.VN,LSTM,3,1431.6204575427435,7
+Case 1 — independent,CTR.VN,LSTM,4,1747.4297342968887,7
+Case 1 — independent,CTR.VN,LSTM,5,1843.3442179744468,7
+Case 1 — independent,CTR.VN,LSTM,6,2198.4376370222008,7
+Case 1 — independent,CTR.VN,LSTM,7,2527.69511518085,7
+Case 1 — independent,CTR.VN,1D-CNN,1,1132.3373745658396,7
+Case 1 — independent,CTR.VN,1D-CNN,2,1489.3909585136548,7
+Case 1 — independent,CTR.VN,1D-CNN,3,1815.6870736364237,7
+Case 1 — independent,CTR.VN,1D-CNN,4,2071.4343590937183,7
+Case 1 — independent,CTR.VN,1D-CNN,5,2260.9183969196415,7
+Case 1 — independent,CTR.VN,1D-CNN,6,2616.0160849010012,7
+Case 1 — independent,CTR.VN,1D-CNN,7,2751.5184752099403,7
+Case 2 — warm-start,CTR.VN,Linear Regression,1,771.9337270763365,7
+Case 2 — warm-start,CTR.VN,Linear Regression,2,1213.3591451750658,7
+Case 2 — warm-start,CTR.VN,Linear Regression,3,1451.8470017992854,7
+Case 2 — warm-start,CTR.VN,Linear Regression,4,1690.6063648800407,7
+Case 2 — warm-start,CTR.VN,Linear Regression,5,1905.9476200539843,7
+Case 2 — warm-start,CTR.VN,Linear Regression,6,2118.5431366034372,7
+Case 2 — warm-start,CTR.VN,Linear Regression,7,2350.1361498058327,7
+Case 2 — warm-start,CTR.VN,"ARIMA(5,1,0)",1,756.1171874999998,7
+Case 2 — warm-start,CTR.VN,"ARIMA(5,1,0)",2,1167.9345,7
+Case 2 — warm-start,CTR.VN,"ARIMA(5,1,0)",3,1384.7691875,7
+Case 2 — warm-start,CTR.VN,"ARIMA(5,1,0)",4,1595.6003125000004,7
+Case 2 — warm-start,CTR.VN,"ARIMA(5,1,0)",5,1798.23625,7
+Case 2 — warm-start,CTR.VN,"ARIMA(5,1,0)",6,2010.2288125,7
+Case 2 — warm-start,CTR.VN,"ARIMA(5,1,0)",7,2219.6165,7
+Case 2 — warm-start,CTR.VN,LSTM,1,782.0370530949382,7
+Case 2 — warm-start,CTR.VN,LSTM,2,1178.8476805890202,7
+Case 2 — warm-start,CTR.VN,LSTM,3,1457.2324896669165,7
+Case 2 — warm-start,CTR.VN,LSTM,4,1617.9708105179486,7
+Case 2 — warm-start,CTR.VN,LSTM,5,1879.247220179513,7
+Case 2 — warm-start,CTR.VN,LSTM,6,2125.7195761187227,7
+Case 2 — warm-start,CTR.VN,LSTM,7,2323.6713311797903,7
+Case 2 — warm-start,CTR.VN,1D-CNN,1,911.913113972455,7
+Case 2 — warm-start,CTR.VN,1D-CNN,2,1260.2800024856963,7
+Case 2 — warm-start,CTR.VN,1D-CNN,3,1391.4413025031686,7
+Case 2 — warm-start,CTR.VN,1D-CNN,4,1603.2478547280734,7
+Case 2 — warm-start,CTR.VN,1D-CNN,5,1848.280613230098,7
+Case 2 — warm-start,CTR.VN,1D-CNN,6,2060.2995276914426,7
+Case 2 — warm-start,CTR.VN,1D-CNN,7,2229.6629970634913,7
