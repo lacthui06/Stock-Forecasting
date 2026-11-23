@@ -179,6 +179,14 @@ Dự án cung cấp 3 notebook tương tác, hiển thị đồ thị khổ ngan
 - [notebooks/02_feature_engineering.ipynb](notebooks/02_feature_engineering.ipynb): Giai đoạn 2 — Tiền xử lý, chuẩn hóa đóng băng ScalerState, trích xuất bộ 6 đặc trưng định lượng trực giao, đối đầu bóc tách Ablation (6 vs 11 features) và cấu trúc tensor cửa sổ trượt.
 - [notebooks/03_modeling.ipynb](notebooks/03_modeling.ipynb): Giai đoạn 3 — Thiết kế 7 kiến trúc mô hình (Linear, ARIMA, 1D-CNN, LSTM, BiLSTM, Attention, Stacking Ensemble), kiểm chứng Sanity Overfit, tối ưu Optuna 30 trials, đánh giá toàn diện 11 Cases trên tập Test độc lập và kiểm chứng độ bền vững qua 3 Folds cuốn chiếu.
 
+#### Kết quả NVDA H=5 trên nhánh ThuongFEAI
+
+[Notebook kết quả NVDA H=5](notebooks/04_nvda_h5_results.ipynb) tổng hợp lượt chạy CLI `nvda-h5-run-01`. Có thể xem bảng và hình đã lưu ngay trong notebook.
+
+Để chạy lại các cell báo cáo, đặt thư mục artifact gốc tại `outputs/runs/nvda-h5-run-01/` dưới root checkout và mở notebook từ root hoặc thư mục con. Các cell đọc `training.json`, `test.json`, các file `metrics/train_scores.csv`, `metrics/val_scores.csv` và `metrics/test_scores.csv` tại thư mục fold ghi trong hai JSON. Cell vẽ cuối dùng `plots/test_actual_vs_predicted_step5.png` trong thư mục test của fold được chọn. Giữ nguyên cấu trúc thư mục khi sao chép artifact từ checkout đã chạy CLI. Git theo dõi notebook với output đã lưu, còn artifact của run nằm ngoài Git.
+
+Run CLI gồm **Fold 1, Fold 2, Fold 3a và Fold 3b**, mỗi fold có tập Train, Validation và Test theo cấu hình của run. Mục 4.2 trong notebook modeling dùng **Fold 1, Fold 2 và Fold 3a** để so sánh ba độ dài Train trên cùng đoạn Validation và giữ sáu tháng cuối làm Holdout chung. Khi trích số liệu, ghi rõ nguồn là run CLI hay mục 4.2 vì hai thiết kế dùng các mốc đánh giá khác nhau.
+
 ### 5.4. Trình chiếu Báo cáo 5 Phút (Define & Design Problem)
 Mở trực tiếp file [report/index.html](report/index.html) bằng trình duyệt web bất kỳ (hoạt động offline 100%, có phím tắt điều hướng `F`, `N`, `Space`).
 
