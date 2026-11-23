@@ -147,6 +147,12 @@ Theo quy chuẩn tại [docs/dl_training.md](docs/dl_training.md):
 
 ---
 
+### 2.1. Shrinking train với Validation và Holdout chung
+
+Mục 4.2 trong [notebook modeling](notebooks/03_modeling.ipynb) dùng 20 phiên đầu vào để dự báo H=1, 5 hoặc 7 phiên cho NVDA, VIC.VN và CTR.VN. Trong mỗi mã, Fold 1, Fold 2 và Fold 3a có cùng ngày kết thúc Train. Ngày bắt đầu lần lượt dịch lên 0, 1 và 2 năm tính từ ngày bắt đầu chung, nên lượng dữ liệu Train giảm dần. Cả ba fold dùng cùng đoạn Validation khoảng sáu tháng. Sáu tháng cuối được giữ riêng để đánh giá sau khi fit trên tập development.
+
+Bộ kết quả công bố lấy từ lượt Kaggle `thuongfeai-forecast`. [Notebook báo cáo](notebooks/04_thuongfeai_forecast_results.ipynb) trình bày bảng và biểu đồ. Thư mục [CSV công bố](outputs/published/thuongfeai-section42/) chứa `splits.csv` và ba bảng Validation, Holdout tổng hợp, Holdout theo bước cho mỗi horizon. Xem [hướng dẫn Kaggle mục 4.2](KAGGLE_E2E.md#shrinking-train-mục-42) để tạo lại bộ kết quả. Muốn đối chiếu số liệu cần dùng cùng snapshot giá, phiên bản thư viện và môi trường chạy.
+
 ## 3. Kết quả, thảo luận và kết luận
 
 ### 3.0. Ngưỡng đối chứng Thực nghiệm trên tập Validation (Baseline Benchmarking — Milestone M5)

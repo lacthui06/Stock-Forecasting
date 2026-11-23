@@ -1,5 +1,7 @@
 # Kaggle E2E · H=1, 5, 7
 
+Để chạy thí nghiệm shrinking train trên nhánh `shrinking-train`, xem [Shrinking train mục 4.2](#shrinking-train-mục-42). Các bước ngay dưới đây dành cho benchmark trên `main`.
+
 Chạy lại Linear Regression, ARIMA(5,1,0), LSTM và 1D-CNN trên NVDA, VIC.VN và CTR.VN từ mã nguồn main tại commit 3c1859c. Chạy lần lượt từng cell trong một Kaggle Notebook.
 
 ## 1. Lấy source và cài thư viện
@@ -90,3 +92,94 @@ display(FileLink(archive))
 ```
 
 File ZIP chứa CSV và biểu đồ trong outputs/published. Có thể tải từ phần Output của Kaggle sau khi lưu phiên chạy.
+
+## Shrinking train mục 4.2
+
+**Xem kết quả đã công bố.** Mở [notebook báo cáo](notebooks/04_thuongfeai_forecast_results.ipynb) hoặc tải các bảng trong [thư mục CSV](outputs/published/thuongfeai-section42/). Notebook đã lưu sẵn bảng và hình.
+
+**Chạy lại trên Kaggle.** Qua **Add Input**, gắn đúng một bản source COURSE-WORK từ commit `3082324`. Đường dẫn dưới `/kaggle/input` phải có thư mục tên `course-work` như trong lượt chạy `thuongfeai-forecast`. Source cần có `notebooks/03_modeling.ipynb` và `src/models/`. Cài các thư viện từ `requirements.txt` của bản source và bảo đảm kernel có `nbformat` và `matplotlib-inline`. Bật Internet nếu dùng nguồn giá tải trực tiếp.
+
+Cell chuẩn bị lấy NVDA từ `data/raw/NVDA_*/prices.csv` nếu có, và dùng Yahoo Finance cho VIC.VN, CTR.VN cũng như NVDA khi thiếu file. Cửa sổ 5 năm tải trực tiếp dịch theo ngày chạy. Để tái lập số liệu đã công bố, cần snapshot gốc của cả ba mã. Nếu có snapshot, cấu hình cell `wf6m-prepare` trong bản source dùng ba chuỗi giá từ snapshot đó. Cell bên dưới sẽ xuất `splits.csv` trước khi train. Đối chiếu ngày và số phiên với bản công bố trước khi dùng kết quả để so sánh metric. Mục 4.2 đặt seed PyTorch là 42 và tự chọn CPU hoặc CUDA.
+
+```python
+import json
+import shutil
+import sys
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+import nbformat as nbf
+import pandas as pd
+import torch
+import torch.nn as nn
+from IPython.display import FileLink, display
+from IPython.utils.capture import capture_output
+from matplotlib_inline.backend_inline import set_matplotlib_formats
+from torch.utils.data import DataLoader, TensorDataset
+
+roots = [
+    path.parent.parent
+    for path in Path("/kaggle/input").rglob("03_modeling.ipynb")
+    if "course-work" in path.parts
+    and (path.parent.parent / "src/models/lstm.py").is_file()
+]
+if len(roots) != 1:
+    raise RuntimeError(f"Expected one COURSE-WORK source root, found {roots}")
+
+repo = roots[0]
+sys.path.insert(0, str(repo))
+from src.models.baselines import ArimaBaseline, LinearRegressionBaseline
+from src.models.cnn import CNN1DForecaster
+from src.models.lstm import LSTMForecaster
+
+notebook = json.loads((repo / "notebooks/03_modeling.ipynb").read_text())
+cells = {cell.get("id"): "".join(cell["source"]) for cell in notebook["cells"]}
+state = dict(globals(), root_dir=repo)
+exec(compile(cells["wf6m-prepare"], "section42-prepare", "exec"), state)
+
+output = Path("/kaggle/working/stockvision-section42")
+output.mkdir(exist_ok=True)
+state["split_summary_42"].to_csv(output / "splits.csv", index=False)
+```
+
+Chạy cell tiếp theo để lấy bảng và hình cho cả ba horizon. Mỗi lượt đặt `H_42` trước khi gọi cell Validation và Holdout.
+
+```python
+set_matplotlib_formats("png")
+report_notebook = nbf.v4.new_notebook()
+report_notebook.cells.append(
+    nbf.v4.new_markdown_cell("# StockVision · ThuongFEAI · Validation and six-month holdout")
+)
+stages = (
+    ("Validation", "wf6m-validation", {"validation": "validation_results_42"}),
+    ("Holdout", "wf6m-holdout-report", {
+        "holdout": "holdout_results_42",
+        "holdout_by_step": "lead_results_42",
+    }),
+)
+for horizon in (1, 5, 7):
+    run_state = dict(state, H_42=horizon)
+    report_notebook.cells.append(nbf.v4.new_markdown_cell(f"## H={horizon}"))
+    for stage, cell_id, tables in stages:
+        print(f"H={horizon}: starting {stage}", flush=True)
+        code = cells[cell_id].replace("(H=5)", f"(H={horizon})")
+        with capture_output() as captured:
+            exec(compile(code, cell_id, "exec"), run_state)
+        for filename, key in tables.items():
+            run_state[key].assign(H=horizon).to_csv(
+                output / f"{filename}_h{horizon}.csv", index=False
+            )
+        report = nbf.v4.new_code_cell(f"# Saved {stage} outputs")
+        report.outputs = [
+            nbf.v4.new_output("display_data", data=item.data, metadata=item.metadata)
+            for item in captured.outputs
+        ]
+        report_notebook.cells.append(report)
+        captured.show()
+    nbf.write(report_notebook, output / "04_thuongfeai_forecast_results.ipynb")
+
+archive = shutil.make_archive(str(output), "zip", root_dir=output)
+display(FileLink(archive))
+```
+
+Kiểm tra ZIP có một notebook và 10 CSV. `splits.csv` có 9 dòng dữ liệu. Với mỗi horizon, bảng Validation có 72 dòng, Holdout có 24 dòng và Holdout theo bước có `24 × H` dòng. Số dòng giúp phát hiện bước xuất thiếu. Khi kiểm tra tái lập, đối chiếu thêm các mốc chia, snapshot và giá trị metric.
