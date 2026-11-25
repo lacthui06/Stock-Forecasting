@@ -1852,17 +1852,274 @@
     </div>
 </div>
 
-<div class="card" id="section-streamlit">
+<div class="card" id="section-resources">
     <div class="card-header">
-        <h3 class="card-title">7. Ứng Dụng Web Tương Tác Streamlit (<code>app.py</code>) &amp; Tái Lập Thực Nghiệm</h3>
-        <span class="badge badge-primary">Real Checkpoints · Live Forecast &amp; Backtest</span>
+        <h3 class="card-title">7. Đo Thời Gian Tính Toán, Độ Trễ 1 Lần Lan Truyền &amp; Tiêu Thụ Tài Nguyên (<code>CTR.VN</code>, <code>L = 5</code>)</h3>
+        <span class="badge badge-info">CPU Benchmark · TraceMalloc &amp; Disk Footprint</span>
     </div>
 
-    <p>Dự án tích hợp giao diện web tương tác <strong>Streamlit</strong> tại <code>app.py</code>, tải trực tiếp các model checkpoints đã huấn luyện thật trong <code>outputs/published/models/registry.json</code> (gồm đầy đủ 4 mô hình ở \(H \in \{1, 5, 7\}\) cho cả Single-Split, Expanding CV và Rolling CV):</p>
+    <p>Phép đo thực nghiệm được chạy độc lập trên đúng 4 mô hình và 3 chân trời \(H \in \{1, 5, 7\}\) qua <code>scripts/run_benchmark_resources.py</code> sau khi làm nóng (warm-up) BLAS/OpenMP/PyTorch nhằm loại bỏ sai số khởi tạo lần đầu. Môi trường phần cứng thực đo: <code>Windows-11-10.0.26300-SP0 | 20 luồng CPU (PyTorch 2.14.0+cpu, threads=14) | RAM 15.63 GB | RSS 545.46 MB | CUDA: False</code>.</p>
+
+    <h4 class="subsection-title">
+        <span>Bảng 7.1: Bảng Tổng Hợp Tham Số, Dung Lượng Đĩa, Thời Gian Huấn Luyện, Độ Trễ 1 Lần Suy Luận (\(B=1\)) &amp; RAM Python</span>
+        <span class="badge badge-warning">outputs/published/model_benchmark_resources.csv</span>
+    </h4>
+    <div class="table-responsive" id="table-benchmark-resources">
+<table>
+<thead>
+<tr>
+<th>Horizon</th>
+<th>Mô Hình</th>
+<th>Số Tham Số</th>
+<th>Bộ Nhớ Trọng Số (KB)</th>
+<th>Dung Lượng Artifact Đĩa (KB)</th>
+<th>Thời Gian Huấn Luyện (s)</th>
+<th>Đỉnh RAM Python Train (KB)</th>
+<th>Độ Trễ 1 Lần Dự Báo TB (ms)</th>
+<th>Độ Trễ 1 Lần Dự Báo P50 (ms)</th>
+<th>Độ Trễ 1 Lần Dự Báo P95 (ms)</th>
+<th>Thông Lượng (mẫu/giây)</th>
+<th>Đỉnh RAM Python Suy Luận (KB)</th>
+<th>Batch Test (ms)</th>
+<th>Ghi Chú Đường Suy Luận</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="code-pill">H=1</span></td>
+<td><strong>Linear Regression</strong></td>
+<td>6</td>
+<td>0.047</td>
+<td>0.63</td>
+<td>0.0031</td>
+<td>132.13</td>
+<td>0.0567</td>
+<td>0.0548</td>
+<td>0.068</td>
+<td>17639.6</td>
+<td>2.9</td>
+<td>0.223</td>
+<td>OLS đóng ma trận (B=1, L=5)</td>
+</tr>
+<tr>
+<td><span class="code-pill">H=1</span></td>
+<td><strong>ARIMA(5,1,0)</strong></td>
+<td>6</td>
+<td>0.047</td>
+<td>5644.77</td>
+<td>0.0915</td>
+<td>5014.07</td>
+<td>2.7235</td>
+<td>2.6044</td>
+<td>3.3994</td>
+<td>367.2</td>
+<td>838.32</td>
+<td>1197.225</td>
+<td>Kalman apply(120p, refit=False) B=1 | Batch append tuần tự</td>
+</tr>
+<tr>
+<td><span class="code-pill">H=1</span></td>
+<td><strong>LSTM</strong></td>
+<td>12961</td>
+<td>50.629</td>
+<td>55.15</td>
+<td>2.0183</td>
+<td>0.22</td>
+<td>0.3448</td>
+<td>0.3189</td>
+<td>0.4977</td>
+<td>2900.4</td>
+<td>2.8</td>
+<td>3.869</td>
+<td>PyTorch LSTM(32x2) no_grad (1,4,1) + exp</td>
+</tr>
+<tr>
+<td><span class="code-pill">H=1</span></td>
+<td><strong>1D-CNN</strong></td>
+<td>1793</td>
+<td>7.395</td>
+<td>13.62</td>
+<td>2.2048</td>
+<td>0.23</td>
+<td>0.2653</td>
+<td>0.1966</td>
+<td>0.4418</td>
+<td>3769.7</td>
+<td>3.04</td>
+<td>2.037</td>
+<td>PyTorch 1D-CNN(C=32) no_grad (1,4,1) + exp</td>
+</tr>
+<tr>
+<td><span class="code-pill">H=5</span></td>
+<td><strong>Linear Regression</strong></td>
+<td>30</td>
+<td>0.234</td>
+<td>1.35</td>
+<td>0.0028</td>
+<td>209.16</td>
+<td>0.075</td>
+<td>0.0754</td>
+<td>0.0804</td>
+<td>13341.1</td>
+<td>2.92</td>
+<td>0.217</td>
+<td>OLS đóng ma trận (B=1, L=5)</td>
+</tr>
+<tr>
+<td><span class="code-pill">H=5</span></td>
+<td><strong>ARIMA(5,1,0)</strong></td>
+<td>6</td>
+<td>0.047</td>
+<td>5644.77</td>
+<td>0.0898</td>
+<td>5004.55</td>
+<td>2.733</td>
+<td>2.6514</td>
+<td>3.2418</td>
+<td>365.9</td>
+<td>846.72</td>
+<td>1201.504</td>
+<td>Kalman apply(120p, refit=False) B=1 | Batch append tuần tự</td>
+</tr>
+<tr>
+<td><span class="code-pill">H=5</span></td>
+<td><strong>LSTM</strong></td>
+<td>13093</td>
+<td>51.145</td>
+<td>55.65</td>
+<td>1.6945</td>
+<td>0.22</td>
+<td>0.2155</td>
+<td>0.1977</td>
+<td>0.2633</td>
+<td>4640.7</td>
+<td>2.8</td>
+<td>1.927</td>
+<td>PyTorch LSTM(32x2) no_grad (1,4,1) + exp</td>
+</tr>
+<tr>
+<td><span class="code-pill">H=5</span></td>
+<td><strong>1D-CNN</strong></td>
+<td>1861</td>
+<td>7.66</td>
+<td>13.87</td>
+<td>1.8106</td>
+<td>0.23</td>
+<td>0.1249</td>
+<td>0.12</td>
+<td>0.1531</td>
+<td>8006.6</td>
+<td>2.97</td>
+<td>2.091</td>
+<td>PyTorch 1D-CNN(C=32) no_grad (1,4,1) + exp</td>
+</tr>
+<tr>
+<td><span class="code-pill">H=7</span></td>
+<td><strong>Linear Regression</strong></td>
+<td>42</td>
+<td>0.328</td>
+<td>1.71</td>
+<td>0.0026</td>
+<td>262.07</td>
+<td>0.072</td>
+<td>0.0666</td>
+<td>0.0879</td>
+<td>13887.6</td>
+<td>2.95</td>
+<td>0.198</td>
+<td>OLS đóng ma trận (B=1, L=5)</td>
+</tr>
+<tr>
+<td><span class="code-pill">H=7</span></td>
+<td><strong>ARIMA(5,1,0)</strong></td>
+<td>6</td>
+<td>0.047</td>
+<td>5644.77</td>
+<td>0.075</td>
+<td>5004.4</td>
+<td>2.2606</td>
+<td>2.2362</td>
+<td>2.4136</td>
+<td>442.4</td>
+<td>850.97</td>
+<td>1194.021</td>
+<td>Kalman apply(120p, refit=False) B=1 | Batch append tuần tự</td>
+</tr>
+<tr>
+<td><span class="code-pill">H=7</span></td>
+<td><strong>LSTM</strong></td>
+<td>13159</td>
+<td>51.402</td>
+<td>55.9</td>
+<td>1.6978</td>
+<td>0.22</td>
+<td>0.2669</td>
+<td>0.2547</td>
+<td>0.3351</td>
+<td>3746.7</td>
+<td>2.8</td>
+<td>2.113</td>
+<td>PyTorch LSTM(32x2) no_grad (1,4,1) + exp</td>
+</tr>
+<tr>
+<td><span class="code-pill">H=7</span></td>
+<td><strong>1D-CNN</strong></td>
+<td>1895</td>
+<td>7.793</td>
+<td>14.0</td>
+<td>1.7257</td>
+<td>0.23</td>
+<td>0.1412</td>
+<td>0.1275</td>
+<td>0.1833</td>
+<td>7080.9</td>
+<td>3.04</td>
+<td>1.731</td>
+<td>PyTorch 1D-CNN(C=32) no_grad (1,4,1) + exp</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+    <div class="callout success">
+        <strong>Đánh giá hiệu năng tính toán &amp; khả năng triển khai thực tế:</strong><br/>
+        &bull; <strong>Độ trễ 1 lần lan truyền / suy luận đơn lẻ (\(B=1, L=5\)):</strong> <code>Linear Regression</code> đạt tốc độ cực đại (<code>0.055–0.075 ms/mẫu</code>), tiếp theo là <strong>1D-CNN</strong> (<code>0.120–0.197 ms</code>, nhanh hơn ARIMA ~13–22 lần) và <strong>LSTM</strong> (<code>0.198–0.319 ms</code>, thông lượng <code>2,900–4,641 mẫu/giây</code>). Trái lại, <code>ARIMA(5,1,0)</code> tiêu tốn <code>2.236–2.651 ms</code> cho mỗi truy vấn đơn do phải chạy bộ lọc Kalman <code>apply(120p, refit=False)</code>.<br/>
+        &bull; <strong>Chi phí toàn tập Test &amp; Lưu trữ Checkpoint:</strong> Ba mô hình học máy/học sâu xử lý song song toàn bộ tập Holdout Test (~181–187 mẫu) chỉ trong <code>0.20–3.87 ms</code> với dung lượng file siêu gọn (<code>0.63–55.90 KB</code>). Ngược lại, tệp <code>.pkl</code> của <code>ARIMA(5,1,0)</code> nặng <strong><code>5,644.77 KB</code> (~5.51 MB)</strong> vì lưu ma trận hiệp phương sai trạng thái Kalman và cần <code>~1.20 s</code> để cập nhật tuần tự <code>append(refit=False)</code>.<br/>
+        &bull; <strong>Tổng kết kiến trúc:</strong> Với <strong>13,159 tham số</strong> (<code>55.90 KB</code> đĩa), <strong>LSTM</strong> tại <code>H=7</code> vừa dẫn đầu tuyệt đối độ chính xác (<code>R² = 0.665</code>), vừa chỉ mất <code>0.255 ms</code> cho 1 lần suy luận CPU, cực kỳ lý tưởng cho phục vụ tương tác thời gian thực trên Streamlit.
+    </div>
+
+    <div class="image-stack">
+        <figure class="image-card">
+  <div class="image-card-img-wrap">
+    <img alt="Hình 7.1: Benchmark Thời Gian Tính Toán, Độ Trễ 1 Lần Dự Báo &amp; Tiêu Thụ Tài Nguyên 4 Mô Hình (CTR.VN, L=5)" loading="lazy" src="../outputs/published/plots/ctr_runtime_resource_benchmark.png"/>
+    <div class="zoom-hint">Nhấp để phóng to</div>
+  </div>
+  <figcaption>
+    <div class="image-card-title-row">
+      <span class="image-card-title">Hình 7.1: Benchmark Thời Gian Tính Toán, Độ Trễ 1 Lần Dự Báo &amp; Tiêu Thụ Tài Nguyên 4 Mô Hình (CTR.VN, L=5)</span>
+      <span class="badge badge-info">Time &amp; Resource Benchmark</span>
+    </div>
+    <div class="image-card-takeaway">Đối chiếu 4 mặt bằng tài nguyên trên CPU thực tế: (A) Độ trễ 1 lần tính toán P50 (ms), (B) Thời gian huấn luyện (giây), (C) Dung lượng file checkpoint lưu trữ trên đĩa (KB) và (D) Đỉnh cấp phát bộ nhớ Python khi suy luận (KB).</div>
+    <div class="image-card-footer">
+      <span>outputs/published/plots/ctr_runtime_resource_benchmark.png</span>
+      <span>4 Core Models × H in {1, 5, 7}</span>
+    </div>
+  </figcaption>
+</figure>
+    </div>
+</div>
+
+<div class="card" id="section-streamlit">
+    <div class="card-header">
+        <h3 class="card-title">8. Ứng Dụng Web Tương Tác Streamlit (<code>app.py</code>) &amp; Tái Lập Thực Nghiệm</h3>
+        <span class="badge badge-primary">Real Checkpoints · Live Forecast &amp; Latency Profiling</span>
+    </div>
+
+    <p>Dự án tích hợp giao diện web tương tác <strong>Streamlit</strong> tại <code>app.py</code>, tải trực tiếp các model checkpoints đã huấn luyện thật trong <code>outputs/published/models/registry.json</code> (gồm đầy đủ 4 mô hình ở \(H \in \{1, 5, 7\}\) cho cả Single-Split, Expanding CV và Rolling CV), kèm đo trực tiếp độ trễ suy luận 1 lần (`ms`), số tham số và kích thước checkpoint ngay trên màn hình Backtest &amp; Live Forecast:</p>
     <ul style="margin-left: 1.5rem; margin-top: 0.5rem; margin-bottom: 1rem;">
-        <li><strong>Tab 1 — Kiểm định Holdout Test (Backtest):</strong> Chọn ngày Origin trên 187 phiên Holdout Test của <code>CTR.VN</code>, hiển thị cửa sổ đầu vào 5 phiên + 4 đặc trưng \(I(0)\) rút gọn và đối chiếu trực tiếp đường dự báo với giá thực tế VND.</li>
-        <li><strong>Tab 2 — Dự báo phiên tới (Live Forecast L=5):</strong> Nạp 5 phiên đóng cửa mới nhất từ cache CSV hoặc tải mới từ Yahoo Finance, hỗ trợ chỉnh sửa giả lập What-If 5 mức giá và tính quỹ đạo \(H\) phiên kế tiếp kèm biên độ tham khảo ±7% HOSE.</li>
-        <li><strong>Tab 3 — Tổng hợp hiệu năng &amp; EDA:</strong> Duyệt trực tiếp toàn bộ bảng số liệu và hệ thống biểu đồ thực nghiệm chuẩn công bố.</li>
+        <li><strong>Tab 1 — Kiểm định Holdout Test (Backtest):</strong> Chọn ngày Origin trên 187 phiên Holdout Test của <code>CTR.VN</code>, hiển thị cửa sổ đầu vào 5 phiên + 4 đặc trưng \(I(0)\) rút gọn, đối chiếu quỹ đạo dự báo và hiển thị độ trễ thực đo trực tiếp (<code>ms</code>) của từng mô hình.</li>
+        <li><strong>Tab 2 — Dự báo phiên tới (Live Forecast L=5):</strong> Nạp 5 phiên đóng cửa mới nhất từ cache CSV hoặc tải mới từ Yahoo Finance, hỗ trợ chỉnh sửa giả lập What-If 5 mức giá, tính quỹ đạo \(H\) phiên kế tiếp kèm biên độ tham khảo ±7% HOSE và bảng thời gian 1 lần lan truyền (<code>ms</code>).</li>
+        <li><strong>Tab 3 — Tổng hợp hiệu năng, Tài nguyên &amp; EDA:</strong> Duyệt trực tiếp toàn bộ bảng số liệu, bảng benchmark thời gian &amp; RAM/Disk và hệ thống biểu đồ thực nghiệm chuẩn công bố.</li>
     </ul>
 
     <div class="callout">
@@ -1870,10 +2127,11 @@
         <pre style="background: #0f172a; color: #f8fafc; padding: 0.85rem 1.1rem; border-radius: 8px; margin: 0.65rem 0; font-family: var(--font-mono); font-size: 0.84rem; overflow-x: auto;"># Chạy giao diện Web Streamlit tương tác
 streamlit run app.py
 
-# Tái lập EDA, thực nghiệm H=1, H=5/7, 4 Notebooks &amp; Báo cáo HTML
+# Tái lập EDA, thực nghiệm H=1, H=5/7, Benchmark Tài nguyên, 4 Notebooks &amp; Báo cáo HTML
 python scripts/run_ctr_eda_and_features.py
 python scripts/run_pure_h1_experiments.py
 python scripts/run_pure_multistep_experiments.py
+python scripts/run_benchmark_resources.py
 python scripts/build_all_4_notebooks.py --branch main
 python scripts/build_full_report_html.py
 pytest tests/ -q</pre>

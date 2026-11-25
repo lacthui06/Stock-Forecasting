@@ -445,6 +445,8 @@ def build_03_modeling(branch: str) -> None:
 
     df_cv = pd.read_csv(cv_csv)
     df_cv_summary = df_cv.groupby(["Mã CP", "Chiến Lược", "Mô Hình"])[["RMSE", "MAE", "R2", "DA (%)"]].mean().round(3).reset_index()
+    df_bench_h1 = pd.read_csv("outputs/published/model_benchmark_resources.csv")
+    df_bench_h1 = df_bench_h1[df_bench_h1["Horizon"] == "H=1"].reset_index(drop=True)
 
     cells = [
         md_cell("nb03_title", f"""
@@ -520,6 +522,18 @@ display(df_cv_summary)
 print('Bảng Chi Tiết Từng Fold:')
 display(df_cv)
 """, [out_stream("Bảng Trung Bình Qua Các Giai Đoạn (Fold 1..3 + Holdout Test):"), out_df(df_cv_summary, 4), out_df(df_cv, 4)], 4),
+        md_cell("nb03_s3", """
+## 3. Đo Thời Gian 1 Lần Suy Luận & Tiêu Thụ Tài Nguyên (`H=1`, `B=1, L=5`)
+Bảng dưới đây đo thực nghiệm thời gian huấn luyện trên tập Train (`866` phiên), độ trễ 1 lần dự báo đơn lẻ (`P50 / P95` tính bằng `ms`), số tham số, dung lượng file checkpoint trên đĩa và đỉnh cấp phát RAM Python (`tracemalloc`).
+"""),
+        code_cell("nb03_bench", """
+df_bench = pd.read_csv('outputs/published/model_benchmark_resources.csv')
+display(df_bench[df_bench['Horizon'] == 'H=1'].reset_index(drop=True))
+display(Image(filename='outputs/published/plots/ctr_runtime_resource_benchmark.png'))
+""", [
+            out_df(df_bench_h1, 5),
+            out_img("outputs/published/plots/ctr_runtime_resource_benchmark.png"),
+        ], 5),
     ]
     verify_and_save_notebook(cells, "notebooks/03_modeling.ipynb")
 
@@ -530,6 +544,7 @@ display(df_cv)
 def build_04_multistep() -> None:
     df_ms = pd.read_csv("outputs/published/multistep_h5_h7_results.csv")
     df_steps = pd.read_csv("outputs/published/multistep_step_by_step_metrics.csv")
+    df_bench_all = pd.read_csv("outputs/published/model_benchmark_resources.csv")
 
     cells = [
         md_cell("nb04_title", r"""
@@ -591,6 +606,18 @@ display(Image(filename='outputs/published/plots/multistep_scatter_actual_vs_pred
             out_img("outputs/published/plots/multistep_error_progression_by_step.png"),
             out_img("outputs/published/plots/multistep_scatter_actual_vs_predicted.png"),
         ], 3),
+        md_cell("nb04_s3", """
+## 3. Benchmark Thời Gian Tính Toán & Tài Nguyên Qua Cả Ba Chân Trời (`H = 1, 5, 7`)
+So sánh tốc độ 1 lần lan truyền / suy luận đơn lẻ (`B=1, L=5`), thời gian huấn luyện, kích thước tệp checkpoint trên đĩa và đỉnh cấp phát RAM Python giữa 4 mô hình.
+"""),
+        code_cell("nb04_bench", """
+df_bench_all = pd.read_csv('outputs/published/model_benchmark_resources.csv')
+display(df_bench_all)
+display(Image(filename='outputs/published/plots/ctr_runtime_resource_benchmark.png'))
+""", [
+            out_df(df_bench_all, 4),
+            out_img("outputs/published/plots/ctr_runtime_resource_benchmark.png"),
+        ], 4),
     ]
     verify_and_save_notebook(cells, "notebooks/04_multi_step_extension.ipynb")
 

@@ -106,6 +106,25 @@ Dữ liệu kiểm định trên Holdout Test (`187` phiên, `2026-03-05` $\to$ 
 
 Chi tiết đầy đủ Expanding Window CV (`main`), Fixed Rolling Window CV (`rolling`), TH1 Cold vs TH2 Warm Start và lan truyền sai số $h = 1 \dots 7$ được ghi nhận trong [walkthrough.md](./walkthrough.md) và [report/index.html](./report/index.html).
 
+### 3.3. Thời gian Tính toán & Tiêu thụ Tài nguyên (CPU Benchmark, $B = 1, L = 5$)
+
+Thực đo trên CPU 20 luồng (`PyTorch 2.14.0+cpu`, `CUDA: False`, nguồn `outputs/published/model_benchmark_resources.csv`):
+
+| Chân Trời | Mô Hình | Số Tham Số | Artifact Đĩa (KB) | Thời Gian Train (s) | Độ Trễ 1 Lần P50 (ms) | Đỉnh RAM Suy Luận (KB) | Batch Test (ms) |
+| :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **H=1** | **Linear Regression** | 6 | 0.63 | 0.0031 | **0.0548** | 2.90 | 0.223 |
+| **H=1** | **ARIMA(5,1,0)** | 6 | 5,644.77 | 0.0915 | 2.6044 | 838.32 | 1,197.225 |
+| **H=1** | **LSTM** | 12,961 | 55.15 | 2.0183 | 0.3189 | **2.80** | 3.869 |
+| **H=1** | **1D-CNN** | 1,793 | 13.62 | 2.2048 | 0.1966 | 3.04 | 2.037 |
+| **H=5** | **Linear Regression** | 30 | 1.35 | 0.0028 | **0.0754** | 2.92 | 0.217 |
+| **H=5** | **ARIMA(5,1,0)** | 6 | 5,644.77 | 0.0898 | 2.6514 | 846.72 | 1,201.504 |
+| **H=5** | **LSTM** | 13,093 | 55.65 | 1.6945 | 0.1977 | **2.80** | 1.927 |
+| **H=5** | **1D-CNN** | 1,861 | 13.87 | 1.8106 | 0.1200 | 2.97 | 2.091 |
+| **H=7** | **Linear Regression** | 42 | 1.71 | 0.0026 | **0.0666** | 2.95 | 0.198 |
+| **H=7** | **ARIMA(5,1,0)** | 6 | 5,644.77 | 0.0750 | 2.2362 | 850.97 | 1,194.021 |
+| **H=7** | **LSTM** | 13,159 | 55.90 | 1.6978 | 0.2547 | **2.80** | 2.113 |
+| **H=7** | **1D-CNN** | 1,895 | 14.00 | 1.7257 | 0.1275 | 3.04 | 1.731 |
+
 ---
 
 ## 4. Hướng dẫn Cài đặt & Vận hành
@@ -130,11 +149,12 @@ streamlit run app.py
 pytest tests/ -q
 ```
 
-### 4.4. Tái lập Thực nghiệm, Notebooks & Báo cáo HTML
+### 4.4. Tái lập Thực nghiệm, Benchmark, Notebooks & Báo cáo HTML
 ```powershell
 python scripts/run_pure_h1_experiments.py
 python scripts/run_pure_multistep_experiments.py
-python scripts/build_clean_notebooks.py
+python scripts/run_benchmark_resources.py
+python scripts/build_all_4_notebooks.py --branch main
 python scripts/build_full_report_html.py
 ```
 Mở trực tiếp [report/index.html](report/index.html) trên trình duyệt để xem báo cáo kỹ thuật đầy đủ.

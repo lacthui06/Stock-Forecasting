@@ -13,6 +13,8 @@ Phản ánh trung thực 100% cấu hình hiện hành của dự án:
 """
 
 import html
+import json
+from pathlib import Path
 import warnings
 warnings.filterwarnings("ignore")
 
@@ -626,17 +628,43 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     </div>
 </div>
 
-<div class="card" id="section-streamlit">
+<div class="card" id="section-resources">
     <div class="card-header">
-        <h3 class="card-title">7. Ứng Dụng Web Tương Tác Streamlit (<code>app.py</code>) &amp; Tái Lập Thực Nghiệm</h3>
-        <span class="badge badge-primary">Real Checkpoints · Live Forecast &amp; Backtest</span>
+        <h3 class="card-title">7. Đo Thời Gian Tính Toán, Độ Trễ 1 Lần Lan Truyền &amp; Tiêu Thụ Tài Nguyên (<code>CTR.VN</code>, <code>L = 5</code>)</h3>
+        <span class="badge badge-info">CPU Benchmark · TraceMalloc &amp; Disk Footprint</span>
     </div>
 
-    <p>Dự án tích hợp giao diện web tương tác <strong>Streamlit</strong> tại <code>app.py</code>, tải trực tiếp các model checkpoints đã huấn luyện thật trong <code>outputs/published/models/registry.json</code> (gồm đầy đủ 4 mô hình ở \(H \in \{1, 5, 7\}\) cho cả Single-Split, Expanding CV và Rolling CV):</p>
+    <p>Phép đo thực nghiệm được chạy độc lập trên đúng 4 mô hình và 3 chân trời \(H \in \{1, 5, 7\}\) qua <code>scripts/run_benchmark_resources.py</code> sau khi làm nóng (warm-up) BLAS/OpenMP/PyTorch nhằm loại bỏ sai số khởi tạo lần đầu. Môi trường phần cứng thực đo: <code>__HW_ENV_SUMMARY__</code>.</p>
+
+    <h4 class="subsection-title">
+        <span>Bảng 7.1: Bảng Tổng Hợp Tham Số, Dung Lượng Đĩa, Thời Gian Huấn Luyện, Độ Trễ 1 Lần Suy Luận (\(B=1\)) &amp; RAM Python</span>
+        <span class="badge badge-warning">outputs/published/model_benchmark_resources.csv</span>
+    </h4>
+    __TABLE_BENCH_RES__
+
+    <div class="callout success">
+        <strong>Đánh giá hiệu năng tính toán &amp; khả năng triển khai thực tế:</strong><br/>
+        &bull; <strong>Độ trễ 1 lần lan truyền / suy luận đơn lẻ (\(B=1, L=5\)):</strong> <code>Linear Regression</code> đạt tốc độ cực đại (<code>0.055–0.075 ms/mẫu</code>), tiếp theo là <strong>1D-CNN</strong> (<code>0.120–0.197 ms</code>, nhanh hơn ARIMA ~13–22 lần) và <strong>LSTM</strong> (<code>0.198–0.319 ms</code>, thông lượng <code>2,900–4,641 mẫu/giây</code>). Trái lại, <code>ARIMA(5,1,0)</code> tiêu tốn <code>2.236–2.651 ms</code> cho mỗi truy vấn đơn do phải chạy bộ lọc Kalman <code>apply(120p, refit=False)</code>.<br/>
+        &bull; <strong>Chi phí toàn tập Test &amp; Lưu trữ Checkpoint:</strong> Ba mô hình học máy/học sâu xử lý song song toàn bộ tập Holdout Test (~181–187 mẫu) chỉ trong <code>0.20–3.87 ms</code> với dung lượng file siêu gọn (<code>0.63–55.90 KB</code>). Ngược lại, tệp <code>.pkl</code> của <code>ARIMA(5,1,0)</code> nặng <strong><code>5,644.77 KB</code> (~5.51 MB)</strong> vì lưu ma trận hiệp phương sai trạng thái Kalman và cần <code>~1.20 s</code> để cập nhật tuần tự <code>append(refit=False)</code>.<br/>
+        &bull; <strong>Tổng kết kiến trúc:</strong> Với <strong>13,159 tham số</strong> (<code>55.90 KB</code> đĩa), <strong>LSTM</strong> tại <code>H=7</code> vừa dẫn đầu tuyệt đối độ chính xác (<code>R² = __CTR_H7_LS_R2__</code>), vừa chỉ mất <code>0.255 ms</code> cho 1 lần suy luận CPU, cực kỳ lý tưởng cho phục vụ tương tác thời gian thực trên Streamlit.
+    </div>
+
+    <div class="image-stack">
+        __IMG_BENCH_RES__
+    </div>
+</div>
+
+<div class="card" id="section-streamlit">
+    <div class="card-header">
+        <h3 class="card-title">8. Ứng Dụng Web Tương Tác Streamlit (<code>app.py</code>) &amp; Tái Lập Thực Nghiệm</h3>
+        <span class="badge badge-primary">Real Checkpoints · Live Forecast &amp; Latency Profiling</span>
+    </div>
+
+    <p>Dự án tích hợp giao diện web tương tác <strong>Streamlit</strong> tại <code>app.py</code>, tải trực tiếp các model checkpoints đã huấn luyện thật trong <code>outputs/published/models/registry.json</code> (gồm đầy đủ 4 mô hình ở \(H \in \{1, 5, 7\}\) cho cả Single-Split, Expanding CV và Rolling CV), kèm đo trực tiếp độ trễ suy luận 1 lần (`ms`), số tham số và kích thước checkpoint ngay trên màn hình Backtest &amp; Live Forecast:</p>
     <ul style="margin-left: 1.5rem; margin-top: 0.5rem; margin-bottom: 1rem;">
-        <li><strong>Tab 1 — Kiểm định Holdout Test (Backtest):</strong> Chọn ngày Origin trên 187 phiên Holdout Test của <code>CTR.VN</code>, hiển thị cửa sổ đầu vào 5 phiên + 4 đặc trưng \(I(0)\) rút gọn và đối chiếu trực tiếp đường dự báo với giá thực tế VND.</li>
-        <li><strong>Tab 2 — Dự báo phiên tới (Live Forecast L=5):</strong> Nạp 5 phiên đóng cửa mới nhất từ cache CSV hoặc tải mới từ Yahoo Finance, hỗ trợ chỉnh sửa giả lập What-If 5 mức giá và tính quỹ đạo \(H\) phiên kế tiếp kèm biên độ tham khảo ±7% HOSE.</li>
-        <li><strong>Tab 3 — Tổng hợp hiệu năng &amp; EDA:</strong> Duyệt trực tiếp toàn bộ bảng số liệu và hệ thống biểu đồ thực nghiệm chuẩn công bố.</li>
+        <li><strong>Tab 1 — Kiểm định Holdout Test (Backtest):</strong> Chọn ngày Origin trên 187 phiên Holdout Test của <code>CTR.VN</code>, hiển thị cửa sổ đầu vào 5 phiên + 4 đặc trưng \(I(0)\) rút gọn, đối chiếu quỹ đạo dự báo và hiển thị độ trễ thực đo trực tiếp (<code>ms</code>) của từng mô hình.</li>
+        <li><strong>Tab 2 — Dự báo phiên tới (Live Forecast L=5):</strong> Nạp 5 phiên đóng cửa mới nhất từ cache CSV hoặc tải mới từ Yahoo Finance, hỗ trợ chỉnh sửa giả lập What-If 5 mức giá, tính quỹ đạo \(H\) phiên kế tiếp kèm biên độ tham khảo ±7% HOSE và bảng thời gian 1 lần lan truyền (<code>ms</code>).</li>
+        <li><strong>Tab 3 — Tổng hợp hiệu năng, Tài nguyên &amp; EDA:</strong> Duyệt trực tiếp toàn bộ bảng số liệu, bảng benchmark thời gian &amp; RAM/Disk và hệ thống biểu đồ thực nghiệm chuẩn công bố.</li>
     </ul>
 
     <div class="callout">
@@ -644,10 +672,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         <pre style="background: #0f172a; color: #f8fafc; padding: 0.85rem 1.1rem; border-radius: 8px; margin: 0.65rem 0; font-family: var(--font-mono); font-size: 0.84rem; overflow-x: auto;"># Chạy giao diện Web Streamlit tương tác
 streamlit run app.py
 
-# Tái lập EDA, thực nghiệm H=1, H=5/7, 4 Notebooks &amp; Báo cáo HTML
+# Tái lập EDA, thực nghiệm H=1, H=5/7, Benchmark Tài nguyên, 4 Notebooks &amp; Báo cáo HTML
 python scripts/run_ctr_eda_and_features.py
 python scripts/run_pure_h1_experiments.py
 python scripts/run_pure_multistep_experiments.py
+python scripts/run_benchmark_resources.py
 python scripts/build_all_4_notebooks.py --branch main
 python scripts/build_full_report_html.py
 pytest tests/ -q</pre>
@@ -722,6 +751,14 @@ def main():
     df_branch_comp = compute_branch_comparison_summary(df_cv_exp, df_cv_roll)
     df_ms = pd.read_csv("outputs/published/multistep_h5_h7_results.csv")
     df_steps = pd.read_csv("outputs/published/multistep_step_by_step_metrics.csv")
+    df_bench_res = pd.read_csv("outputs/published/model_benchmark_resources.csv")
+    bench_env = json.loads(Path("outputs/published/benchmark_environment.json").read_text(encoding="utf-8"))
+    hw = bench_env.get("hardware", {})
+    hw_summary = (
+        f"{hw.get('os', 'CPU')} | {bench_env.get('logical_cores', '?')} luồng CPU "
+        f"(PyTorch {hw.get('torch_version', '?')}, threads={bench_env.get('torch_num_threads', '?')}) | "
+        f"RAM {bench_env.get('ram_total_gb', '?')} GB | RSS {bench_env.get('process_rss_mb', '?')} MB | CUDA: {hw.get('cuda_available', False)}"
+    )
 
     df_cv_exp_summary = df_cv_exp.groupby(["Mã CP", "Chiến Lược", "Mô Hình"])[["RMSE", "MAE", "R2", "DA (%)"]].mean().round(3).reset_index()
     df_cv_roll_summary = df_cv_roll.groupby(["Mã CP", "Chiến Lược", "Mô Hình"])[["RMSE", "MAE", "R2", "DA (%)"]].mean().round(3).reset_index()
@@ -749,6 +786,16 @@ def main():
         "__TABLE_BRANCH_COMP__": build_table(df_branch_comp, "table-branch-comparison"),
         "__TABLE_MS__": build_table(df_ms, "table-multistep-h5-h7"),
         "__TABLE_STEPS__": build_table(df_steps, "table-multistep-steps"),
+        "__TABLE_BENCH_RES__": build_table(df_bench_res, "table-benchmark-resources"),
+        "__HW_ENV_SUMMARY__": html.escape(hw_summary),
+        "__IMG_BENCH_RES__": generate_image_card(
+            "../outputs/published/plots/ctr_runtime_resource_benchmark.png",
+            "Hình 7.1: Benchmark Thời Gian Tính Toán, Độ Trễ 1 Lần Dự Báo & Tiêu Thụ Tài Nguyên 4 Mô Hình (CTR.VN, L=5)",
+            "Time & Resource Benchmark",
+            "Đối chiếu 4 mặt bằng tài nguyên trên CPU thực tế: (A) Độ trễ 1 lần tính toán P50 (ms), (B) Thời gian huấn luyện (giây), (C) Dung lượng file checkpoint lưu trữ trên đĩa (KB) và (D) Đỉnh cấp phát bộ nhớ Python khi suy luận (KB).",
+            "outputs/published/plots/ctr_runtime_resource_benchmark.png",
+            "4 Core Models × H in {1, 5, 7}",
+        ),
         "__ADF_CLOSE_STAT__": adf_stat,
         "__ADF_CLOSE_P__": adf_p,
         "__CTR_H1_AR_MAE__": f"{h1_ar['MAE']:,.2f}",

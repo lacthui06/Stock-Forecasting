@@ -5,9 +5,11 @@ Sử dụng trực tiếp các model checkpoints đã huấn luyện tại outpu
 """
 
 import json
+import os
 import sys
+import time
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import matplotlib
 matplotlib.use("Agg")
@@ -180,6 +182,86 @@ def resolve_bundle_key(strategy_label: str, horizon: int) -> Tuple[str, Optional
     return f"{prefix}_h{horizon}", note
 
 
+@st.cache_data(show_spinner=False)
+def load_benchmark_env() -> Dict[str, Any]:
+    p = PUB_DIR / "benchmark_environment.json"
+    if not p.exists():
+        return {}
+    return json.loads(p.read_text(encoding="utf-8"))
+
+
+def predict_from_bundle_profiled(
+    registry: Dict,
+    bundle_key: str,
+    model_names: List[str],
+    window_5: np.ndarray,
+    causal_context_prices: np.ndarray,
+    horizon: int,
+) -> Tuple[Dict[str, np.ndarray], List[Dict[str, Any]]]:
+    """Run genuine model inference + measure per-model single-pass latency (ms) and static footprint."""
+    if bundle_key not in registry:
+        raise KeyError(f"Không tìm thấy checkpoint bundle '{bundle_key}' trong {REGISTRY_PATH}.")
+    bundle = registry[bundle_key]
+    win = np.asarray(window_5, dtype=np.float64).ravel()
+    assert len(win) == LOOKBACK, f"Yeu cau dung {LOOKBACK} phien lookback, nhan {len(win)}."
+
+    preds: Dict[str, np.ndarray] = {}
+    profiles: List[Dict[str, Any]] = []
+    win_ret = np.log(win[1:] / win[:-1])[np.newaxis, :, np.newaxis]
+    last_close = float(win[-1])
+    ctx = np.asarray(causal_context_prices, dtype=np.float64).ravel()
+    if len(ctx) < 30:
+        ctx = win
+
+    for mname in model_names:
+        art = bundle[mname]
+        art_path = ROOT_DIR / art["path"]
+        disk_kb = os.path.getsize(art_path) / 1024.0 if art_path.exists() else 0.0
+
+        if mname == "Linear Regression":
+            lr_mod, tr_m, tr_s = load_linear_model(art["path"])
+            t0 = time.perf_counter_ns()
+            x_scaled = (win.reshape(1, -1) - tr_m) / tr_s
+            p = lr_mod.predict(x_scaled) * tr_s + tr_m
+            lat_ms = (time.perf_counter_ns() - t0) / 1e6
+            preds[mname] = p.ravel()[:horizon].astype(np.float64)
+            n_params = int(lr_mod.count_parameters())
+            w_kb = (lr_mod.model.coef_.nbytes + lr_mod.model.intercept_.nbytes) / 1024.0
+        elif mname == "ARIMA(5,1,0)":
+            ar_res = load_arima_results(art["path"])
+            t0 = time.perf_counter_ns()
+            applied = ar_res.apply(ctx[-120:], refit=False)
+            fc = np.asarray(applied.forecast(steps=horizon), dtype=np.float64).ravel()
+            lat_ms = (time.perf_counter_ns() - t0) / 1e6
+            preds[mname] = fc[:horizon]
+            n_params = int(len(ar_res.params))
+            w_kb = float(ar_res.params.nbytes) / 1024.0
+        elif mname in ("LSTM", "1D-CNN"):
+            t_mod = load_torch_model(art["path"], mname)
+            t0 = time.perf_counter_ns()
+            with torch.no_grad():
+                p_ret = t_mod(torch.tensor(win_ret, dtype=torch.float32)).numpy().ravel()[:horizon]
+                p_price = last_close * np.exp(p_ret)
+            lat_ms = (time.perf_counter_ns() - t0) / 1e6
+            preds[mname] = p_price
+            n_params = int(t_mod.count_parameters())
+            total_b = sum(p.numel() * p.element_size() for p in t_mod.parameters())
+            total_b += sum(b.numel() * b.element_size() for b in t_mod.buffers())
+            w_kb = total_b / 1024.0
+        else:
+            continue
+
+        profiles.append({
+            "Mô Hình": mname,
+            "Thời Gian 1 Lần Dự Báo (ms)": round(lat_ms, 4),
+            "Số Tham Số": n_params,
+            "Bộ Nhớ Trọng Số (KB)": round(w_kb, 3),
+            "Dung Lượng File Checkpoint (KB)": round(disk_kb, 2),
+        })
+
+    return preds, profiles
+
+
 def predict_from_bundle(
     registry: Dict,
     bundle_key: str,
@@ -189,42 +271,14 @@ def predict_from_bundle(
     horizon: int,
 ) -> Dict[str, np.ndarray]:
     """Run genuine model inference using saved weights on a 5-day window (plus causal context for ARIMA)."""
-    if bundle_key not in registry:
-        raise KeyError(f"Không tìm thấy checkpoint bundle '{bundle_key}' trong {REGISTRY_PATH}.")
-    bundle = registry[bundle_key]
-    win = np.asarray(window_5, dtype=np.float64).ravel()
-    assert len(win) == LOOKBACK, f"Yeu cau dung {LOOKBACK} phien lookback, nhan {len(win)}."
-
-    preds: Dict[str, np.ndarray] = {}
-    win_ret = np.log(win[1:] / win[:-1])[np.newaxis, :, np.newaxis]
-    last_close = float(win[-1])
-
-    for mname in model_names:
-        art = bundle[mname]
-        if mname == "Linear Regression":
-            lr_mod, tr_m, tr_s = load_linear_model(art["path"])
-            x_scaled = ((win.reshape(1, -1) - tr_m) / tr_s)
-            p = lr_mod.predict(x_scaled) * tr_s + tr_m
-            preds[mname] = p.ravel()[:horizon].astype(np.float64)
-        elif mname == "ARIMA(5,1,0)":
-            ar_res = load_arima_results(art["path"])
-            ctx = np.asarray(causal_context_prices, dtype=np.float64).ravel()
-            if len(ctx) < 30:
-                ctx = win
-            applied = ar_res.apply(ctx[-120:], refit=False)
-            fc = np.asarray(applied.forecast(steps=horizon), dtype=np.float64).ravel()
-            preds[mname] = fc[:horizon]
-        elif mname == "LSTM":
-            lstm_mod = load_torch_model(art["path"], "LSTM")
-            with torch.no_grad():
-                p_ret = lstm_mod(torch.tensor(win_ret).float()).numpy().ravel()[:horizon]
-            preds[mname] = last_close * np.exp(p_ret)
-        elif mname == "1D-CNN":
-            cnn_mod = load_torch_model(art["path"], "1D-CNN")
-            with torch.no_grad():
-                p_ret = cnn_mod(torch.tensor(win_ret).float()).numpy().ravel()[:horizon]
-            preds[mname] = last_close * np.exp(p_ret)
-
+    preds, _ = predict_from_bundle_profiled(
+        registry=registry,
+        bundle_key=bundle_key,
+        model_names=model_names,
+        window_5=window_5,
+        causal_context_prices=causal_context_prices,
+        horizon=horizon,
+    )
     return preds
 
 
@@ -346,7 +400,7 @@ def main() -> None:
         actual_future = c_vals[origin_pos + 1 : origin_pos + 1 + horizon]
         future_dates = df.index[origin_pos + 1 : origin_pos + 1 + horizon]
 
-        preds_origin = predict_from_bundle(
+        preds_origin, bt_profiles = predict_from_bundle_profiled(
             registry=registry,
             bundle_key=bundle_key,
             model_names=selected_models,
@@ -434,6 +488,9 @@ def main() -> None:
             })
         st.dataframe(pd.DataFrame(meta_rows), width="stretch", hide_index=True)
 
+        st.subheader("Độ Trễ Suy Luận Trực Tiếp (B=1, L=5) & Tài Nguyên Checkpoint Đang Nạp")
+        st.dataframe(pd.DataFrame(bt_profiles), width="stretch", hide_index=True)
+
     # ==========================================================
     # TAB 2: DỰ BÁO PHIÊN TỚI (LIVE FORECAST)
     # ==========================================================
@@ -483,7 +540,7 @@ def main() -> None:
         live_win = np.array(edited_prices, dtype=np.float64)
         live_ctx = np.concatenate([df["Close"].values[:-LOOKBACK], live_win])
 
-        live_preds = predict_from_bundle(
+        live_preds, live_profiles = predict_from_bundle_profiled(
             registry=registry,
             bundle_key=bundle_key,
             model_names=selected_models,
@@ -534,6 +591,9 @@ def main() -> None:
             live_rows.append(r)
         st.dataframe(pd.DataFrame(live_rows), width="stretch", hide_index=True)
 
+        st.subheader("Đo Thời Gian 1 Lần Lan Truyền / Tính Toán Trực Tiếp (ms) & Tài Nguyên Mô Hình")
+        st.dataframe(pd.DataFrame(live_profiles), width="stretch", hide_index=True)
+
         st.markdown(
             '<div class="warn-box"><strong>Lưu ý học thuật:</strong> Các mức dự báo trên được sinh trực tiếp từ checkpoint thực nghiệm trên dữ liệu lịch sử CTR.VN nhằm phục vụ nghiên cứu khoa học dữ liệu và minh họa thuật toán, không cấu thành khuyến nghị mua bán hay tư vấn đầu tư tài chính.</div>',
             unsafe_allow_html=True,
@@ -549,6 +609,8 @@ def main() -> None:
         df_roll = load_published_csv("rolling_cv_th1_th2_results.csv")
         df_ms = load_published_csv("multistep_h5_h7_results.csv")
         df_steps = load_published_csv("multistep_step_by_step_metrics.csv")
+        df_bench_res = load_published_csv("model_benchmark_resources.csv")
+        bench_env = load_benchmark_env()
 
         sub_choice = st.radio(
             "Chọn bảng kết quả công bố:",
@@ -558,6 +620,7 @@ def main() -> None:
                 "H=1 Fixed Rolling Window CV (Branch rolling - Case Split 3)",
                 "Đa bước H=5 và H=7 (Case Split 1)",
                 "Lan truyền sai số MAE từng bước h=1..7",
+                "Benchmark Thời gian & Tài nguyên (4 Mô hình)",
             ],
             horizontal=True,
         )
@@ -570,6 +633,15 @@ def main() -> None:
             st.dataframe(df_roll, width="stretch", hide_index=True)
         elif "Đa bước" in sub_choice:
             st.dataframe(df_ms, width="stretch", hide_index=True)
+        elif "Benchmark" in sub_choice:
+            if bench_env:
+                hw = bench_env.get("hardware", {})
+                st.caption(
+                    f"Phần cứng thực đo: {hw.get('os', 'CPU')} · {bench_env.get('logical_cores', '?')} luồng CPU "
+                    f"(PyTorch threads={bench_env.get('torch_num_threads', '?')}) · RAM hệ thống {bench_env.get('ram_total_gb', '?')} GB · "
+                    f"RSS tiến trình {bench_env.get('process_rss_mb', '?')} MB · CUDA: {hw.get('cuda_available', False)}"
+                )
+            st.dataframe(df_bench_res, width="stretch", hide_index=True)
         else:
             st.dataframe(df_steps, width="stretch", hide_index=True)
 
@@ -588,6 +660,7 @@ def main() -> None:
             "Đa bước H=5 & H=7: Quỹ đạo so sánh": PUB_DIR / "plots" / "multistep_h5_vs_h7_trajectories.png",
             "Đa bước H=5 & H=7: Suy giảm R2 theo chân trời": PUB_DIR / "plots" / "multistep_r2_h5_vs_h7_comparison.png",
             "Đa bước H=5 & H=7: Lan truyền sai số h=1..7": PUB_DIR / "plots" / "multistep_error_progression_by_step.png",
+            "Benchmark Hiệu Năng Tính Toán & Tiêu Thụ Tài Nguyên (4 Mô Hình)": PUB_DIR / "plots" / "ctr_runtime_resource_benchmark.png",
         }
         chosen_plot = st.selectbox("Chọn biểu đồ cần xem chi tiết:", options=list(plot_catalog.keys()))
         plot_path = plot_catalog[chosen_plot]

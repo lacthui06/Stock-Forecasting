@@ -1,0 +1,40 @@
+{
+  "logical_cores": 20,
+  "torch_num_threads": 14,
+  "ram_total_gb": 15.63,
+  "ram_available_gb": 2.47,
+  "process_rss_mb": 545.46,
+  "hardware": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "python_version": "3.13.15",
+    "torch_version": "2.14.0+cpu",
+    "cuda_available": false,
+    "cpu_count": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+    "gpu_name": "None (CPU only)"
+  },
+  "environment": {
+    "timestamp_utc": "2026-11-25T18:32:32.640058+00:00",
+    "python_version": "3.13.15 (tags/v3.13.15:4061bc4, Aug  5 2026, 13:05:39) [MSC v.1944 64 bit (AMD64)]",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "processor": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+    "os_name": "nt",
+    "gpu": {
+      "cuda_available": false
+    },
+    "packages": {
+      "torch": "2.14.0+cpu",
+      "sklearn": "1.9.1",
+      "scipy": "1.18.1",
+      "statsmodels": "0.15.0",
+      "numpy": "2.5.3",
+      "pandas": "3.0.5",
+      "yfinance": "1.8.0",
+      "yaml": "6.0.3",
+      "matplotlib": "3.11.2",
+      "seaborn": "0.13.2",
+      "pytest": "9.1.1",
+      "optuna": "4.9.0"
+    },
+    "git_commit": "7ebedd7d29b1580e4772872de68f6ae0fba82d09"
+  }
+}
