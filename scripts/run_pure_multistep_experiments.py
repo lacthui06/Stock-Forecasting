@@ -278,9 +278,9 @@ print("Saved outputs/published/plots/multistep_error_progression_by_step.png")
 # PLOT 4: Multi-Step Scatter Plot Actual vs Predicted (H=5)
 # ==========================================
 print("Generating Plot 4: multistep_scatter_actual_vs_predicted.png...")
-fig, axes = plt.subplots(3, 4, figsize=(20, 14))
-plt.subplots_adjust(hspace=0.45, wspace=0.25, top=0.93, bottom=0.07)
-fig.suptitle("Ma Trận Phân Tán Giá Thực Tế vs Dự Báo Đa Bước (Horizon H=5, Lookback L=20)", fontsize=16, fontweight='bold', y=0.97)
+fig, axes = plt.subplots(3, 4, figsize=(20, 14.5))
+plt.subplots_adjust(hspace=0.48, wspace=0.25, top=0.885, bottom=0.06)
+fig.suptitle("Ma Trận Phân Tán Giá Thực Tế vs Dự Báo Đa Bước (Horizon H=5, Lookback L=20)", fontsize=16, fontweight='bold', y=0.965)
 
 for r_idx, tk in enumerate(tickers):
     y_true = scatter_data[tk]["y_real"]
