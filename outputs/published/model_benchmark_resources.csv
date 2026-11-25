@@ -1,0 +1,13 @@
+﻿Horizon,Mô Hình,Số Tham Số,Bộ Nhớ Trọng Số (KB),Dung Lượng Artifact Đĩa (KB),Thời Gian Huấn Luyện (s),Đỉnh RAM Python Train (KB),Độ Trễ 1 Lần Dự Báo TB (ms),Độ Trễ 1 Lần Dự Báo P50 (ms),Độ Trễ 1 Lần Dự Báo P95 (ms),Thông Lượng (mẫu/giây),Đỉnh RAM Python Suy Luận (KB),Batch Test (ms),Ghi Chú Đường Suy Luận
+H=1,Linear Regression,6,0.047,0.63,0.0031,132.13,0.0567,0.0548,0.068,17639.6,2.9,0.223,"OLS đóng ma trận (B=1, L=5)"
+H=1,"ARIMA(5,1,0)",6,0.047,5644.77,0.0915,5014.07,2.7235,2.6044,3.3994,367.2,838.32,1197.225,"Kalman apply(120p, refit=False) B=1 | Batch append tuần tự"
+H=1,LSTM,12961,50.629,55.15,2.0183,0.22,0.3448,0.3189,0.4977,2900.4,2.8,3.869,"PyTorch LSTM(32x2) no_grad (1,4,1) + exp"
+H=1,1D-CNN,1793,7.395,13.62,2.2048,0.23,0.2653,0.1966,0.4418,3769.7,3.04,2.037,"PyTorch 1D-CNN(C=32) no_grad (1,4,1) + exp"
+H=5,Linear Regression,30,0.234,1.35,0.0028,209.16,0.075,0.0754,0.0804,13341.1,2.92,0.217,"OLS đóng ma trận (B=1, L=5)"
+H=5,"ARIMA(5,1,0)",6,0.047,5644.77,0.0898,5004.55,2.733,2.6514,3.2418,365.9,846.72,1201.504,"Kalman apply(120p, refit=False) B=1 | Batch append tuần tự"
+H=5,LSTM,13093,51.145,55.65,1.6945,0.22,0.2155,0.1977,0.2633,4640.7,2.8,1.927,"PyTorch LSTM(32x2) no_grad (1,4,1) + exp"
+H=5,1D-CNN,1861,7.66,13.87,1.8106,0.23,0.1249,0.12,0.1531,8006.6,2.97,2.091,"PyTorch 1D-CNN(C=32) no_grad (1,4,1) + exp"
+H=7,Linear Regression,42,0.328,1.71,0.0026,262.07,0.072,0.0666,0.0879,13887.6,2.95,0.198,"OLS đóng ma trận (B=1, L=5)"
+H=7,"ARIMA(5,1,0)",6,0.047,5644.77,0.075,5004.4,2.2606,2.2362,2.4136,442.4,850.97,1194.021,"Kalman apply(120p, refit=False) B=1 | Batch append tuần tự"
+H=7,LSTM,13159,51.402,55.9,1.6978,0.22,0.2669,0.2547,0.3351,3746.7,2.8,2.113,"PyTorch LSTM(32x2) no_grad (1,4,1) + exp"
+H=7,1D-CNN,1895,7.793,14.0,1.7257,0.23,0.1412,0.1275,0.1833,7080.9,3.04,1.731,"PyTorch 1D-CNN(C=32) no_grad (1,4,1) + exp"

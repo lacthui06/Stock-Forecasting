@@ -129,6 +129,30 @@ Nguồn `outputs/published/multistep_h5_h7_results.csv` và `outputs/published/m
 - Khi theo dõi lan truyền sai số từng bước $h = 1 \dots 7$, từ bước $h=5$ đến $h=7$, MAE của LSTM (`h=5: 1,922.75`, `h=6: 2,121.00`, `h=7: 2,305.49 VND`) thấp hơn toàn bộ 3 mô hình còn lại.
 - Biểu đồ đa bước: [multistep_h5_vs_h7_trajectories.png](outputs/published/plots/multistep_h5_vs_h7_trajectories.png), [multistep_r2_h5_vs_h7_comparison.png](outputs/published/plots/multistep_r2_h5_vs_h7_comparison.png), [multistep_error_progression_by_step.png](outputs/published/plots/multistep_error_progression_by_step.png), [multistep_scatter_actual_vs_predicted.png](outputs/published/plots/multistep_scatter_actual_vs_predicted.png).
 
-### 3.5. Giao diện Tương tác Streamlit (`app.py`)
+### 3.5. Hiệu năng Tính toán, Độ trễ 1 lần Lan truyền & Tiêu thụ Tài nguyên (`CTR.VN`, `L = 5`)
+Đo thực nghiệm trực tiếp qua `scripts/run_benchmark_resources.py` (môi trường kiểm chứng: **CPU 20 luồng logical** `Intel64 Family 6 Model 186 Stepping 2`, PyTorch `2.14.0+cpu` dùng `14` threads, RAM hệ thống `15.63 GB`, process RSS `545.5 MB`, `CUDA: False`). Toàn bộ số liệu từ `outputs/published/model_benchmark_resources.csv`:
+
+| Horizon | Mô Hình | Số Tham Số | Trọng Số RAM (KB) | Artifact Đĩa (KB) | Huấn Luyện (s) | Độ Trễ 1 Lần P50 (ms) | Độ Trễ 1 Lần P95 (ms) | Thông Lượng (mẫu/s) | Đỉnh RAM Suy Luận (KB) | Batch Test (ms) |
+| :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **H=1** | **Linear Regression** | 6 | 0.047 | 0.63 | 0.0031 | **0.0548** | 0.0680 | 17,639.6 | 2.90 | 0.223 |
+| **H=1** | **ARIMA(5,1,0)** | 6 | 0.047 | 5,644.77 | 0.0915 | 2.6044 | 3.3994 | 367.2 | 838.32 | 1,197.225 |
+| **H=1** | **LSTM** | 12,961 | 50.629 | 55.15 | 2.0183 | 0.3189 | 0.4977 | 2,900.4 | **2.80** | 3.869 |
+| **H=1** | **1D-CNN** | 1,793 | 7.395 | 13.62 | 2.2048 | 0.1966 | 0.4418 | 3,769.7 | 3.04 | 2.037 |
+| **H=5** | **Linear Regression** | 30 | 0.234 | 1.35 | 0.0028 | **0.0754** | 0.0804 | 13,341.1 | 2.92 | 0.217 |
+| **H=5** | **ARIMA(5,1,0)** | 6 | 0.047 | 5,644.77 | 0.0898 | 2.6514 | 3.2418 | 365.9 | 846.72 | 1,201.504 |
+| **H=5** | **LSTM** | 13,093 | 51.145 | 55.65 | 1.6945 | 0.1977 | 0.2633 | 4,640.7 | **2.80** | 1.927 |
+| **H=5** | **1D-CNN** | 1,861 | 7.660 | 13.87 | 1.8106 | 0.1200 | 0.1531 | 8,006.6 | 2.97 | 2.091 |
+| **H=7** | **Linear Regression** | 42 | 0.328 | 1.71 | 0.0026 | **0.0666** | 0.0879 | 13,887.6 | 2.95 | 0.198 |
+| **H=7** | **ARIMA(5,1,0)** | 6 | 0.047 | 5,644.77 | 0.0750 | 2.2362 | 2.4136 | 442.4 | 850.97 | 1,194.021 |
+| **H=7** | **LSTM** | 13,159 | 51.402 | 55.90 | 1.6978 | 0.2547 | 0.3351 | 3,746.7 | **2.80** | 2.113 |
+| **H=7** | **1D-CNN** | 1,895 | 7.793 | 14.00 | 1.7257 | 0.1275 | 0.1833 | 7,080.9 | 3.04 | 1.731 |
+
+**Phân tích đánh đổi Thời gian & Tài nguyên (Accuracy vs. Latency/Footprint):**
+- **Suy luận đơn lẻ 1 lần ($B=1, L=5$)**: **Linear Regression** nhanh nhất (`0.055–0.075 ms/mẫu`), tiếp theo là **1D-CNN** (`0.120–0.197 ms/mẫu`, nhanh gấp ~13–22x so với ARIMA), **LSTM** (`0.198–0.319 ms/mẫu`, ~4,641 mẫu/s ở $H=5$), còn **ARIMA(5,1,0)** tốn tới `2.236–2.651 ms/mẫu` do mỗi truy vấn $B=1$ phải chạy bộ lọc Kalman `apply(120p, refit=False)`.
+- **Đánh giá toàn tập Test (`~181–187` mẫu) & Dung lượng lưu trữ**: Cả LR, 1D-CNN và LSTM xử lý song song toàn bộ tập Test chỉ trong `0.2–3.9 ms` với checkpoint siêu nhẹ (`0.63–55.90 KB`). Ngược lại, **ARIMA(5,1,0)** cần `~1,194–1,202 ms` để cập nhật tuần tự `append(refit=False)` và tệp `.pkl` chiếm tới **`5,644.77 KB` (~5.51 MB)** vì phải tuần tự hóa ma trận hiệp phương sai trạng thái Kalman cùng chuỗi 866 phiên Train.
+- **Khuyến nghị triển khai thực tế**: Ở $H=7$, **LSTM** vừa đạt độ chính xác số 1 ($R^2 = 0.665$, $\text{MAE} = 1,707.14 \text{ VND}$), vừa gọn nhẹ (`55.90 KB` trên đĩa) và phản hồi tức thời chỉ **`0.255 ms/truy vấn`** trên CPU thông thường, phù hợp hoàn toàn cho ứng dụng thời gian thực như Streamlit `app.py`.
+- Biểu đồ tổng hợp 4 mặt bằng: [ctr_runtime_resource_benchmark.png](outputs/published/plots/ctr_runtime_resource_benchmark.png).
+
+### 3.6. Giao diện Tương tác Streamlit (`app.py`)
 - Khởi chạy qua `streamlit run app.py`.
-- Kết nối trực tiếp tới `outputs/published/models/registry.json` chứa trọng số thực tế của cả 4 mô hình ở $H \in \{1, 5, 7\}$ (Single-Split, Expanding CV, Rolling CV), phục vụ Backtest theo từng Origin trên Holdout Test và Live Forecast từ 5 phiên gần nhất (kèm cập nhật Yahoo Finance hoặc giả lập What-If 5 mức giá).
+- Kết nối trực tiếp tới `outputs/published/models/registry.json` chứa trọng số thực tế của cả 4 mô hình ở $H \in \{1, 5, 7\}$ (Single-Split, Expanding CV, Rolling CV), phục vụ Backtest theo từng Origin trên Holdout Test, đo trực tiếp thời gian 1 lần suy luận (`ms`) & dung lượng checkpoint khi dự báo, và Live Forecast từ 5 phiên gần nhất (kèm cập nhật Yahoo Finance hoặc giả lập What-If 5 mức giá).
