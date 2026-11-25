@@ -165,7 +165,9 @@ def run_eda(
     df: pd.DataFrame,
     manifest: SplitManifest,
     output_dir: Optional[Union[str, Path]] = None,
-    target_col: str = "Close"
+    target_col: str = "Close",
+    ticker: str = "CTR.VN",
+    currency: Optional[str] = None,
 ) -> EDAReport:
     """Execute complete exploratory data analysis strictly on the Train partition.
 
@@ -174,10 +176,13 @@ def run_eda(
         manifest: Locked SplitManifest.
         output_dir: Optional directory path to save high-resolution figures and json summary.
         target_col: Target column name (default: "Close").
+        ticker: Stock symbol label for figure titles (default: "CTR.VN").
+        currency: Currency unit label (auto-inferred as VND for *.VN, otherwise USD).
 
     Returns:
         EDAReport containing stationarity tests, descriptive stats, and figure paths.
     """
+    unit = currency or ("VND" if ticker.upper().endswith(".VN") else "USD")
     if target_col not in df.columns:
         raise DataQualityError(f"Target column '{target_col}' not found in DataFrame.")
 
@@ -229,18 +234,18 @@ def run_eda(
         roll_mean = train_series.rolling(window=20).mean()
         roll_std = train_series.rolling(window=20).std()
 
-        axes[0].plot(train_series.index, train_series.values, label=f"Train {target_col} Price (USD)", color="#1e40af", lw=1.6)
+        axes[0].plot(train_series.index, train_series.values, label=f"Train {target_col} Price ({unit})", color="#1e40af", lw=1.6)
         axes[0].plot(roll_mean.index, roll_mean.values, label="20-day Rolling Mean", color="#f59e0b", lw=1.4)
         axes[0].fill_between(roll_mean.index, roll_mean - 2 * roll_std, roll_mean + 2 * roll_std, color="#f59e0b", alpha=0.15, label="20-day ±2σ Band")
-        axes[0].set_title(f"Train Partition: Historical {target_col} Price (ADF p-value: {orig_adf.p_value:.4f})", fontsize=12, fontweight="bold")
-        axes[0].set_ylabel("Price (USD)")
+        axes[0].set_title(f"{ticker} Train Partition: Historical {target_col} Price (ADF p-value: {orig_adf.p_value:.4f})", fontsize=12, fontweight="bold")
+        axes[0].set_ylabel(f"Price ({unit})")
         axes[0].legend(loc="upper left")
         axes[0].grid(True, alpha=0.3)
 
         axes[1].plot(diff1_series.index, diff1_series.values, label=f"1st Difference Δ{target_col}", color="#059669", lw=1.2)
         axes[1].axhline(0, color="#6b7280", linestyle="--", alpha=0.7)
-        axes[1].set_title(f"Train Partition: 1st Differenced Series Δ{target_col} (ADF p-value: {diff_adf.p_value:.4e})", fontsize=12, fontweight="bold")
-        axes[1].set_ylabel("Δ Price (USD)")
+        axes[1].set_title(f"{ticker} Train Partition: 1st Differenced Series Δ{target_col} (ADF p-value: {diff_adf.p_value:.4e})", fontsize=12, fontweight="bold")
+        axes[1].set_ylabel(f"Δ Price ({unit})")
         axes[1].set_xlabel("Date")
         axes[1].legend(loc="upper left")
         axes[1].grid(True, alpha=0.3)
@@ -288,8 +293,8 @@ def run_eda(
         kde_x = np.linspace(train_series.min(), train_series.max(), 200)
         kde = stats.gaussian_kde(train_series.values)
         axes[0].plot(kde_x, kde(kde_x), color="#1d4ed8", lw=2, label="KDE")
-        axes[0].set_title(f"Train {target_col} Price Distribution (Full Width)", fontsize=11, fontweight="bold")
-        axes[0].set_xlabel("Price (USD)")
+        axes[0].set_title(f"{ticker} Train {target_col} Price Distribution (Full Width)", fontsize=11, fontweight="bold")
+        axes[0].set_xlabel(f"Price ({unit})")
         axes[0].set_ylabel("Density")
         axes[0].legend()
         axes[0].grid(True, alpha=0.3)
@@ -298,8 +303,8 @@ def run_eda(
         kde_diff_x = np.linspace(diff1_series.min(), diff1_series.max(), 200)
         kde_diff = stats.gaussian_kde(diff1_series.values)
         axes[1].plot(kde_diff_x, kde_diff(kde_diff_x), color="#047857", lw=2, label="KDE")
-        axes[1].set_title(f"1st Differenced Δ{target_col} Distribution (Full Width)", fontsize=11, fontweight="bold")
-        axes[1].set_xlabel("Δ Price (USD)")
+        axes[1].set_title(f"{ticker} 1st Differenced Δ{target_col} Distribution (Full Width)", fontsize=11, fontweight="bold")
+        axes[1].set_xlabel(f"Δ Price ({unit})")
         axes[1].set_ylabel("Density")
         axes[1].legend()
         axes[1].grid(True, alpha=0.3)
@@ -327,7 +332,7 @@ def run_eda(
         ax.set_yticks([])
         ax.set_xlim(0, len(df))
         ax.set_xlabel("Trading Session Index (Strict Chronological Time-based Split - No Shuffle)", fontsize=11, fontweight="bold")
-        ax.set_title("NVDA Time-Series Partition Timeline (Zero Data Leakage Boundary Lock)", fontsize=12, fontweight="bold")
+        ax.set_title(f"{ticker} Time-Series Partition Timeline (Zero Data Leakage Boundary Lock)", fontsize=12, fontweight="bold")
         ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.25), ncol=3, frameon=True)
 
         fig.tight_layout()
@@ -350,13 +355,13 @@ def run_eda(
         ax_p.axvspan(val_start_dt, test_start_dt, color="#f59e0b", alpha=0.10, label="Validation Partition")
         ax_p.axvspan(test_start_dt, df.index[-1], color="#10b981", alpha=0.10, label="Test Partition")
 
-        ax_p.plot(df.index, full_close, color="#1e293b", lw=1.2, label=f"NVDA {target_col}")
+        ax_p.plot(df.index, full_close, color="#1e293b", lw=1.2, label=f"{ticker} {target_col}")
         ax_p.plot(df.index, ma20, color="#f59e0b", lw=1.2, label="MA-20 (Fast Trend)")
         ax_p.plot(df.index, ma50, color="#8b5cf6", lw=1.4, label="MA-50 (Medium Trend)")
         ax_p.plot(df.index, ma200, color="#ef4444", lw=1.6, label="MA-200 (Long Trend)")
 
-        ax_p.set_title("NVDA Historical Stock Price with Moving Averages across Splits", fontsize=12, fontweight="bold")
-        ax_p.set_ylabel("Price (USD)")
+        ax_p.set_title(f"{ticker} Historical Stock Price with Moving Averages across Splits", fontsize=12, fontweight="bold")
+        ax_p.set_ylabel(f"Price ({unit})")
         ax_p.legend(loc="upper left")
         ax_p.grid(True, alpha=0.3)
 
@@ -389,9 +394,9 @@ def run_eda(
             x_line = np.linspace(x_lag.min(), x_lag.max(), 100)
             ax.plot(x_line, m * x_line + b_intercept, color="#ef4444", lw=1.8, label=f"Trend (r = {corr_val:.4f})")
 
-            ax.set_title(f"Train: Close(t) vs Close(t - {lag}) [Lag {lag} day{'s' if lag > 1 else ''}]", fontsize=11, fontweight="bold")
-            ax.set_xlabel(f"Close(t - {lag}) [USD]")
-            ax.set_ylabel("Close(t) [USD]")
+            ax.set_title(f"{ticker} Train: Close(t) vs Close(t - {lag}) [Lag {lag} day{'s' if lag > 1 else ''}]", fontsize=11, fontweight="bold")
+            ax.set_xlabel(f"Close(t - {lag}) [{unit}]")
+            ax.set_ylabel(f"Close(t) [{unit}]")
             ax.legend(loc="upper left")
             ax.grid(True, alpha=0.3)
 

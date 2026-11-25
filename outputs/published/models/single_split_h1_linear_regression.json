@@ -1,0 +1,31 @@
+{
+  "model_type": "LinearRegressionBaseline",
+  "ticker": "CTR.VN",
+  "lookback": 5,
+  "horizon": 1,
+  "tr_mean": 74908.24391196646,
+  "tr_std": 25036.84837098619,
+  "coef": [
+    [
+      -0.03142535784067682,
+      0.005033248118973321,
+      0.0016124084132752292,
+      -0.03888089211949555,
+      1.060111112520136
+    ]
+  ],
+  "intercept": [
+    0.0012016901595627563
+  ],
+  "metrics": {
+    "M\u00e3 CP": "CTR.VN",
+    "Lookback": "L=5",
+    "Horizon": "H=1",
+    "M\u00f4 H\u00ecnh": "Linear Regression",
+    "RMSE": 1204.709,
+    "MAE": 855.733,
+    "MAPE (%)": 1.18,
+    "R2": 0.928,
+    "DA (%)": 41.71
+  }
+}

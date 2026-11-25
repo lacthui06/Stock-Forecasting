@@ -119,8 +119,14 @@ def test_build_quantitative_features():
     }, index=dates)
 
     q_feat = build_quantitative_features(df)
-    assert q_feat.shape == (50, 6)
-    expected_cols = ["log_return", "intraday_body", "intraday_spread", "volume_ratio", "rsi_14_norm", "trend_dist_ma20"]
-    for col in expected_cols:
-        assert col in q_feat.columns
+    assert q_feat.shape == (50, 4)
+    expected_cols = ["log_return", "intraday_spread", "volume_ratio", "trend_dist_ma20"]
+    assert list(q_feat.columns) == expected_cols
     assert np.all(np.isfinite(q_feat.values))
+
+    q_feat_full = build_quantitative_features(df, reduced=False)
+    assert q_feat_full.shape == (50, 6)
+    expected_full_cols = ["log_return", "intraday_body", "intraday_spread", "volume_ratio", "rsi_14_norm", "trend_dist_ma20"]
+    for col in expected_full_cols:
+        assert col in q_feat_full.columns
+    assert np.all(np.isfinite(q_feat_full.values))

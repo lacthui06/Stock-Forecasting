@@ -1,0 +1,352 @@
+{
+  "single_split_h1": {
+    "Linear Regression": {
+      "path": "outputs/published/models/single_split_h1_linear_regression.json",
+      "sha256": "e59787231cbf770eebdc3e5c582450c078f41c6cc39411f4983d4fb5bd4b389d"
+    },
+    "ARIMA(5,1,0)": {
+      "path": "outputs/published/models/single_split_h1_arima.pkl",
+      "order": [
+        5,
+        1,
+        0
+      ],
+      "sha256": "7476510b6bc8951c13c7c901bcd4ee9d27c28ef14d4acd6fef429630490b4467",
+      "metrics": {
+        "Mã CP": "CTR.VN",
+        "Lookback": "L=5",
+        "Horizon": "H=1",
+        "Mô Hình": "ARIMA(5,1,0)",
+        "RMSE": 1212.075,
+        "MAE": 854.101,
+        "MAPE (%)": 1.18,
+        "R2": 0.927,
+        "DA (%)": 40.64
+      }
+    },
+    "LSTM": {
+      "path": "outputs/published/models/single_split_h1_lstm.pt",
+      "sha256": "166c5f044d6c500fd113dc528ec41c0eb2037de76f27f023777f153ff497c38a"
+    },
+    "1D-CNN": {
+      "path": "outputs/published/models/single_split_h1_cnn.pt",
+      "sha256": "05c3eb08978cffe71037b9a6b8e73a5817aba120f7ee48c9dbf224e54b5541f4"
+    }
+  },
+  "expanding_th1_h1": {
+    "Linear Regression": {
+      "path": "outputs/published/models/expanding_th1_h1_linear_regression.json",
+      "sha256": "c95edde80941b52b485010ea5ed7037c37941832af9623f43ac03c2c123851c5"
+    },
+    "ARIMA(5,1,0)": {
+      "path": "outputs/published/models/expanding_th1_h1_arima.pkl",
+      "order": [
+        5,
+        1,
+        0
+      ],
+      "sha256": "ea13938f49dd2756dda28e2aecfc2a0a2f29fb895378222fe0603325a1c6cc33",
+      "metrics": {
+        "Mã CP": "CTR.VN",
+        "Chiến Lược": "TH1: Cold Start",
+        "Fold": "Holdout Test",
+        "Mô Hình": "ARIMA(5,1,0)",
+        "RMSE": 1212.868,
+        "MAE": 855.716,
+        "R2": 0.927,
+        "DA (%)": 41.71
+      }
+    },
+    "LSTM": {
+      "path": "outputs/published/models/expanding_th1_h1_lstm.pt",
+      "sha256": "8cc7afde311bc5b048f2b9715932dfc9bc4b7f4697d2a543db1aa06ea1e96c50"
+    },
+    "1D-CNN": {
+      "path": "outputs/published/models/expanding_th1_h1_cnn.pt",
+      "sha256": "ce88b5735b5882e15b39394a881071240cf6bb804cc0b86cb06417ba4418a55c"
+    }
+  },
+  "expanding_th2_h1": {
+    "Linear Regression": {
+      "path": "outputs/published/models/expanding_th2_h1_linear_regression.json",
+      "sha256": "c95edde80941b52b485010ea5ed7037c37941832af9623f43ac03c2c123851c5"
+    },
+    "ARIMA(5,1,0)": {
+      "path": "outputs/published/models/expanding_th2_h1_arima.pkl",
+      "order": [
+        5,
+        1,
+        0
+      ],
+      "sha256": "ea13938f49dd2756dda28e2aecfc2a0a2f29fb895378222fe0603325a1c6cc33",
+      "metrics": {
+        "Mã CP": "CTR.VN",
+        "Chiến Lược": "TH1: Cold Start",
+        "Fold": "Holdout Test",
+        "Mô Hình": "ARIMA(5,1,0)",
+        "RMSE": 1212.868,
+        "MAE": 855.716,
+        "R2": 0.927,
+        "DA (%)": 41.71
+      }
+    },
+    "LSTM": {
+      "path": "outputs/published/models/expanding_th2_h1_lstm.pt",
+      "sha256": "c27e74383cc3930b0bd46b9848c65d260226ae0f4858d514d9cf41cde888fcb7"
+    },
+    "1D-CNN": {
+      "path": "outputs/published/models/expanding_th2_h1_cnn.pt",
+      "sha256": "218e616119d16f19ba54ff25c348c4b2a9e41d1b9edd650a361d55f1050247f7"
+    }
+  },
+  "rolling_th1_h1": {
+    "Linear Regression": {
+      "path": "outputs/published/models/rolling_th1_h1_linear_regression.json",
+      "sha256": "d688a090fe868bdc5021a5ca1f232d1fa1b523bb30eaaa564214aa78da38fead"
+    },
+    "ARIMA(5,1,0)": {
+      "path": "outputs/published/models/rolling_th1_h1_arima.pkl",
+      "order": [
+        5,
+        1,
+        0
+      ],
+      "sha256": "a6ea55166b594a3c4b437ee3db1172c02fcf84f955ecf3cfbaac36d5a9d844d6",
+      "metrics": {
+        "Mã CP": "CTR.VN",
+        "Chiến Lược": "TH1: Cold Start",
+        "Fold": "Holdout Test",
+        "Mô Hình": "ARIMA(5,1,0)",
+        "RMSE": 1214.428,
+        "MAE": 858.003,
+        "R2": 0.927,
+        "DA (%)": 43.32
+      }
+    },
+    "LSTM": {
+      "path": "outputs/published/models/rolling_th1_h1_lstm.pt",
+      "sha256": "0e9630d9ac728d387c49b99be525d1eaf266f496dc59622069f4169ba7c6292f"
+    },
+    "1D-CNN": {
+      "path": "outputs/published/models/rolling_th1_h1_cnn.pt",
+      "sha256": "8d9728e6c430787977f868691a32018bc2b189cff4068ccc6bd222db63353f6c"
+    }
+  },
+  "rolling_th2_h1": {
+    "Linear Regression": {
+      "path": "outputs/published/models/rolling_th2_h1_linear_regression.json",
+      "sha256": "d688a090fe868bdc5021a5ca1f232d1fa1b523bb30eaaa564214aa78da38fead"
+    },
+    "ARIMA(5,1,0)": {
+      "path": "outputs/published/models/rolling_th2_h1_arima.pkl",
+      "order": [
+        5,
+        1,
+        0
+      ],
+      "sha256": "a6ea55166b594a3c4b437ee3db1172c02fcf84f955ecf3cfbaac36d5a9d844d6",
+      "metrics": {
+        "Mã CP": "CTR.VN",
+        "Chiến Lược": "TH1: Cold Start",
+        "Fold": "Holdout Test",
+        "Mô Hình": "ARIMA(5,1,0)",
+        "RMSE": 1214.428,
+        "MAE": 858.003,
+        "R2": 0.927,
+        "DA (%)": 43.32
+      }
+    },
+    "LSTM": {
+      "path": "outputs/published/models/rolling_th2_h1_lstm.pt",
+      "sha256": "f4d4fee1eb7c453507e1db2958d3256d48928174d003050e927117d116525b3a"
+    },
+    "1D-CNN": {
+      "path": "outputs/published/models/rolling_th2_h1_cnn.pt",
+      "sha256": "b7dd05b743afd7e47b9990707058d27de36c2960d03574ed2d51c2bb23f5b61a"
+    }
+  },
+  "single_split_h5": {
+    "Linear Regression": {
+      "path": "outputs/published/models/single_split_h5_linear_regression.json",
+      "sha256": "a5912452d9c8fd59ca709ab0e715b71c6fecca8770bdcdcd57ef90ec27e82da8"
+    },
+    "ARIMA(5,1,0)": {
+      "path": "outputs/published/models/single_split_h5_arima.pkl",
+      "order": [
+        5,
+        1,
+        0
+      ],
+      "sha256": "faa1a7a7242f877cd05c28967b1cf846b21ce1a487794bfe001a647e0eafad42",
+      "metrics": {
+        "Mã CP": "CTR.VN",
+        "Lookback": "L=5",
+        "Horizon": "H=5",
+        "Mô Hình": "ARIMA(5,1,0)",
+        "RMSE": 2099.073,
+        "MAE": 1531.344,
+        "MAPE (%)": 2.11,
+        "R2": 0.755,
+        "DA (%)": 45.14
+      }
+    },
+    "LSTM": {
+      "path": "outputs/published/models/single_split_h5_lstm.pt",
+      "sha256": "603aef5a70f1e0ba8fa247ad1a1179961ec29277f74a461a5c42ae10f956493e"
+    },
+    "1D-CNN": {
+      "path": "outputs/published/models/single_split_h5_cnn.pt",
+      "sha256": "7b63810eb8746520c8000e1d0610ef8d3b4f96f9d0031541a1589398b8c8a958"
+    }
+  },
+  "expanding_th1_h5": {
+    "Linear Regression": {
+      "path": "outputs/published/models/expanding_th1_h5_linear_regression.json",
+      "sha256": "152a910b5ab5d0589c5f20014911c6d6a2cebc69dbd9f6be6779a7214be8ab03"
+    },
+    "ARIMA(5,1,0)": {
+      "path": "outputs/published/models/expanding_th1_h5_arima.pkl",
+      "order": [
+        5,
+        1,
+        0
+      ],
+      "sha256": "cb8ff2247d0efd373697fd5a4e44182f8eed8f9c3db289f3495c48bc912b0ed4",
+      "metrics": {
+        "RMSE": 2099.643,
+        "MAE": 1531.994,
+        "R2": 0.755,
+        "DA (%)": 45.46
+      }
+    },
+    "LSTM": {
+      "path": "outputs/published/models/expanding_th1_h5_lstm.pt",
+      "sha256": "28f9b7c5dbafcc3feaa4d21ea71b9c37c192e4bae53c0592b6024e253db067b3"
+    },
+    "1D-CNN": {
+      "path": "outputs/published/models/expanding_th1_h5_cnn.pt",
+      "sha256": "75b6b67a5bce1261d706f125d614a4c739f73705d74480220d1f0110b1ada7d9"
+    }
+  },
+  "rolling_th1_h5": {
+    "Linear Regression": {
+      "path": "outputs/published/models/rolling_th1_h5_linear_regression.json",
+      "sha256": "f3e4b7fa26cfe64f8a5a79c78f89b953b38b01e932bd5eab7d560ad02a3eca0d"
+    },
+    "ARIMA(5,1,0)": {
+      "path": "outputs/published/models/rolling_th1_h5_arima.pkl",
+      "order": [
+        5,
+        1,
+        0
+      ],
+      "sha256": "b7712f299276307cb80fddf4c9bb7aa9112c4255a30d05711fd5ff406cb875d5",
+      "metrics": {
+        "RMSE": 2098.385,
+        "MAE": 1529.848,
+        "R2": 0.755,
+        "DA (%)": 45.57
+      }
+    },
+    "LSTM": {
+      "path": "outputs/published/models/rolling_th1_h5_lstm.pt",
+      "sha256": "43237bbe283a74a67e3f623166adfc4fe1ce50b74fa5404392746de6ab68c1c2"
+    },
+    "1D-CNN": {
+      "path": "outputs/published/models/rolling_th1_h5_cnn.pt",
+      "sha256": "9720fe0b3dd648c0c6362999e17af2f59c4abd49cf10b7e3451be310dddef56e"
+    }
+  },
+  "single_split_h7": {
+    "Linear Regression": {
+      "path": "outputs/published/models/single_split_h7_linear_regression.json",
+      "sha256": "d12c81ecfbab37f7a8f18b0021fd0203896e1caaeaad7af8cb107414e4cb52ab"
+    },
+    "ARIMA(5,1,0)": {
+      "path": "outputs/published/models/single_split_h7_arima.pkl",
+      "order": [
+        5,
+        1,
+        0
+      ],
+      "sha256": "faa1a7a7242f877cd05c28967b1cf846b21ce1a487794bfe001a647e0eafad42",
+      "metrics": {
+        "Mã CP": "CTR.VN",
+        "Lookback": "L=5",
+        "Horizon": "H=7",
+        "Mô Hình": "ARIMA(5,1,0)",
+        "RMSE": 2411.392,
+        "MAE": 1736.698,
+        "MAPE (%)": 2.39,
+        "R2": 0.66,
+        "DA (%)": 45.15
+      }
+    },
+    "LSTM": {
+      "path": "outputs/published/models/single_split_h7_lstm.pt",
+      "sha256": "dd63c73fc7a59c857e1560b87756ba5b9b12506c5bfe2aa97b4b8a719f94c74f"
+    },
+    "1D-CNN": {
+      "path": "outputs/published/models/single_split_h7_cnn.pt",
+      "sha256": "63ec534805a55bc0fa66baf2c84a06324dffc0adaae97c60be7eb2f6bd014052"
+    }
+  },
+  "expanding_th1_h7": {
+    "Linear Regression": {
+      "path": "outputs/published/models/expanding_th1_h7_linear_regression.json",
+      "sha256": "0a923754fc9d08029e06bef74a487bcadedfa3ecde6da7d17c4d297a9eafc1f7"
+    },
+    "ARIMA(5,1,0)": {
+      "path": "outputs/published/models/expanding_th1_h7_arima.pkl",
+      "order": [
+        5,
+        1,
+        0
+      ],
+      "sha256": "cb8ff2247d0efd373697fd5a4e44182f8eed8f9c3db289f3495c48bc912b0ed4",
+      "metrics": {
+        "RMSE": 2411.814,
+        "MAE": 1737.255,
+        "R2": 0.66,
+        "DA (%)": 45.22
+      }
+    },
+    "LSTM": {
+      "path": "outputs/published/models/expanding_th1_h7_lstm.pt",
+      "sha256": "dd0841ce305a2a355156ba2834a26cae2bee0bc9e6f82a0c0dcc1351a06bc12e"
+    },
+    "1D-CNN": {
+      "path": "outputs/published/models/expanding_th1_h7_cnn.pt",
+      "sha256": "362ee17c57797843840fbc078d651c00b080b829f89798a7b3b0d4a503c7921d"
+    }
+  },
+  "rolling_th1_h7": {
+    "Linear Regression": {
+      "path": "outputs/published/models/rolling_th1_h7_linear_regression.json",
+      "sha256": "eafa6f651a0f5aad6c49a94354efb89ecf69143e5aa978bb5e6c93bae71bf994"
+    },
+    "ARIMA(5,1,0)": {
+      "path": "outputs/published/models/rolling_th1_h7_arima.pkl",
+      "order": [
+        5,
+        1,
+        0
+      ],
+      "sha256": "b7712f299276307cb80fddf4c9bb7aa9112c4255a30d05711fd5ff406cb875d5",
+      "metrics": {
+        "RMSE": 2411.158,
+        "MAE": 1735.176,
+        "R2": 0.66,
+        "DA (%)": 46.65
+      }
+    },
+    "LSTM": {
+      "path": "outputs/published/models/rolling_th1_h7_lstm.pt",
+      "sha256": "a86177dd1af2169ebc88420a65b0d3c8fa756e51c3f05ba78ea715a4eddeda37"
+    },
+    "1D-CNN": {
+      "path": "outputs/published/models/rolling_th1_h7_cnn.pt",
+      "sha256": "38826a60adafeea871d97c7421fc333f9470249b1e6dc5eb313b8408ae4e1b7e"
+    }
+  }
+}

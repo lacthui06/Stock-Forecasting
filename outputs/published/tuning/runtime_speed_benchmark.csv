@@ -1,7 +1,0 @@
-Model,Category,Train Time (ms),Test Inference (ms),Latency per Sample (us),Throughput (samples/s)
-Linear Regression (Ridge),Linear Machine Learning,23.56,0.164,0.87,1149285.0
-"Pure ARIMA(5,1,0)",Univariate Statistical,251.46,19.631,103.87,9628.0
-"Causal ARIMAX(5,1,0)",Multivariate Statistical,2044.63,26.384,139.6,7163.0
-Multivariate 1D-CNN,Deep Learning (PyTorch),2257.53,0.609,3.22,310373.0
-Multivariate BiLSTM,Deep Learning (PyTorch),10274.22,6.997,37.02,27013.0
-Attention-BiLSTM,Advanced Deep Learning,11059.42,6.813,36.05,27741.0

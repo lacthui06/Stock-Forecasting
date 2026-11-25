@@ -14,15 +14,19 @@ Dự án này tuân theo quy chuẩn kỹ thuật phần mềm và nghiên cứu
 - Trước khi nghiệm thu: Tuân thủ [.agents/checklists/pre_submission.md](.agents/checklists/pre_submission.md) (quy đổi chỉ số sang bài toán Hồi quy).
 
 ## 3. Quy ước định dạng bài toán (Regression Context)
-- **Target**: Giá đóng cửa (`Close`).
-- **Mã cổ phiếu chính**: `NVDA` (NVIDIA Corporation - Sàn NASDAQ).
-- **Lookback Window**: Mặc định 60 ngày (có thể tùy biến qua config).
-- **Forecast Horizon**: $k = 5$ ngày (đa bước).
+- **Target**: Giá đóng cửa (`Close`, đơn vị VND).
+- **Mã cổ phiếu duy nhất**: `CTR.VN` (Tổng Công ty CP Công trình Viettel - Sàn HOSE, biên độ trần/sàn $\pm 7\%$).
+- **Lookback Window**: Cố định $L = 5$ ngày giao dịch (1 tuần giao dịch trọn vẹn).
+- **Bộ đặc trưng rút gọn**: 4 đặc trưng định lượng trực giao dừng $I(0)$ (`log_return`, `intraday_spread`, `volume_ratio`, `trend_dist_ma20`).
+- **Forecast Horizons**: $H = 1$ (đơn bước, `03_modeling.ipynb`), $H = 5$ & $H = 7$ (đa bước, `04_multi_step_extension.ipynb`).
+- **4 Mô hình đối đầu**: `Linear Regression`, `ARIMA(5,1,0)`, `LSTM`, `1D-CNN`.
+- **2 Nhánh đánh giá chéo**: `main` (Expanding Window CV) và `rolling` (Fixed Rolling Window CV), áp dụng `TH1: Cold Start` và `TH2: Warm Start`.
+- **Giao diện tương tác (UI)**: Ứng dụng web Streamlit (`app.py`) tải checkpoint thực tế phục vụ Backtest và Live Forecast.
 - **Metrics chuẩn**: RMSE, MAE, MAPE (%), $R^2$ Score, Directional Accuracy (%).
 - **Visualizations bắt buộc**:
   - Actual vs Predicted Multi-step curves.
   - Residual Error Distribution.
-  - Training & Validation Loss curves.
+  - Performance Heatmap $R^2$ theo Fold và TH1/TH2.
 
 ## 4. Tài liệu tham chiếu kỹ thuật (Technical References)
 - Pipeline học sâu & chuỗi thời gian: [.agents/skills/time-series-dl-pipeline/SKILL.md](.agents/skills/time-series-dl-pipeline/SKILL.md).

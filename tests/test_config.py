@@ -10,8 +10,8 @@ def test_default_config_loading():
     assert cfg_path.exists()
     cfg = load_config(cfg_path)
     assert isinstance(cfg, AppConfig)
-    assert cfg.data.ticker == "NVDA"
-    assert cfg.data.lookback == 60
+    assert cfg.data.ticker == "CTR.VN"
+    assert cfg.data.lookback == 5
     assert cfg.data.horizon == 5
     assert cfg.training.batch_size == 32
     assert cfg.models.lstm.hidden_dim == 64

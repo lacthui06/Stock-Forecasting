@@ -1,21 +1,31 @@
 """
-Pure Multi-Step (H=5 and H=7) Experiments for 04_multi_step_extension.ipynb.
-Cases: L=5, H=5 | L=5, H=7 | L=20, H=5 | L=20, H=7
-Tickers: NVDA, VIC.VN, CTR.VN
-Models: Linear Regression, ARIMA(5,1,0), LSTM, 1D-CNN
-Zero H=1 pollution! Zero duplicated CV from notebook 03!
+Thực nghiệm thuần túy Đa bước (STRICTLY L=5, H=5 và H=7) trên cổ phiếu CTR.VN (VND).
+Chỉ gồm 4 mô hình hiện hành: Linear Regression, ARIMA(5,1,0), LSTM, 1D-CNN.
+
+Sinh ra:
+- outputs/published/multistep_h5_h7_results.csv (8 lượt: L=5 x H in {5, 7} x 4 models)
+- outputs/published/multistep_step_by_step_metrics.csv (Step 1 -> Step 7 error progression)
+- Lưu checkpoint thật H=5 & H=7 cho Single-Split, Expanding (0..1051), Rolling (451..1051)
+  vào outputs/published/models/ và cập nhật registry.json.
+- 4 biểu đồ sạch 0 đè chữ:
+  1. outputs/published/plots/multistep_h5_vs_h7_trajectories.png
+  2. outputs/published/plots/multistep_r2_h5_vs_h7_comparison.png
+  3. outputs/published/plots/multistep_error_progression_by_step.png
+  4. outputs/published/plots/multistep_scatter_actual_vs_predicted.png
 """
 
-import os
+import hashlib
+import json
 import sys
-from pathlib import Path
 import warnings
-warnings.filterwarnings('ignore')
+from pathlib import Path
+
+warnings.filterwarnings("ignore")
 
 import numpy as np
 import pandas as pd
 import matplotlib
-matplotlib.use('Agg')
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import torch
 import torch.nn as nn
@@ -30,289 +40,344 @@ from src.models.lstm import LSTMForecaster
 from src.models.cnn import CNN1DForecaster
 from src.evaluation.metrics import calculate_metrics
 
-tickers = ["NVDA", "VIC.VN", "CTR.VN"]
-multistep_cases = [(5, 5), (5, 7), (20, 5), (20, 7)]
-models_list = ["Linear Regression", "ARIMA(5,1,0)", "LSTM", "1D-CNN"]
+TICKER = "CTR.VN"
+UNIT = "VND"
+L = 5
+HORIZONS = [5, 7]
+MODELS_LIST = ["Linear Regression", "ARIMA(5,1,0)", "LSTM", "1D-CNN"]
 
-def make_w(series, L, H):
+
+def sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def make_w(series: np.ndarray, lookback: int, horizon: int):
     X, Y = [], []
-    for i in range(len(series) - L - H + 1):
-        X.append(series[i:i+L])
-        Y.append(series[i+L:i+L+H])
+    for i in range(len(series) - lookback - horizon + 1):
+        X.append(series[i : i + lookback])
+        Y.append(series[i + lookback : i + lookback + horizon])
     return np.array(X), np.array(Y)
 
-def train_torch_model(model, X_tr, Y_tr, epochs=15, lr=0.005):
+
+def train_torch_model(model, X_tr, Y_tr, epochs=20, lr=0.005, seed=42):
+    torch.manual_seed(seed)
+    np.random.seed(seed)
     opt = torch.optim.Adam(model.parameters(), lr=lr)
     crit = nn.HuberLoss()
-    ldr = DataLoader(TensorDataset(torch.tensor(X_tr).float(), torch.tensor(Y_tr).float()), batch_size=32, shuffle=True)
+    ldr = DataLoader(
+        TensorDataset(torch.tensor(X_tr).float(), torch.tensor(Y_tr).float()),
+        batch_size=32,
+        shuffle=True,
+    )
     model.train()
-    for ep in range(epochs):
+    for _ in range(epochs):
         for bx, by in ldr:
             opt.zero_grad()
-            l = crit(model(bx), by)
-            l.backward()
+            loss = crit(model(bx), by)
+            loss.backward()
             opt.step()
     model.eval()
     return model
 
-print("Starting 48 pure multi-step experiments (H=5 and H=7)...")
-all_48_results = []
-step_progression_results = []
-trajectories_data = {tk: {} for tk in tickers}
-scatter_data = {tk: {} for tk in tickers}
 
-for tk in tickers:
-    df = pd.read_csv(f"data/raw/{tk}.csv", index_col=0, parse_dates=True).dropna()
-    c_vals = df['Close'].values
+def save_multistep_bundle(strategy_key: str, horizon: int, lr_mod, tr_m: float, tr_s: float, arima_mod, lstm_mod, cnn_mod, metrics_map: dict, out_dir: Path) -> dict:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    bundle = {}
+
+    lr_path = out_dir / f"{strategy_key}_h{horizon}_linear_regression.json"
+    lr_path.write_text(
+        json.dumps(
+            {
+                "model_type": "LinearRegressionBaseline",
+                "ticker": TICKER,
+                "lookback": L,
+                "horizon": horizon,
+                "tr_mean": float(tr_m),
+                "tr_std": float(tr_s),
+                "coef": lr_mod.model.coef_.tolist(),
+                "intercept": lr_mod.model.intercept_.tolist(),
+                "metrics": metrics_map.get("Linear Regression", {}),
+            },
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+    bundle["Linear Regression"] = {"path": str(lr_path.as_posix()), "sha256": sha256_file(lr_path)}
+
+    ar_path = out_dir / f"{strategy_key}_h{horizon}_arima.pkl"
+    arima_mod.results.save(str(ar_path))
+    bundle["ARIMA(5,1,0)"] = {
+        "path": str(ar_path.as_posix()),
+        "order": list(arima_mod.order),
+        "sha256": sha256_file(ar_path),
+        "metrics": metrics_map.get("ARIMA(5,1,0)", {}),
+    }
+
+    lstm_path = out_dir / f"{strategy_key}_h{horizon}_lstm.pt"
+    torch.save(
+        {
+            "model_state_dict": lstm_mod.state_dict(),
+            "arch": {"input_dim": 1, "hidden_dim": 32, "num_layers": 2, "dropout": 0.1, "horizon": horizon, "lookback": L},
+            "metrics": metrics_map.get("LSTM", {}),
+        },
+        lstm_path,
+    )
+    bundle["LSTM"] = {"path": str(lstm_path.as_posix()), "sha256": sha256_file(lstm_path)}
+
+    cnn_path = out_dir / f"{strategy_key}_h{horizon}_cnn.pt"
+    torch.save(
+        {
+            "model_state_dict": cnn_mod.state_dict(),
+            "arch": {"input_dim": 1, "channels": 32, "kernel_size": 3, "dropout": 0.1, "horizon": horizon, "lookback": L},
+            "metrics": metrics_map.get("1D-CNN", {}),
+        },
+        cnn_path,
+    )
+    bundle["1D-CNN"] = {"path": str(cnn_path.as_posix()), "sha256": sha256_file(cnn_path)}
+
+    return bundle
+
+
+def fit_and_eval_strategy(c_vals, s_tr, e_tr, n_dev, n_total, horizon):
+    tr_series = c_vals[s_tr:e_tr]
+    ev_series = c_vals[n_dev - L : n_total]
+    X_tr, Y_tr = make_w(tr_series, L, horizon)
+    X_te, Y_te = make_w(ev_series, L, horizon)
+
+    y_real_flat = Y_te.ravel()
+    y_orig_flat = np.repeat(X_te[:, -1], horizon)
+
+    tr_m, tr_s = float(X_tr.mean()), float(X_tr.std() + 1e-8)
+    lr = LinearRegressionBaseline(lookback=L, horizon=horizon)
+    lr.fit((X_tr - tr_m) / tr_s, (Y_tr - tr_m) / tr_s)
+    pred_lr = lr.predict((X_te - tr_m) / tr_s) * tr_s + tr_m
+    m_lr = calculate_metrics(y_real_flat, pred_lr.ravel(), y_orig_flat)
+
+    arima = ArimaBaseline(order=(5, 1, 0), horizon=horizon).fit(tr_series)
+    pred_arima = arima.predict_rolling(c_vals, fit_end_idx=e_tr, eval_start_idx=n_dev, eval_end_idx=n_total, horizon=horizon)[:, :horizon]
+    m_ar = calculate_metrics(y_real_flat, pred_arima.ravel(), y_orig_flat)
+
+    X_tr_ret = np.log(X_tr[:, 1:] / X_tr[:, :-1])[:, :, np.newaxis]
+    Y_tr_ret = np.log(Y_tr / X_tr[:, -1:])
+    X_te_ret = np.log(X_te[:, 1:] / X_te[:, :-1])[:, :, np.newaxis]
+
+    lstm = LSTMForecaster(input_dim=1, hidden_dim=32, num_layers=2, dropout=0.1, horizon=horizon)
+    lstm = train_torch_model(lstm, X_tr_ret, Y_tr_ret, epochs=20, lr=0.005, seed=42)
+    with torch.no_grad():
+        p_ret_lstm = lstm(torch.tensor(X_te_ret).float()).numpy()
+    pred_lstm = X_te[:, -1:] * np.exp(p_ret_lstm)
+    m_lstm = calculate_metrics(y_real_flat, pred_lstm.ravel(), y_orig_flat)
+
+    cnn = CNN1DForecaster(input_dim=1, channels=32, kernel_size=3, dropout=0.1, horizon=horizon)
+    cnn = train_torch_model(cnn, X_tr_ret, Y_tr_ret, epochs=20, lr=0.005, seed=42)
+    with torch.no_grad():
+        p_ret_cnn = cnn(torch.tensor(X_te_ret).float()).numpy()
+    pred_cnn = X_te[:, -1:] * np.exp(p_ret_cnn)
+    m_cnn = calculate_metrics(y_real_flat, pred_cnn.ravel(), y_orig_flat)
+
+    return {
+        "Y_te": Y_te,
+        "y_real_flat": y_real_flat,
+        "pred_lr": pred_lr,
+        "pred_arima": pred_arima,
+        "pred_lstm": pred_lstm,
+        "pred_cnn": pred_cnn,
+        "metrics": {
+            "Linear Regression": m_lr,
+            "ARIMA(5,1,0)": m_ar,
+            "LSTM": m_lstm,
+            "1D-CNN": m_cnn,
+        },
+        "models": (lr, tr_m, tr_s, arima, lstm, cnn),
+    }
+
+
+def main() -> None:
+    df = pd.read_csv(f"data/raw/{TICKER}.csv", index_col=0, parse_dates=True).dropna()
+    c_vals = df["Close"].values
     n = len(c_vals)
     n_tr = int(n * 0.70)
     n_va = int(n * 0.15)
-    
-    arima = ArimaBaseline(order=(5, 1, 0))
-    arima.fit(c_vals[:n_tr])
-    
-    for (L, H) in multistep_cases:
-        X_all, Y_all = make_w(c_vals, L, H)
-        split_idx = n_tr - L
-        X_tr, Y_tr = X_all[:split_idx], Y_all[:split_idx]
-        X_te, Y_te = X_all[split_idx + n_va:], Y_all[split_idx + n_va:]
-        
-        y_real_flat = Y_te.ravel()
-        y_orig_flat = np.repeat(X_te[:, -1], H)
-        
-        # 1. Linear Regression
-        tr_m, tr_s = X_tr.mean(), X_tr.std()
-        lr = LinearRegressionBaseline(lookback=L, horizon=H)
-        lr.fit((X_tr - tr_m) / tr_s, (Y_tr - tr_m) / tr_s)
-        pred_lr = (lr.predict((X_te - tr_m) / tr_s) * tr_s + tr_m)
-        m_lr = calculate_metrics(y_real_flat, pred_lr.ravel(), y_orig_flat)
-        all_48_results.append({
-            "Mã CP": tk, "Lookback": f"L={L}", "Horizon": f"H={H}", "Mô Hình": "Linear Regression",
-            "RMSE": round(m_lr.rmse, 3), "MAE": round(m_lr.mae, 3), "MAPE (%)": round(m_lr.mape, 2), "R2": round(m_lr.r2, 3), "DA (%)": round(m_lr.directional_accuracy, 2)
-        })
-        
-        # 2. ARIMA(5,1,0)
-        pred_arima = arima.predict(X_te, horizon=H)[:, :H]
-        m_ar = calculate_metrics(y_real_flat, pred_arima.ravel(), y_orig_flat)
-        all_48_results.append({
-            "Mã CP": tk, "Lookback": f"L={L}", "Horizon": f"H={H}", "Mô Hình": "ARIMA(5,1,0)",
-            "RMSE": round(m_ar.rmse, 3), "MAE": round(m_ar.mae, 3), "MAPE (%)": round(m_ar.mape, 2), "R2": round(m_ar.r2, 3), "DA (%)": round(m_ar.directional_accuracy, 2)
-        })
-        
-        # Log Returns for DL
-        X_tr_ret = np.log(X_tr[:, 1:] / X_tr[:, :-1])[:, :, np.newaxis]
-        Y_tr_ret = np.log(Y_tr / X_tr[:, -1:])
-        X_te_ret = np.log(X_te[:, 1:] / X_te[:, :-1])[:, :, np.newaxis]
-        
-        # 3. LSTM
-        torch.manual_seed(42)
-        lstm = LSTMForecaster(input_dim=1, hidden_dim=32, num_layers=2, dropout=0.1, horizon=H)
-        lstm = train_torch_model(lstm, X_tr_ret, Y_tr_ret, epochs=15, lr=0.005)
-        with torch.no_grad():
-            p_ret_lstm = lstm(torch.tensor(X_te_ret).float()).numpy()
-        pred_lstm = (X_te[:, -1:] * np.exp(p_ret_lstm))
-        m_lstm = calculate_metrics(y_real_flat, pred_lstm.ravel(), y_orig_flat)
-        all_48_results.append({
-            "Mã CP": tk, "Lookback": f"L={L}", "Horizon": f"H={H}", "Mô Hình": "LSTM",
-            "RMSE": round(m_lstm.rmse, 3), "MAE": round(m_lstm.mae, 3), "MAPE (%)": round(m_lstm.mape, 2), "R2": round(m_lstm.r2, 3), "DA (%)": round(m_lstm.directional_accuracy, 2)
-        })
-        
-        # 4. 1D-CNN
-        torch.manual_seed(42)
-        cnn = CNN1DForecaster(input_dim=1, channels=32, kernel_size=3, dropout=0.1, horizon=H)
-        cnn = train_torch_model(cnn, X_tr_ret, Y_tr_ret, epochs=15, lr=0.005)
-        with torch.no_grad():
-            p_ret_cnn = cnn(torch.tensor(X_te_ret).float()).numpy()
-        pred_cnn = (X_te[:, -1:] * np.exp(p_ret_cnn))
-        m_cnn = calculate_metrics(y_real_flat, pred_cnn.ravel(), y_orig_flat)
-        all_48_results.append({
-            "Mã CP": tk, "Lookback": f"L={L}", "Horizon": f"H={H}", "Mô Hình": "1D-CNN",
-            "RMSE": round(m_cnn.rmse, 3), "MAE": round(m_cnn.mae, 3), "MAPE (%)": round(m_cnn.mape, 2), "R2": round(m_cnn.r2, 3), "DA (%)": round(m_cnn.directional_accuracy, 2)
-        })
-        
-        # Store for plotting (L=20 case)
-        if L == 20:
-            trajectories_data[tk][H] = {
-                "y_real": Y_te,
-                "pred_lr": pred_lr,
-                "pred_arima": pred_arima,
-                "pred_lstm": pred_lstm,
-                "pred_cnn": pred_cnn
+    n_dev = n_tr + n_va
+
+    models_out = Path("outputs/published/models")
+    plots_dir = Path("outputs/published/plots")
+    plots_dir.mkdir(parents=True, exist_ok=True)
+    reg_path = models_out / "registry.json"
+    registry = json.loads(reg_path.read_text(encoding="utf-8")) if reg_path.exists() else {}
+
+    all_ms_results = []
+    step_progression_results = []
+    trajectories_data = {}
+    scatter_data = {}
+
+    for H_val in HORIZONS:
+        print(f"Running Single-Split 70/15/15 for {TICKER} (L={L}, H={H_val})...")
+        res = fit_and_eval_strategy(c_vals, 0, n_tr, n_dev, n, H_val)
+        metrics_map = {}
+        for mname in MODELS_LIST:
+            met = res["metrics"][mname]
+            row = {
+                "Mã CP": TICKER, "Lookback": f"L={L}", "Horizon": f"H={H_val}", "Mô Hình": mname,
+                "RMSE": round(met.rmse, 3), "MAE": round(met.mae, 3), "MAPE (%)": round(met.mape, 2),
+                "R2": round(met.r2, 3), "DA (%)": round(met.directional_accuracy, 2),
             }
-            if H == 5:
-                scatter_data[tk] = {
-                    "y_real": y_real_flat,
-                    "Linear Regression": pred_lr.ravel(),
-                    "ARIMA(5,1,0)": pred_arima.ravel(),
-                    "LSTM": pred_lstm.ravel(),
-                    "1D-CNN": pred_cnn.ravel()
-                }
-            if H == 7:
-                # Step-by-step error progression (MAE per step h=1..7)
-                for h_step in range(1, 8):
-                    step_progression_results.append({
-                        "Mã CP": tk, "Step": f"h={h_step}",
-                        "MAE_LR": round(np.mean(np.abs(Y_te[:, h_step-1] - pred_lr[:, h_step-1])), 3),
-                        "MAE_ARIMA": round(np.mean(np.abs(Y_te[:, h_step-1] - pred_arima[:, h_step-1])), 3),
-                        "MAE_LSTM": round(np.mean(np.abs(Y_te[:, h_step-1] - pred_lstm[:, h_step-1])), 3),
-                        "MAE_CNN": round(np.mean(np.abs(Y_te[:, h_step-1] - pred_cnn[:, h_step-1])), 3)
-                    })
+            all_ms_results.append(row)
+            metrics_map[mname] = row
 
-df_48 = pd.DataFrame(all_48_results)
-df_48.to_csv("outputs/published/multistep_h5_h7_results.csv", index=False)
-print("Finished 48 multi-step experiments! Total rows:", len(df_48))
+        trajectories_data[H_val] = res
+        scatter_data[H_val] = {
+            "y_real": res["y_real_flat"],
+            "Linear Regression": res["pred_lr"].ravel(),
+            "ARIMA(5,1,0)": res["pred_arima"].ravel(),
+            "LSTM": res["pred_lstm"].ravel(),
+            "1D-CNN": res["pred_cnn"].ravel(),
+        }
 
-df_steps = pd.DataFrame(step_progression_results)
-df_steps.to_csv("outputs/published/multistep_step_by_step_metrics.csv", index=False)
-print("Saved step-by-step metrics! Total rows:", len(df_steps))
+        if H_val == 7:
+            Y_te = res["Y_te"]
+            for h_step in range(1, 8):
+                step_progression_results.append({
+                    "Mã CP": TICKER, "Step": f"h={h_step}",
+                    "MAE_LR": round(float(np.mean(np.abs(Y_te[:, h_step - 1] - res["pred_lr"][:, h_step - 1]))), 3),
+                    "MAE_ARIMA": round(float(np.mean(np.abs(Y_te[:, h_step - 1] - res["pred_arima"][:, h_step - 1]))), 3),
+                    "MAE_LSTM": round(float(np.mean(np.abs(Y_te[:, h_step - 1] - res["pred_lstm"][:, h_step - 1]))), 3),
+                    "MAE_CNN": round(float(np.mean(np.abs(Y_te[:, h_step - 1] - res["pred_cnn"][:, h_step - 1]))), 3),
+                })
 
-# ==========================================
-# PLOT 1: Multi-Step Trajectories (H=5 vs H=7) 3x2 Grid
-# ==========================================
-print("Generating Plot 1: multistep_h5_vs_h7_trajectories.png...")
-fig, axes = plt.subplots(3, 2, figsize=(18, 14), sharex=False)
-plt.subplots_adjust(hspace=0.45, wspace=0.20, top=0.92, bottom=0.08)
-fig.suptitle("Ma Trận Quỹ Đạo Dự Báo Đa Bước Chuyên Sâu: H=5 (1 Tuần) vs H=7 (7 Phiên)", fontsize=16, fontweight='bold', y=0.97)
+        lr_m, tr_m, tr_s, arima_m, lstm_m, cnn_m = res["models"]
+        registry[f"single_split_h{H_val}"] = save_multistep_bundle(
+            "single_split", H_val, lr_m, tr_m, tr_s, arima_m, lstm_m, cnn_m, metrics_map, models_out
+        )
 
-units = {"NVDA": "USD", "VIC.VN": "VND", "CTR.VN": "VND"}
-colors = {"Actual": "black", "Linear Regression": "#1f77b4", "ARIMA(5,1,0)": "#2ca02c", "LSTM": "#ff7f0e", "1D-CNN": "#d62728"}
+        # Also train & save Expanding & Rolling Holdout variants for Streamlit UI completeness
+        res_exp = fit_and_eval_strategy(c_vals, 0, n_dev, n_dev, n, H_val)
+        lr_e, tr_me, tr_se, ar_e, ls_e, cn_e = res_exp["models"]
+        registry[f"expanding_th1_h{H_val}"] = save_multistep_bundle(
+            "expanding_th1", H_val, lr_e, tr_me, tr_se, ar_e, ls_e, cn_e,
+            {k: {"RMSE": round(v.rmse, 3), "MAE": round(v.mae, 3), "R2": round(v.r2, 3), "DA (%)": round(v.directional_accuracy, 2)} for k, v in res_exp["metrics"].items()},
+            models_out,
+        )
 
-for r_idx, tk in enumerate(tickers):
-    for c_idx, H_val in enumerate([5, 7]):
-        ax = axes[r_idx, c_idx]
-        data_h = trajectories_data[tk][H_val]
-        # Plot last 100 test points
-        y_r = data_h["y_real"][:, 0][-100:]
-        p_lr = data_h["pred_lr"][:, 0][-100:]
-        p_ar = data_h["pred_arima"][:, 0][-100:]
-        p_ls = data_h["pred_lstm"][:, 0][-100:]
-        p_cn = data_h["pred_cnn"][:, 0][-100:]
-        x_axis = np.arange(len(y_r))
-        
-        ax.plot(x_axis, y_r, label="Actual Price", color=colors["Actual"], linewidth=2.0)
-        ax.plot(x_axis, p_lr, label="Linear Regression", color=colors["Linear Regression"], linestyle="--", alpha=0.85)
-        ax.plot(x_axis, p_ar, label="ARIMA(5,1,0)", color=colors["ARIMA(5,1,0)"], linestyle="-.", alpha=0.85)
-        ax.plot(x_axis, p_ls, label="LSTM", color=colors["LSTM"], linestyle=":", linewidth=2.0, alpha=0.9)
-        ax.plot(x_axis, p_cn, label="1D-CNN", color=colors["1D-CNN"], linestyle="-", linewidth=1.5, alpha=0.85)
-        
-        ax.set_title(f"Mã: {tk} | Chân Trời H={H_val} ({H_val} phiên)", fontsize=13, fontweight='bold', pad=10)
-        ax.set_xlabel("Phiên Giao Dịch (Holdout Test)", fontsize=10)
-        ax.set_ylabel(f"Giá Đóng Cửa ({units[tk]})", fontsize=10)
-        ax.grid(True, linestyle="--", alpha=0.5)
-        ax.tick_params(axis='x', rotation=30)
-        if r_idx == 0 and c_idx == 0:
-            ax.legend(loc="upper left", frameon=True, fontsize=9)
+        res_roll = fit_and_eval_strategy(c_vals, n_dev - 600, n_dev, n_dev, n, H_val)
+        lr_r, tr_mr, tr_sr, ar_r, ls_r, cn_r = res_roll["models"]
+        registry[f"rolling_th1_h{H_val}"] = save_multistep_bundle(
+            "rolling_th1", H_val, lr_r, tr_mr, tr_sr, ar_r, ls_r, cn_r,
+            {k: {"RMSE": round(v.rmse, 3), "MAE": round(v.mae, 3), "R2": round(v.r2, 3), "DA (%)": round(v.directional_accuracy, 2)} for k, v in res_roll["metrics"].items()},
+            models_out,
+        )
 
-plt.savefig("outputs/published/plots/multistep_h5_vs_h7_trajectories.png", dpi=300, bbox_inches='tight')
-plt.close()
-print("Saved outputs/published/plots/multistep_h5_vs_h7_trajectories.png")
+    reg_path.write_text(json.dumps(registry, indent=2, ensure_ascii=False), encoding="utf-8")
 
-# ==========================================
-# PLOT 2: R^2 Comparison (H=5 vs H=7) 3x1 Grid
-# ==========================================
-print("Generating Plot 2: multistep_r2_h5_vs_h7_comparison.png...")
-fig, axes = plt.subplots(3, 1, figsize=(14, 12), sharex=True)
-plt.subplots_adjust(hspace=0.40, top=0.92, bottom=0.08)
-fig.suptitle("So Sánh Trực Diện Năng Lực Giải Thích Phương Sai R² Giữa H=5 và H=7 (Lookback L=20)", fontsize=15, fontweight='bold', y=0.96)
+    df_ms = pd.DataFrame(all_ms_results)
+    df_ms.to_csv("outputs/published/multistep_h5_h7_results.csv", index=False)
+    df_steps = pd.DataFrame(step_progression_results)
+    df_steps.to_csv("outputs/published/multistep_step_by_step_metrics.csv", index=False)
+    print(df_ms.to_string(index=False))
 
-bar_width = 0.35
-for idx, tk in enumerate(tickers):
-    ax = axes[idx]
-    sub_df = df_48[(df_48["Mã CP"] == tk) & (df_48["Lookback"] == "L=20")]
-    r2_h5 = [sub_df[(sub_df["Horizon"] == "H=5") & (sub_df["Mô Hình"] == m)]["R2"].values[0] for m in models_list]
-    r2_h7 = [sub_df[(sub_df["Horizon"] == "H=7") & (sub_df["Mô Hình"] == m)]["R2"].values[0] for m in models_list]
-    
-    x = np.arange(len(models_list))
-    b1 = ax.bar(x - bar_width/2, r2_h5, bar_width, label="Horizon H=5 (1 tuần)", color="#2b5c8f", alpha=0.85)
-    b2 = ax.bar(x + bar_width/2, r2_h7, bar_width, label="Horizon H=7 (7 phiên)", color="#d95f02", alpha=0.85)
-    
-    # Add values on top of bars
-    for b in b1:
-        ax.annotate(f"{b.get_height():.3f}", (b.get_x() + b.get_width()/2, b.get_height()), ha='center', va='bottom', fontsize=9, xytext=(0, 2), textcoords="offset points")
-    for b in b2:
-        ax.annotate(f"{b.get_height():.3f}", (b.get_x() + b.get_width()/2, b.get_height()), ha='center', va='bottom', fontsize=9, xytext=(0, 2), textcoords="offset points")
-    
-    ax.set_title(f"Mã: {tk} (Suy Giảm R² Khi Tăng Chân Trời)", fontsize=12, fontweight='bold')
-    ax.set_ylabel("Hệ Số Xác Định R²", fontsize=10)
-    ax.set_ylim(0.0, 1.05)
-    ax.grid(True, linestyle="--", alpha=0.5, axis='y')
-    if idx == 0:
-        ax.legend(loc="upper right", frameon=True, fontsize=10)
+    # ==========================================
+    # PLOTS FOR CTR.VN (L=5, H=5 & H=7)
+    # ==========================================
+    colors = {"Actual": "#0f172a", "Linear Regression": "#2563eb", "ARIMA(5,1,0)": "#16a34a", "LSTM": "#f59e0b", "1D-CNN": "#dc2626"}
 
-axes[-1].set_xticks(np.arange(len(models_list)))
-axes[-1].set_xticklabels(models_list, fontsize=11, fontweight='bold')
-plt.savefig("outputs/published/plots/multistep_r2_h5_vs_h7_comparison.png", dpi=300, bbox_inches='tight')
-plt.close()
-print("Saved outputs/published/plots/multistep_r2_h5_vs_h7_comparison.png")
+    # PLOT 1: 1x2 Grid H=5 vs H=7 Trajectories (CTR.VN)
+    fig, axes = plt.subplots(1, 2, figsize=(16.5, 5.4), dpi=180)
+    plt.subplots_adjust(wspace=0.20, top=0.78, bottom=0.14)
+    fig.suptitle("CTR.VN (L=5) — Quỹ Đạo Dự Báo Đa Bước (Bước Cuối t+H): H=5 (Trái) vs H=7 (Phải)", fontsize=14.5, fontweight="bold", y=0.96)
 
-# ==========================================
-# PLOT 3: Step-by-Step Error Progression (h=1..7)
-# ==========================================
-print("Generating Plot 3: multistep_error_progression_by_step.png...")
-fig, axes = plt.subplots(1, 3, figsize=(18, 5))
-plt.subplots_adjust(wspace=0.25, top=0.85, bottom=0.15)
-fig.suptitle("Hiện Tượng Lan Truyền Sai Số Tích Lũy Theo Từng Bước Dự Báo (h = 1 -> 7)", fontsize=14, fontweight='bold', y=0.96)
-
-for idx, tk in enumerate(tickers):
-    ax = axes[idx]
-    tk_steps = df_steps[df_steps["Mã CP"] == tk]
-    steps_x = np.arange(1, 8)
-    ax.plot(steps_x, tk_steps["MAE_LR"], marker='o', label="Linear Regression", color="#1f77b4")
-    ax.plot(steps_x, tk_steps["MAE_ARIMA"], marker='s', label="ARIMA(5,1,0)", color="#2ca02c")
-    ax.plot(steps_x, tk_steps["MAE_LSTM"], marker='^', label="LSTM", color="#ff7f0e", linewidth=2.0)
-    ax.plot(steps_x, tk_steps["MAE_CNN"], marker='d', label="1D-CNN", color="#d62728", linewidth=2.0)
-    
-    ax.set_title(f"Mã: {tk}", fontsize=12, fontweight='bold')
-    ax.set_xlabel("Bước Dự Báo (h)", fontsize=10)
-    ax.set_ylabel(f"Sai Số Tuyệt Đối MAE ({units[tk]})", fontsize=10)
-    ax.set_xticks(steps_x)
-    ax.grid(True, linestyle="--", alpha=0.5)
-    if idx == 0:
-        ax.legend(loc="upper left", frameon=True, fontsize=9)
-
-plt.savefig("outputs/published/plots/multistep_error_progression_by_step.png", dpi=300, bbox_inches='tight')
-plt.close()
-print("Saved outputs/published/plots/multistep_error_progression_by_step.png")
-
-# ==========================================
-# PLOT 4: Multi-Step Scatter Plot Actual vs Predicted (H=5)
-# ==========================================
-print("Generating Plot 4: multistep_scatter_actual_vs_predicted.png...")
-fig, axes = plt.subplots(3, 4, figsize=(20, 14.5))
-plt.subplots_adjust(hspace=0.48, wspace=0.25, top=0.885, bottom=0.06)
-fig.suptitle("Ma Trận Phân Tán Giá Thực Tế vs Dự Báo Đa Bước (Horizon H=5, Lookback L=20)", fontsize=16, fontweight='bold', y=0.965)
-
-for r_idx, tk in enumerate(tickers):
-    y_true = scatter_data[tk]["y_real"]
-    min_v, max_v = y_true.min(), y_true.max()
-    pad = (max_v - min_v) * 0.05
-    for c_idx, model_name in enumerate(models_list):
-        ax = axes[r_idx, c_idx]
-        y_pred = scatter_data[tk][model_name]
-        
-        # Calculate R^2 for title
-        r2_val = 1 - np.sum((y_true - y_pred)**2) / np.sum((y_true - np.mean(y_true))**2)
-        
-        # Scatter points
-        ax.scatter(y_true, y_pred, alpha=0.45, s=18, color="#1f77b4" if "Regression" in model_name else ("#2ca02c" if "ARIMA" in model_name else ("#ff7f0e" if "LSTM" in model_name else "#d62728")))
-        
-        # y=x line
-        ax.plot([min_v - pad, max_v + pad], [min_v - pad, max_v + pad], 'r--', linewidth=1.5, label="Đường Lý Tưởng y=x")
-        
-        # Regression fit line
-        poly = np.polyfit(y_true, y_pred, 1)
-        ax.plot([min_v, max_v], np.polyval(poly, [min_v, max_v]), 'b-', linewidth=1.2, label=f"Fit: y={poly[0]:.2f}x+{poly[1]:.1f}")
-        
-        ax.set_xlim(min_v - pad, max_v + pad)
-        ax.set_ylim(min_v - pad, max_v + pad)
-        ax.set_title(f"{tk} — {model_name}\n$R^2 = {r2_val:.3f}$", fontsize=11, fontweight='bold')
-        ax.set_xlabel(f"Giá Thực Tế ({units[tk]})", fontsize=9)
-        ax.set_ylabel(f"Giá Dự Báo ({units[tk]})", fontsize=9)
+    for c_idx, H_val in enumerate(HORIZONS):
+        ax = axes[c_idx]
+        d = trajectories_data[H_val]
+        y_r = d["Y_te"][:, -1][-100:]
+        x_ax = np.arange(len(y_r))
+        ax.plot(x_ax, y_r, color=colors["Actual"], lw=2.2, label="Giá Thực Tế" if c_idx == 0 else "")
+        ax.plot(x_ax, d["pred_lr"][:, -1][-100:], color=colors["Linear Regression"], linestyle="--", alpha=0.85, label="Linear Regression" if c_idx == 0 else "")
+        ax.plot(x_ax, d["pred_arima"][:, -1][-100:], color=colors["ARIMA(5,1,0)"], linestyle="-.", alpha=0.85, label="ARIMA(5,1,0)" if c_idx == 0 else "")
+        ax.plot(x_ax, d["pred_lstm"][:, -1][-100:], color=colors["LSTM"], linestyle=":", lw=2.1, alpha=0.95, label="LSTM" if c_idx == 0 else "")
+        ax.plot(x_ax, d["pred_cnn"][:, -1][-100:], color=colors["1D-CNN"], linestyle="-", lw=1.5, alpha=0.82, label="1D-CNN" if c_idx == 0 else "")
+        ax.set_title(f"Chân Trời H={H_val} (Điểm Đích t+{H_val})", fontsize=12, fontweight="bold")
+        ax.set_xlabel("Phiên Giao Dịch (100 Phiên Holdout Test Cuối)", fontsize=10)
+        ax.set_ylabel("Giá Đóng Cửa (VND)" if c_idx == 0 else "", fontsize=10)
         ax.grid(True, linestyle="--", alpha=0.4)
-        if r_idx == 0 and c_idx == 0:
-            ax.legend(loc="upper left", fontsize=8)
 
-plt.savefig("outputs/published/plots/multistep_scatter_actual_vs_predicted.png", dpi=300, bbox_inches='tight')
-plt.close()
-print("Saved outputs/published/plots/multistep_scatter_actual_vs_predicted.png")
-print("ALL MULTI-STEP EXPERIMENTS AND PLOTS GENERATED SUCCESSFULLY!")
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, 0.89), ncol=5, fontsize=9.5, frameon=True)
+    plt.savefig(plots_dir / "multistep_h5_vs_h7_trajectories.png", dpi=200, bbox_inches="tight")
+    plt.close()
+
+    # PLOT 2: R2 Decay H=5 vs H=7 (CTR.VN)
+    fig, ax = plt.subplots(figsize=(12.5, 5.4), dpi=180)
+    r2_h5 = [float(df_ms[(df_ms["Horizon"] == "H=5") & (df_ms["Mô Hình"] == m)]["R2"].values[0]) for m in MODELS_LIST]
+    r2_h7 = [float(df_ms[(df_ms["Horizon"] == "H=7") & (df_ms["Mô Hình"] == m)]["R2"].values[0]) for m in MODELS_LIST]
+    x = np.arange(len(MODELS_LIST))
+    w = 0.34
+    b1 = ax.bar(x - w / 2, r2_h5, w, label="Horizon H=5 (1 tuần giao dịch)", color="#2563eb", alpha=0.88)
+    b2 = ax.bar(x + w / 2, r2_h7, w, label="Horizon H=7 (7 phiên kế tiếp)", color="#ea580c", alpha=0.88)
+    for b in list(b1) + list(b2):
+        h_v = b.get_height()
+        ax.annotate(f"{h_v:.3f}", (b.get_x() + b.get_width() / 2, max(0.0, h_v)), ha="center", va="bottom", fontsize=9.5, fontweight="bold", xytext=(0, 3), textcoords="offset points")
+    ax.set_ylim(0.0, max(1.0, max(r2_h5 + r2_h7) + 0.12))
+    ax.set_xticks(x)
+    ax.set_xticklabels(MODELS_LIST, fontsize=11, fontweight="bold")
+    ax.set_ylabel("Hệ Số Xác Định R²", fontsize=10.5)
+    ax.set_title("CTR.VN (L=5) — Suy Giảm Hệ Số R² Khi Kéo Dài Chân Trời H=5 sang H=7", fontsize=13.5, fontweight="bold", pad=14)
+    ax.legend(loc="upper right", fontsize=10, frameon=True)
+    ax.grid(True, linestyle="--", alpha=0.4, axis="y")
+    plt.savefig(plots_dir / "multistep_r2_h5_vs_h7_comparison.png", dpi=200, bbox_inches="tight")
+    plt.close()
+
+    # PLOT 3: Step-by-step MAE Error Progression h=1..7 (CTR.VN)
+    fig, ax = plt.subplots(figsize=(12.5, 5.2), dpi=180)
+    steps_x = np.arange(1, 8)
+    ax.plot(steps_x, df_steps["MAE_LR"], marker="o", lw=2.0, label="Linear Regression", color="#2563eb")
+    ax.plot(steps_x, df_steps["MAE_ARIMA"], marker="s", lw=2.0, label="ARIMA(5,1,0)", color="#16a34a")
+    ax.plot(steps_x, df_steps["MAE_LSTM"], marker="^", lw=2.2, label="LSTM", color="#f59e0b")
+    ax.plot(steps_x, df_steps["MAE_CNN"], marker="d", lw=2.2, label="1D-CNN", color="#dc2626")
+    ax.set_xticks(steps_x)
+    ax.set_xticklabels([f"h={i}" for i in steps_x], fontweight="bold")
+    ax.set_xlabel("Bước Dự Báo Trong Chân Trời H=7 (h = 1 -> 7)", fontsize=10.5)
+    ax.set_ylabel("Sai Số Tuyệt Đối MAE (VND)", fontsize=10.5)
+    ax.set_title("CTR.VN (L=5) — Hiện Tượng Lan Truyền Sai Số Tích Lũy Theo Từng Bước h = 1 -> 7", fontsize=13.5, fontweight="bold", pad=12)
+    ax.grid(True, linestyle="--", alpha=0.45)
+    ax.legend(loc="upper left", fontsize=10, frameon=True)
+    plt.savefig(plots_dir / "multistep_error_progression_by_step.png", dpi=200, bbox_inches="tight")
+    plt.close()
+
+    # PLOT 4: 2x4 Multi-Step Scatter Matrix (Row 0 = H=5, Row 1 = H=7) x 4 Models on CTR.VN
+    fig, axes = plt.subplots(2, 4, figsize=(20, 10.2), dpi=180)
+    plt.subplots_adjust(hspace=0.42, wspace=0.25, top=0.86, bottom=0.08)
+    fig.suptitle("CTR.VN (L=5) — Ma Trận Phân Tán Giá Thực Tế vs Dự Báo Đa Bước (Hàng 1: H=5 | Hàng 2: H=7)", fontsize=15, fontweight="bold", y=0.96)
+
+    for r_idx, H_val in enumerate(HORIZONS):
+        y_t = scatter_data[H_val]["y_real"]
+        mn, mx = y_t.min(), y_t.max()
+        pad = (mx - mn) * 0.05
+        for c_idx, mname in enumerate(MODELS_LIST):
+            ax = axes[r_idx, c_idx]
+            yp = scatter_data[H_val][mname]
+            r2_v = 1.0 - np.sum((y_t - yp) ** 2) / np.sum((y_t - np.mean(y_t)) ** 2)
+            mae_v = np.mean(np.abs(y_t - yp))
+            ax.scatter(y_t, yp, alpha=0.35, s=16, color=colors[mname], edgecolors="none")
+            ax.plot([mn - pad, mx + pad], [mn - pad, mx + pad], "r--", lw=1.4, label="y = x")
+            poly = np.polyfit(y_t, yp, 1)
+            ax.plot([mn, mx], np.polyval(poly, [mn, mx]), "b-", lw=1.2, label=f"Fit: {poly[0]:.2f}x")
+            ax.set_xlim(mn - pad, mx + pad)
+            ax.set_ylim(mn - pad, mx + pad)
+            ax.set_title(f"H={H_val} — {mname}\nR² = {r2_v:.3f} | MAE = {mae_v:,.0f} VND", fontsize=10.5, fontweight="bold")
+            ax.set_xlabel("Thực Tế (VND)", fontsize=9)
+            ax.set_ylabel("Dự Báo (VND)" if c_idx == 0 else "", fontsize=9)
+            ax.grid(True, linestyle="--", alpha=0.4)
+            if r_idx == 0 and c_idx == 0:
+                ax.legend(loc="upper left", fontsize=8.5)
+
+    plt.savefig(plots_dir / "multistep_scatter_actual_vs_predicted.png", dpi=200, bbox_inches="tight")
+    plt.close()
+    print("ALL CTR.VN (L=5, H=5 & H=7) EXPERIMENTS & PLOTS COMPLETED CLEANLY!")
+
+
+if __name__ == "__main__":
+    main()

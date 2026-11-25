@@ -281,6 +281,44 @@ class ArimaBaseline:
 
         return preds
 
+    def predict_rolling(
+        self,
+        full_series: Union[np.ndarray, pd.Series],
+        fit_end_idx: int,
+        eval_start_idx: int,
+        eval_end_idx: int,
+        horizon: Optional[int] = None,
+    ) -> np.ndarray:
+        """Causal parameter-frozen sequential forecast using append(refit=False).
+
+        Advances the fitted ARIMA state sequentially from `fit_end_idx` through
+        `eval_end_idx - horizon` so that every prediction at origin `t` uses only
+        observations at or before `t` with zero Kalman short-window truncation.
+        """
+        if not self.is_fitted or self.results is None:
+            raise ModelNotFittedError("ArimaBaseline must be fitted before predict_rolling.")
+
+        series = np.asarray(full_series, dtype=np.float64).ravel()
+        h = horizon or self.horizon
+        if eval_end_idx - eval_start_idx < h:
+            raise ShapeError(
+                expected=f"eval length >= horizon ({h})",
+                actual=f"eval length={eval_end_idx - eval_start_idx}",
+                message="Insufficient evaluation points for sequential ARIMA forecast.",
+            )
+
+        res = self.results
+        if eval_start_idx > fit_end_idx:
+            res = res.append(series[fit_end_idx:eval_start_idx], refit=False)
+
+        n_windows = eval_end_idx - eval_start_idx - h + 1
+        preds = np.zeros((n_windows, h), dtype=np.float32)
+        for i in range(n_windows):
+            preds[i] = np.asarray(res.forecast(steps=h), dtype=np.float32)
+            if i + 1 < n_windows:
+                res = res.append([series[eval_start_idx + i]], refit=False)
+        return preds
+
     def count_parameters(self) -> int:
         """Return number of estimated AR/MA parameters."""
         return sum(self.order)
