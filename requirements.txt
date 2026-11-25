@@ -14,9 +14,10 @@ yfinance>=0.2.36
 pandas-market-calendars>=5.0
 PyYAML>=6.0
 
-# Visualization
+# Visualization & Interactive UI
 matplotlib>=3.7.0
 seaborn>=0.12.0
+streamlit>=1.35.0
 
 # Testing & Quality
 pytest>=7.4.0

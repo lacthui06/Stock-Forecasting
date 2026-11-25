@@ -1,22 +1,16 @@
 {
-  "bilstm_single_best.pt": {
-    "source": "bilstm_single_trial_3.pt",
-    "sha256": "4e319b5164edde2caa86df8feca578a9a0900820a8f339fcc06eed0abc9c3f87",
-    "size_bytes": 432531
-  },
-  "bilstm_direct5_best.pt": {
-    "source": "bilstm_direct5_trial_5.pt",
-    "sha256": "7379a0bf73beb47465b18adf1a346cfac4762b5e46394b8a893c2474d5026f5f",
-    "size_bytes": 1638817
-  },
   "lstm_single_best.pt": {
-    "source": "lstm_single_trial_0.pt",
-    "sha256": "5d753953df519848974ed3e09474bdf343827ae15a7381181d897478014fcc16",
-    "size_bytes": 168983
+    "ticker": "CTR.VN",
+    "lookback": 5,
+    "horizon": 1,
+    "sha256": "e54ff8f4f3395a056a856b0c41a6422f97749539b8fb02e6d66093aee7a5172f",
+    "size_bytes": 56213
   },
   "cnn_single_best.pt": {
-    "source": "cnn_single_trial_1.pt",
-    "sha256": "fca237d4ed83e6c67817e8d691f911060a93088c6fd8f942da41ebae5ae3b3ce",
-    "size_bytes": 37357
+    "ticker": "CTR.VN",
+    "lookback": 5,
+    "horizon": 1,
+    "sha256": "118b0d4cbd0fc3daea75acc5a726379b3d26636768dd5121d1b43334b9aa79b1",
+    "size_bytes": 13667
   }
 }

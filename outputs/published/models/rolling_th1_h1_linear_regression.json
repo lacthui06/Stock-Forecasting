@@ -1,0 +1,30 @@
+{
+  "model_type": "LinearRegressionBaseline",
+  "ticker": "CTR.VN",
+  "lookback": 5,
+  "horizon": 1,
+  "tr_mean": 91947.3832654937,
+  "tr_std": 15930.027226183367,
+  "coef": [
+    [
+      -0.038766150789077136,
+      -0.02295051545059329,
+      0.020043256738425608,
+      0.018135843989867173,
+      1.012745403467127
+    ]
+  ],
+  "intercept": [
+    0.00022283493775332756
+  ],
+  "metrics": {
+    "M\u00e3 CP": "CTR.VN",
+    "Chi\u1ebfn L\u01b0\u1ee3c": "TH1: Cold Start",
+    "Fold": "Holdout Test",
+    "M\u00f4 H\u00ecnh": "Linear Regression",
+    "RMSE": 1235.779,
+    "MAE": 903.821,
+    "R2": 0.924,
+    "DA (%)": 37.43
+  }
+}

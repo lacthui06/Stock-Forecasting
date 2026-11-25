@@ -84,7 +84,7 @@ def run_eda(
     """Stage 3: Run EDA strictly on Train partition and save artifacts to run folder."""
     eda_dir = ctx.eda_dir
     logger.info("Executing EDA strictly on Train partition -> %s", relpath_str(eda_dir))
-    report = datasets_run_eda(df, manifest, output_dir=eda_dir, target_col=cfg.data.target_col)
+    report = datasets_run_eda(df, manifest, output_dir=eda_dir, target_col=cfg.data.target_col, ticker=cfg.data.ticker)
 
     # Save default approved review policy for reproducibility (DD-04)
     policy = create_default_policy(findings_hash=manifest.manifest_hash, approved=True, action="no_op")

@@ -1,58 +1,58 @@
 {
   "original_adf": {
-    "test_statistic": -0.026140423551815437,
-    "p_value": 0.9563161591113907,
-    "used_lag": 20,
-    "n_obs": 856,
+    "test_statistic": -1.2515858714800934,
+    "p_value": 0.6510207934257924,
+    "used_lag": 1,
+    "n_obs": 864,
     "critical_values": {
-      "1%": -3.4380124044615803,
-      "5%": -2.8649223608717205,
-      "10%": -2.5685710298388504
+      "1%": -3.437941243806186,
+      "5%": -2.8648909885419247,
+      "10%": -2.5685543184692214
     },
     "is_stationary": false
   },
   "diff1_adf": {
-    "test_statistic": -5.917518007205433,
-    "p_value": 2.5520115077548397e-07,
-    "used_lag": 19,
-    "n_obs": 856,
+    "test_statistic": -27.49743010007837,
+    "p_value": 0.0,
+    "used_lag": 0,
+    "n_obs": 864,
     "critical_values": {
-      "1%": -3.4380124044615803,
-      "5%": -2.8649223608717205,
-      "10%": -2.5685710298388504
+      "1%": -3.437941243806186,
+      "5%": -2.8648909885419247,
+      "10%": -2.5685543184692214
     },
     "is_stationary": true
   },
   "train_dates": [
-    "2021-11-17",
-    "2025-05-16"
+    "2022-02-23",
+    "2025-06-18"
   ],
-  "n_train": 877,
+  "n_train": 866,
   "descriptive_stats": {
-    "count": 877,
-    "mean": 60.66597139604279,
-    "std": 44.74320448253625,
-    "min": 11.22700023651123,
-    "q25": 22.20499992370605,
-    "median": 43.66299819946289,
-    "q75": 108.09999847412108,
-    "max": 149.42999267578125,
-    "skewness": 0.6113000213639379,
-    "kurtosis": -1.2119794538425934,
-    "diff1_mean": 0.12116323540744171,
-    "diff1_std": 2.655306505635951,
-    "diff1_skewness": -0.6241112612893164,
-    "diff1_kurtosis": 13.255351644854212
+    "count": 866,
+    "mean": 74905.08242593461,
+    "std": 24999.207155868367,
+    "min": 30443.94921875,
+    "q25": 53801.8076171875,
+    "median": 68206.890625,
+    "q75": 102655.3515625,
+    "max": 134021.546875,
+    "skewness": 0.38665082756027436,
+    "kurtosis": -1.1882277888538006,
+    "diff1_mean": 30.486280708092487,
+    "diff1_std": 1893.801276539582,
+    "diff1_skewness": 0.17693684774150037,
+    "diff1_kurtosis": 3.228399487255876
   },
   "figures_generated": [
-    "C:\\Users\\Win 11\\Documents\\Stock-Forecasting\\outputs\\published\\eda\\eda_train_series_and_diff.png",
-    "C:\\Users\\Win 11\\Documents\\Stock-Forecasting\\outputs\\published\\eda\\eda_acf_pacf.png",
-    "C:\\Users\\Win 11\\Documents\\Stock-Forecasting\\outputs\\published\\eda\\eda_distribution.png",
-    "C:\\Users\\Win 11\\Documents\\Stock-Forecasting\\outputs\\published\\eda\\eda_split_timeline.png",
-    "C:\\Users\\Win 11\\Documents\\Stock-Forecasting\\outputs\\published\\eda\\eda_price_volume_ma.png",
-    "C:\\Users\\Win 11\\Documents\\Stock-Forecasting\\outputs\\published\\eda\\eda_lag_scatter.png",
-    "C:\\Users\\Win 11\\Documents\\Stock-Forecasting\\outputs\\published\\eda\\eda_decomposition.png",
-    "C:\\Users\\Win 11\\Documents\\Stock-Forecasting\\outputs\\published\\eda\\eda_rolling_volatility.png",
-    "C:\\Users\\Win 11\\Documents\\Stock-Forecasting\\outputs\\published\\eda\\eda_calendar_effects.png"
+    "outputs\\published\\eda\\eda_train_series_and_diff.png",
+    "outputs\\published\\eda\\eda_acf_pacf.png",
+    "outputs\\published\\eda\\eda_distribution.png",
+    "outputs\\published\\eda\\eda_split_timeline.png",
+    "outputs\\published\\eda\\eda_price_volume_ma.png",
+    "outputs\\published\\eda\\eda_lag_scatter.png",
+    "outputs\\published\\eda\\eda_decomposition.png",
+    "outputs\\published\\eda\\eda_rolling_volatility.png",
+    "outputs\\published\\eda\\eda_calendar_effects.png"
   ]
 }

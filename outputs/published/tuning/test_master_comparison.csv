@@ -1,5 +1,0 @@
-Model,Strategy,Single MAE,Single R2,Single DA,Multi MAE,Multi R2,Multi DA
-"ARIMA(5,1,0) Baseline",Baseline,$4.007,0.9081,47.57%,$6.930,0.7409,49.73%
-Linear Regression,Baseline,$4.211,0.8977,49.19%,$7.445,0.7058,49.08%
-BiLSTM M8 (Lookback 60),Recursive,$4.718,0.8725,55.14%,$8.721,0.5883,52.65%
-BiLSTM Tuned (Lookback 20),Recursive,$4.991,0.8764,49.74%,$9.435,0.5258,51.46%
