@@ -656,15 +656,16 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
 <div class="card" id="section-streamlit">
     <div class="card-header">
-        <h3 class="card-title">8. Ứng Dụng Web Tương Tác Streamlit (<code>app.py</code>) &amp; Tái Lập Thực Nghiệm</h3>
-        <span class="badge badge-primary">Real Checkpoints · Live Forecast &amp; Latency Profiling</span>
+        <h3 class="card-title">8. Ứng Dụng Web Tương Tác Streamlit &amp; Nến Nhật Plotly (<code>app.py</code>)</h3>
+        <span class="badge badge-primary">Plotly Candlestick · Live Forecast &amp; Latency Profiling</span>
     </div>
 
-    <p>Dự án tích hợp giao diện web tương tác <strong>Streamlit</strong> tại <code>app.py</code>, tải trực tiếp các model checkpoints đã huấn luyện thật trong <code>outputs/published/models/registry.json</code> (gồm đầy đủ 4 mô hình ở \(H \in \{1, 5, 7\}\) cho cả Single-Split, Expanding CV và Rolling CV), kèm đo trực tiếp độ trễ suy luận 1 lần (`ms`), số tham số và kích thước checkpoint ngay trên màn hình Backtest &amp; Live Forecast:</p>
+    <p>Dự án tích hợp giao diện web tương tác <strong>Streamlit</strong> tại <code>app.py</code> sử dụng <strong>Plotly</strong> (zoom, hover OHLCV, bật/tắt đường trên legend), tải trực tiếp các model checkpoints đã huấn luyện thật trong <code>outputs/published/models/registry.json</code> (gồm đầy đủ 4 mô hình ở \(H \in \{1, 5, 7\}\) cho cả Single-Split, Expanding CV và Rolling CV), kèm đo trực tiếp độ trễ suy luận 1 lần (<code>ms</code>), số tham số và kích thước checkpoint:</p>
     <ul style="margin-left: 1.5rem; margin-top: 0.5rem; margin-bottom: 1rem;">
-        <li><strong>Tab 1 — Kiểm định Holdout Test (Backtest):</strong> Chọn ngày Origin trên 187 phiên Holdout Test của <code>CTR.VN</code>, hiển thị cửa sổ đầu vào 5 phiên + 4 đặc trưng \(I(0)\) rút gọn, đối chiếu quỹ đạo dự báo và hiển thị độ trễ thực đo trực tiếp (<code>ms</code>) của từng mô hình.</li>
-        <li><strong>Tab 2 — Dự báo phiên tới (Live Forecast L=5):</strong> Nạp 5 phiên đóng cửa mới nhất từ cache CSV hoặc tải mới từ Yahoo Finance, hỗ trợ chỉnh sửa giả lập What-If 5 mức giá, tính quỹ đạo \(H\) phiên kế tiếp kèm biên độ tham khảo ±7% HOSE và bảng thời gian 1 lần lan truyền (<code>ms</code>).</li>
+        <li><strong>Tab 1 — Kiểm định Holdout Test (Backtest):</strong> Chọn ngày Origin trên 187 phiên Holdout Test của <code>CTR.VN</code>, hiển thị biểu đồ <strong>Nến Nhật (OHLC + Volume + MA20)</strong> hoặc đường giá, vùng đầu vào 5 phiên + 4 đặc trưng \(I(0)\) rút gọn, đối chiếu quỹ đạo dự báo và đo trực tiếp độ trễ (<code>ms</code>).</li>
+        <li><strong>Tab 2 — Dự báo phiên tới (Live Forecast L=5):</strong> Nạp 5 phiên đóng cửa mới nhất từ cache CSV hoặc tải mới từ Yahoo Finance, hỗ trợ chỉnh sửa giả lập What-If 5 mức giá trên nền Nến Nhật, tính quỹ đạo \(H\) phiên kế tiếp kèm biên độ tham khảo ±7% HOSE và bảng thời gian 1 lần lan truyền (<code>ms</code>).</li>
         <li><strong>Tab 3 — Tổng hợp hiệu năng, Tài nguyên &amp; EDA:</strong> Duyệt trực tiếp toàn bộ bảng số liệu, bảng benchmark thời gian &amp; RAM/Disk và hệ thống biểu đồ thực nghiệm chuẩn công bố.</li>
+        <li><strong>Tab 4 — Nến Nhật Toàn Cảnh 5 Năm (OHLCV):</strong> Khám phá toàn bộ <code>1,238+</code> phiên lịch sử <code>CTR.VN</code> qua biểu đồ Nến Nhật tương tác, thanh trượt <code>Rangeslider</code>, nút chọn nhanh khung <code>1M / 3M / 6M / 1Y / Tất cả</code>, đường <code>MA20 / MA50</code> và bảng dữ liệu thô OHLCV.</li>
     </ul>
 
     <div class="callout">

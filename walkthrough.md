@@ -153,6 +153,10 @@ Nguồn `outputs/published/multistep_h5_h7_results.csv` và `outputs/published/m
 - **Khuyến nghị triển khai thực tế**: Ở $H=7$, **LSTM** vừa đạt độ chính xác số 1 ($R^2 = 0.665$, $\text{MAE} = 1,707.14 \text{ VND}$), vừa gọn nhẹ (`55.90 KB` trên đĩa) và phản hồi tức thời chỉ **`0.255 ms/truy vấn`** trên CPU thông thường, phù hợp hoàn toàn cho ứng dụng thời gian thực như Streamlit `app.py`.
 - Biểu đồ tổng hợp 4 mặt bằng: [ctr_runtime_resource_benchmark.png](outputs/published/plots/ctr_runtime_resource_benchmark.png).
 
-### 3.6. Giao diện Tương tác Streamlit (`app.py`)
+### 3.6. Giao diện Tương tác Streamlit & Biểu đồ Nến Nhật Plotly (`app.py`)
 - Khởi chạy qua `streamlit run app.py`.
-- Kết nối trực tiếp tới `outputs/published/models/registry.json` chứa trọng số thực tế của cả 4 mô hình ở $H \in \{1, 5, 7\}$ (Single-Split, Expanding CV, Rolling CV), phục vụ Backtest theo từng Origin trên Holdout Test, đo trực tiếp thời gian 1 lần suy luận (`ms`) & dung lượng checkpoint khi dự báo, và Live Forecast từ 5 phiên gần nhất (kèm cập nhật Yahoo Finance hoặc giả lập What-If 5 mức giá).
+- Kết nối trực tiếp tới `outputs/published/models/registry.json` chứa trọng số thực tế của cả 4 mô hình ở $H \in \{1, 5, 7\}$ (Single-Split, Expanding CV, Rolling CV), sử dụng **Plotly (`go.Candlestick` + `Volume` + `MA20` + `Rangeslider`)** để zoom/hover xem OHLC từng phiên:
+  - **Tab 1 (Backtest Holdout Test)**: Biểu đồ Nến Nhật OHLC + Volume kết hợp vùng đầu vào $L=5$ và quỹ đạo dự báo $H$ phiên của 4 mô hình kèm đo độ trễ suy luận (`ms`).
+  - **Tab 2 (Live Forecast $L=5$)**: Nạp 5 phiên gần nhất (hỗ trợ đồng bộ Yahoo Finance hoặc chỉnh giả lập What-If 5 mức giá), hiển thị Nến Nhật, biên độ trần/sàn HOSE $\pm 7\%$ và thời gian 1 lần lan truyền (`ms`).
+  - **Tab 3 (Bảng Hiệu năng, Tài nguyên & EDA)**: Duyệt toàn bộ kết quả thực đo, benchmark CPU/RAM/Disk và hệ thống đồ thị xuất bản.
+  - **Tab 4 (Nến Nhật Toàn Cảnh 5 Năm OHLCV)**: Khám phá toàn bộ `1,238+` phiên lịch sử `CTR.VN` bằng Nến Nhật, `MA20`, `MA50`, nút chọn nhanh `1M / 3M / 6M / 1Y / Tất cả`, thanh trượt `Rangeslider` và bảng dữ liệu thô OHLCV.

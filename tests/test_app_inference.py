@@ -71,3 +71,45 @@ def test_published_checkpoints_profiled_and_benchmark_csv():
     assert len(df_bench) == 12
     assert set(df_bench["Mô Hình"].unique()) == set(models)
     assert set(df_bench["Horizon"].unique()) == {"H=1", "H=5", "H=7"}
+
+
+def test_plotly_candlestick_and_forecast_builders():
+    import plotly.graph_objects as go
+
+    dates = pd.date_range("2026-01-05", periods=40, freq="B")
+    rng = np.random.default_rng(123)
+    closes = 62000.0 + np.cumsum(rng.normal(0, 300, size=len(dates)))
+    opens = closes - rng.normal(0, 150, size=len(dates))
+    highs = np.maximum(opens, closes) + np.abs(rng.normal(120, 60, size=len(dates)))
+    lows = np.minimum(opens, closes) - np.abs(rng.normal(120, 60, size=len(dates)))
+    vols = rng.integers(150000, 900000, size=len(dates))
+    df_mock = pd.DataFrame(
+        {"Open": opens, "High": highs, "Low": lows, "Close": closes, "Volume": vols},
+        index=dates,
+    )
+
+    future_dates = pd.date_range(dates[-1] + pd.Timedelta(days=1), periods=5, freq="B")
+    preds_map = {"LSTM": closes[-1] + np.array([100.0, 180.0, 220.0, 250.0, 290.0])}
+    colors = {"LSTM": "#d97706"}
+
+    fig_fc = stock_app.build_forecast_ohlc_figure(
+        hist_df=df_mock.iloc[:-5],
+        win_start_dt=dates[-10],
+        origin_dt=dates[-6],
+        future_dates=future_dates,
+        preds_map=preds_map,
+        model_names=["LSTM"],
+        model_colors=colors,
+        chart_mode="Nến Nhật (OHLC + Volume)",
+        title="Test Candlestick Forecast",
+        ma20_series=df_mock["Close"].rolling(20).mean().iloc[:-5],
+        actual_future_df=df_mock.iloc[-5:],
+        hose_bounds=(closes[-6] * 1.07, closes[-6] * 0.93),
+    )
+    assert isinstance(fig_fc, go.Figure)
+    assert any(trace.type == "candlestick" for trace in fig_fc.data)
+
+    fig_full = stock_app.build_full_candlestick_figure(df_mock, show_ma20=True, show_ma50=False)
+    assert isinstance(fig_full, go.Figure)
+    assert any(trace.type == "candlestick" for trace in fig_full.data)
+    assert fig_full.layout.xaxis.rangeslider.visible is True
