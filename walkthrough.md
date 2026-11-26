@@ -150,6 +150,10 @@ Nguồn `outputs/published/multistep_h5_h7_results.csv` và `outputs/published/m
 | **H=7** | 1D-CNN | Recursive (`4 cũ + 1 mới`) | 3,181.992 | 2,532.853 | 3.51% | 0.408 | 35.91% | 3.2617 |
 
 - **Kết luận đối chứng**: Ở chân trời vừa ($H=5$), **LSTM Recursive** đạt `MAE = 1,527.14 VND` và `DA = 57.16%`; nhưng khi kéo lên $H=7$, **Direct Multi-Output vượt trội về độ ổn định** (đặc biệt tránh được hiện tượng bùng nổ sai số tích lũy như trên **1D-CNN Recursive**, nơi MAE tăng +45.8% lên `2,532.85 VND` và $R^2$ tụt xuống `0.408`), đồng thời nhanh hơn gấp `5–7x`.
+- **Giải thích cơ chế (Deep Learning vs. ARIMA/Linear ở đa bước với $L = 5$)**:
+  1. **Lý thuyết LSTM vượt trội vẫn đúng tại đúng miền tối ưu**: Tại `H=5` (Recursive), `LSTM` dẫn đầu cả `MAE` (`1,527.14 VND`) lẫn `DA` (`57.16%` so với `ARIMA 45.14%`, `Linear 40.87%`); tại `H=7` (Direct), `LSTM` đứng số 1 toàn bảng cả `RMSE`, `MAE`, `MAPE` và $R^2$ (`0.665`).
+  2. **Vì sao `Recursive H=7` của DL lại kém ARIMA về RMSE/MAE ở `L=5`?**: Đầu vào 5 giá tương ứng chỉ còn `4` điểm `log_return` — quá ngắn cho lớp `Conv1d + MaxPool1d(2)` của `1D-CNN` nên khi lặp 7 vòng sai số cộng dồn mạnh; trong khi `ARIMA(5,1,0)` tiến về đường đi ngang thận trọng quanh mức giá gốc nên ít bị `RMSE` phạt trước các phiên biến động $\pm 7\%$ trên `CTR.VN`, dù `LSTM Recursive` vẫn giữ được khả năng bắt hướng đi cao nhất (`DA = 57.93%`).
+  3. **Khuyến nghị triển khai đa bước**: Với cửa sổ ngắn `L=5` trên cổ phiếu Việt Nam, dùng **`LSTM Direct`** tối ưu cho chân trời dài (`H=7`), còn muốn **`Recursive`** phát huy hết lợi thế phi tuyến cần cửa sổ nhìn lại dài hơn (`L=20–30`).
 - Nguồn xuất bản: [multistep_direct_vs_recursive.csv](outputs/published/multistep_direct_vs_recursive.csv) và [multistep_direct_vs_recursive_comparison.png](outputs/published/plots/multistep_direct_vs_recursive_comparison.png).
 
 ### 3.5. Hiệu năng Tính toán, Độ trễ 1 lần Lan truyền & Tiêu thụ Tài nguyên (`CTR.VN`, `L = 5`)

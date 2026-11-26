@@ -1958,6 +1958,15 @@
         Ở chân trời <strong>H = 5</strong>, <code>ARIMA(5,1,0)</code> dẫn đầu Direct/Native Recursive về RMSE (<code>1,531.34 VND MAE</code>, <code>R² = 0.755</code>), trong khi <strong>LSTM Recursive ("4 cũ + 1 mới")</strong> đạt MAE thấp nhất (<code>1,527.14 VND</code>) và Directional Accuracy vượt trội (<code>57.16%</code>). Nhưng khi kéo dài sang <strong>H = 7</strong>, mô hình học sâu <strong>LSTM Direct vươn lên số 1 toàn diện</strong> về cả RMSE (<code>2,393.25 VND</code>), MAE (<code>1,707.14 VND</code>), MAPE (<code>2.34%</code>) và \(R^2\) (<code>0.665</code>); trái lại <code>1D-CNN Recursive</code> bị khuếch đại sai số tích lũy mạnh (+45.8% MAE lên <code>2,532.85 VND</code>, \(R^2\) giảm còn <code>0.408</code>).
     </div>
 
+    <div class="callout">
+        <strong>Giải thích cơ chế: Vì sao với <code>L = 5</code> trên <code>CTR.VN</code>, <code>LSTM</code> vượt <code>ARIMA/Linear</code> ở <code>H=5 (Recursive MAE/DA)</code> &amp; <code>H=7 (Direct)</code> nhưng <code>Recursive H=7</code> lại tích lũy sai số?</strong>
+        <ul style="margin-left: 1.4rem; margin-top: 0.45rem; margin-bottom: 0.15rem;">
+            <li><strong>Ưu thế phi tuyến của Deep Learning vẫn được khẳng định:</strong> Ở chân trời <code>H=5</code> (Recursive), <code>LSTM</code> dẫn đầu cả <code>MAE</code> (<code>1,527.14 VND</code>) lẫn <code>DA</code> (<code>57.16%</code>, vượt xa <code>ARIMA 45.14%</code> và <code>Linear 40.87%</code>). Khi chuyển sang <code>H=7</code> (Direct), <code>LSTM</code> đứng số 1 toàn diện trên cả 4 chỉ số sai số và \(R^2 = 0.665\).</li>
+            <li><strong>Nguyên nhân <code>Recursive H=7</code> kém <code>ARIMA/Linear</code> về RMSE trên <code>L = 5</code>:</strong> Với 5 phiên đầu vào, chuỗi <code>log_return</code> đưa vào mạng chỉ dài <code>L - 1 = 4</code> bước — khá chật cho kiến trúc <code>Conv1d(kernel=3) + MaxPool1d(2)</code> của <code>1D-CNN</code>. Khi lặp cuốn chiếu 7 vòng trên dữ liệu tự đoán, nhiễu bước trước cộng dồn qua từng vòng (khiến <code>1D-CNN</code> tụt \(R^2\) xuống <code>0.408</code>, còn <code>LSTM Recursive</code> tuy giữ được hướng đi cao nhất <code>DA = 57.93%</code> nhưng <code>MAE</code> tăng lên <code>1,789.63 VND</code>). Trái lại, <code>ARIMA(5,1,0)</code> khi cuốn chiếu nhanh chóng tiến về đường dự báo đi ngang thận trọng nên ít bị <code>RMSE</code> phạt nặng trước các phiên giật biên độ \(\pm 7\%\) trên HOSE.</li>
+            <li><strong>Kết luận thiết kế thực nghiệm:</strong> Với cửa sổ ngắn <code>L = 5</code> trên cổ phiếu biến động cao như <code>CTR.VN</code>, chiến lược <strong>Direct Multi-Output</strong> giúp <code>LSTM</code> phát huy tối đa sức mạnh dự báo dài hạn (<code>H=7</code>), trong khi <strong>Recursive</strong> chỉ phù hợp tới khoảng <code>H=5</code> hoặc cần cửa sổ nhìn lại dài hơn (<code>L = 20–30</code>).</li>
+        </ul>
+    </div>
+
     <div class="image-stack">
         <figure class="image-card">
   <div class="image-card-img-wrap">
