@@ -126,3 +126,31 @@ def test_live_ctr_data_loader_returns_valid_dataframe():
     if len(newer) > 0:
         assert (newer["Close"] > 0).all()
         assert (newer["Volume"] > 0).all()
+
+
+def test_recursive_rollout_helpers_and_bundle():
+    reg_path = Path("outputs/published/models/registry.json")
+    registry = json.loads(reg_path.read_text(encoding="utf-8"))
+
+    k_rec, note_rec = stock_app.resolve_bundle_key("Rolling Window CV (Branch rolling) - TH2 Warm", 5, recursive=True)
+    assert k_rec == "rolling_th2_h1" and note_rec is None
+
+    rng = np.random.default_rng(99)
+    ctx = 60500.0 + np.cumsum(rng.normal(0, 300, size=120))
+    win_5 = ctx[-5:]
+    models = ["Linear Regression", "ARIMA(5,1,0)", "LSTM", "1D-CNN"]
+
+    preds_rec, prof_rec = stock_app.predict_from_bundle_profiled(
+        registry, k_rec, models, win_5, ctx, horizon=7, recursive=True
+    )
+    assert set(preds_rec.keys()) == set(models)
+    assert len(prof_rec) == len(models)
+    for mname, arr in preds_rec.items():
+        assert arr.shape == (7,)
+        assert np.all(np.isfinite(arr)) and np.all(arr > 0)
+
+    cmp_csv = Path("outputs/published/multistep_direct_vs_recursive.csv")
+    assert cmp_csv.exists(), "Direct vs Recursive comparison CSV must exist"
+    df_cmp = pd.read_csv(cmp_csv)
+    assert len(df_cmp) == 14
+    assert set(df_cmp["Horizon"].unique()) == {"H=5", "H=7"}

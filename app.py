@@ -30,6 +30,7 @@ from src.evaluation.metrics import calculate_metrics
 from src.models.baselines import LinearRegressionBaseline
 from src.models.cnn import CNN1DForecaster
 from src.models.lstm import LSTMForecaster
+from src.predict.forecaster import rollout_linear_recursive, rollout_torch_logreturn_recursive
 
 TICKER = "CTR.VN"
 LOOKBACK = 5
@@ -180,27 +181,28 @@ def load_torch_model(path_str: str, model_kind: str):
     return mod
 
 
-def resolve_bundle_key(strategy_label: str, horizon: int) -> Tuple[str, Optional[str]]:
+def resolve_bundle_key(strategy_label: str, horizon: int, recursive: bool = False) -> Tuple[str, Optional[str]]:
     note = None
+    target_h = 1 if (recursive and horizon > 1) else horizon
     if strategy_label == "Single-Split Chronological (70/15/15)":
         prefix = "single_split"
     elif strategy_label == "Expanding Window CV (Branch main) - TH1 Cold":
         prefix = "expanding_th1"
     elif strategy_label == "Expanding Window CV (Branch main) - TH2 Warm":
-        if horizon == 1:
+        if target_h == 1:
             prefix = "expanding_th2"
         else:
             prefix = "expanding_th1"
-            note = f"TH2 Warm Start được đánh giá chuyên biệt cho H=1; với H={horizon}, hệ thống sử dụng checkpoint Expanding Window Holdout (TH1)."
+            note = f"TH2 Warm Start được đánh giá chuyên biệt cho H=1; với H={horizon} (Direct), hệ thống dùng Expanding Holdout (TH1). Bật 'Recursive Cuốn chiếu' để dùng trực tiếp trọng số TH2 H=1."
     elif strategy_label == "Rolling Window CV (Branch rolling) - TH1 Cold":
         prefix = "rolling_th1"
     else:
-        if horizon == 1:
+        if target_h == 1:
             prefix = "rolling_th2"
         else:
             prefix = "rolling_th1"
-            note = f"TH2 Warm Start được đánh giá chuyên biệt cho H=1; với H={horizon}, hệ thống sử dụng checkpoint Rolling Window Holdout (TH1)."
-    return f"{prefix}_h{horizon}", note
+            note = f"TH2 Warm Start được đánh giá chuyên biệt cho H=1; với H={horizon} (Direct), hệ thống dùng Rolling Holdout (TH1). Bật 'Recursive Cuốn chiếu' để dùng trực tiếp trọng số TH2 H=1."
+    return f"{prefix}_h{target_h}", note
 
 
 @st.cache_data(show_spinner=False)
@@ -218,8 +220,9 @@ def predict_from_bundle_profiled(
     window_5: np.ndarray,
     causal_context_prices: np.ndarray,
     horizon: int,
+    recursive: bool = False,
 ) -> Tuple[Dict[str, np.ndarray], List[Dict[str, Any]]]:
-    """Run genuine model inference + measure per-model single-pass latency (ms) and static footprint."""
+    """Run genuine model inference (Direct or Recursive rollout) and profile latency + footprint."""
     if bundle_key not in registry:
         raise KeyError(f"Không tìm thấy checkpoint bundle '{bundle_key}' trong {REGISTRY_PATH}.")
     bundle = registry[bundle_key]
@@ -233,6 +236,7 @@ def predict_from_bundle_profiled(
     ctx = np.asarray(causal_context_prices, dtype=np.float64).ravel()
     if len(ctx) < 30:
         ctx = win
+    use_rec = bool(recursive and horizon > 1)
 
     for mname in model_names:
         art = bundle[mname]
@@ -242,12 +246,16 @@ def predict_from_bundle_profiled(
         if mname == "Linear Regression":
             lr_mod, tr_m, tr_s = load_linear_model(art["path"])
             t0 = time.perf_counter_ns()
-            x_scaled = (win.reshape(1, -1) - tr_m) / tr_s
-            p = lr_mod.predict(x_scaled) * tr_s + tr_m
+            if use_rec:
+                p_arr = rollout_linear_recursive(lr_mod, win, tr_m, tr_s, steps=horizon).ravel()
+            else:
+                x_scaled = (win.reshape(1, -1) - tr_m) / tr_s
+                p_arr = (lr_mod.predict(x_scaled) * tr_s + tr_m).ravel()[:horizon].astype(np.float64)
             lat_ms = (time.perf_counter_ns() - t0) / 1e6
-            preds[mname] = p.ravel()[:horizon].astype(np.float64)
+            preds[mname] = p_arr
             n_params = int(lr_mod.count_parameters())
             w_kb = (lr_mod.model.coef_.nbytes + lr_mod.model.intercept_.nbytes) / 1024.0
+            mode_note = f"Recursive x{horizon} (4 cũ + 1 mới)" if use_rec else "Direct OLS"
         elif mname == "ARIMA(5,1,0)":
             ar_res = load_arima_results(art["path"])
             t0 = time.perf_counter_ns()
@@ -257,23 +265,29 @@ def predict_from_bundle_profiled(
             preds[mname] = fc[:horizon]
             n_params = int(len(ar_res.params))
             w_kb = float(ar_res.params.nbytes) / 1024.0
+            mode_note = "Recursive tự nhiên (Kalman/AR)"
         elif mname in ("LSTM", "1D-CNN"):
             t_mod = load_torch_model(art["path"], mname)
             t0 = time.perf_counter_ns()
-            with torch.no_grad():
-                p_ret = t_mod(torch.tensor(win_ret, dtype=torch.float32)).numpy().ravel()[:horizon]
-                p_price = last_close * np.exp(p_ret)
+            if use_rec:
+                p_price = rollout_torch_logreturn_recursive(t_mod, win, steps=horizon).ravel()
+            else:
+                with torch.no_grad():
+                    p_ret = t_mod(torch.tensor(win_ret, dtype=torch.float32)).numpy().ravel()[:horizon]
+                    p_price = last_close * np.exp(p_ret)
             lat_ms = (time.perf_counter_ns() - t0) / 1e6
             preds[mname] = p_price
             n_params = int(t_mod.count_parameters())
             total_b = sum(p.numel() * p.element_size() for p in t_mod.parameters())
             total_b += sum(b.numel() * b.element_size() for b in t_mod.buffers())
             w_kb = total_b / 1024.0
+            mode_note = f"Recursive x{horizon} (4 cũ + 1 mới)" if use_rec else f"Direct H={horizon}"
         else:
             continue
 
         profiles.append({
             "Mô Hình": mname,
+            "Cơ Chế Suy Luận": mode_note,
             "Thời Gian 1 Lần Dự Báo (ms)": round(lat_ms, 4),
             "Số Tham Số": n_params,
             "Bộ Nhớ Trọng Số (KB)": round(w_kb, 3),
@@ -290,6 +304,7 @@ def predict_from_bundle(
     window_5: np.ndarray,
     causal_context_prices: np.ndarray,
     horizon: int,
+    recursive: bool = False,
 ) -> Dict[str, np.ndarray]:
     """Run genuine model inference using saved weights on a 5-day window (plus causal context for ARIMA)."""
     preds, _ = predict_from_bundle_profiled(
@@ -299,6 +314,7 @@ def predict_from_bundle(
         window_5=window_5,
         causal_context_prices=causal_context_prices,
         horizon=horizon,
+        recursive=recursive,
     )
     return preds
 
@@ -348,8 +364,10 @@ def build_forecast_ohlc_figure(
     chart_mode: str,
     title: str,
     ma20_series: Optional[pd.Series] = None,
+    ma50_series: Optional[pd.Series] = None,
     actual_future_df: Optional[pd.DataFrame] = None,
     hose_bounds: Optional[Tuple[float, float]] = None,
+    show_rangeslider: bool = False,
 ) -> go.Figure:
     """Create interactive Plotly candlestick/line chart with Volume and multi-model forecast overlay."""
     fig = make_subplots(
@@ -402,6 +420,19 @@ def build_forecast_ohlc_figure(
                 mode="lines",
                 name="MA20",
                 line=dict(color="#6366f1", width=1.6, dash="dot"),
+            ),
+            row=1,
+            col=1,
+        )
+
+    if ma50_series is not None and not ma50_series.dropna().empty:
+        fig.add_trace(
+            go.Scatter(
+                x=hist_x,
+                y=ma50_series.values,
+                mode="lines",
+                name="MA50",
+                line=dict(color="#ec4899", width=1.6, dash="dashdot"),
             ),
             row=1,
             col=1,
@@ -548,7 +579,12 @@ def build_forecast_ohlc_figure(
             col=1,
         )
 
-    return _style_stock_subplots(fig, title=title, height=590, show_rangeslider=False)
+    return _style_stock_subplots(
+        fig,
+        title=title,
+        height=610 if show_rangeslider else 590,
+        show_rangeslider=show_rangeslider,
+    )
 
 
 def build_full_candlestick_figure(df: pd.DataFrame, show_ma20: bool = True, show_ma50: bool = True) -> go.Figure:
@@ -669,6 +705,19 @@ def main() -> None:
             format_func=lambda h: f"H = {h} ({'Đơn bước t+1' if h == 1 else ('1 tuần t+1..t+5' if h == 5 else '7 phiên t+1..t+7')})",
         )
 
+        if horizon > 1:
+            multistep_mode = st.radio(
+                "Chiến lược dự báo đa bước",
+                options=[
+                    "Direct Multi-Output (Xuất thẳng H bước)",
+                    "Recursive Cuốn chiếu (4 cũ + 1 mới lặp H lần)",
+                ],
+                index=0,
+            )
+            use_recursive = multistep_mode.startswith("Recursive")
+        else:
+            use_recursive = False
+
         strategy_options = [
             "Single-Split Chronological (70/15/15)",
             "Expanding Window CV (Branch main) - TH1 Cold",
@@ -688,7 +737,7 @@ def main() -> None:
             st.warning("Vui lòng chọn ít nhất 1 mô hình để suy luận.")
             st.stop()
 
-        bundle_key, note_msg = resolve_bundle_key(strategy_label, horizon)
+        bundle_key, note_msg = resolve_bundle_key(strategy_label, horizon, recursive=use_recursive)
         if note_msg:
             st.info(note_msg)
 
@@ -700,6 +749,7 @@ def main() -> None:
             index=0,
         )
         show_ma20 = st.checkbox("Hiển thị đường trung bình MA20", value=True)
+        show_ma50 = st.checkbox("Hiển thị đường trung bình MA50", value=False)
 
         st.divider()
         st.subheader("Thông Số Snapshot CTR.VN")
@@ -719,11 +769,10 @@ def main() -> None:
             f"  4. `trend_dist_ma20`"
         )
 
-    tab_bt, tab_live, tab_bench, tab_candles = st.tabs([
-        "1. Kiểm Định Holdout Test (Backtest)",
-        "2. Dự Báo Phiên Tới (Live Forecast L=5)",
-        "3. Bảng Hiệu Năng & Phân Tích EDA",
-        "4. Nến Nhật Toàn Cảnh 5 Năm (OHLCV)",
+    tab_live, tab_bt, tab_bench = st.tabs([
+        "1. Dự Báo Thực Tế & Nến Nhật (Live CTR.VN)",
+        "2. Kiểm Định Lịch Sử (Backtest Holdout Test)",
+        "3. Bảng Hiệu Năng, Tài Nguyên & EDA",
     ])
 
     model_colors = {
@@ -732,132 +781,14 @@ def main() -> None:
         "LSTM": "#d97706",
         "1D-CNN": "#dc2626",
     }
+    mode_tag = f"Recursive H=1x{horizon}" if (use_recursive and horizon > 1) else f"Direct H={horizon}"
 
     # ==========================================================
-    # TAB 1: BACKTEST TRÊN HOLDOUT TEST
-    # ==========================================================
-    with tab_bt:
-        c_vals = df["Close"].values.astype(np.float64)
-        feat_df = build_quantitative_features(df, reduced=True)
-
-        min_origin = n_dev - 1
-        max_origin = n_total - 1 - horizon
-
-        st.markdown(
-            f'<div class="info-box">Chọn ngày gốc (Origin) trong tập <strong>Holdout Test niêm phong ({df.index[n_dev]:%Y-%m-%d} đến {df.index[-1]:%Y-%m-%d})</strong> để xem trực tiếp cửa sổ đầu vào L=5 phiên và quỹ đạo dự báo H={horizon} ngày từ các checkpoint thực tế.</div>',
-            unsafe_allow_html=True,
-        )
-
-        col_ctrl1, col_ctrl2 = st.columns([3, 1])
-        with col_ctrl1:
-            origin_pos = st.slider(
-                "Chọn chỉ số phiên Origin (t) trên tập Test",
-                min_value=int(min_origin),
-                max_value=int(max_origin),
-                value=int(max_origin),
-                step=1,
-            )
-        origin_date = df.index[origin_pos]
-        with col_ctrl2:
-            st.metric("Ngày Origin (t)", f"{origin_date:%Y-%m-%d}", f"Close: {c_vals[origin_pos]:,.0f} VND")
-
-        win_start = origin_pos - LOOKBACK + 1
-        win_prices = c_vals[win_start : origin_pos + 1]
-        ctx_prices = c_vals[max(0, origin_pos - 119) : origin_pos + 1]
-        actual_future = c_vals[origin_pos + 1 : origin_pos + 1 + horizon]
-        future_dates = df.index[origin_pos + 1 : origin_pos + 1 + horizon]
-
-        preds_origin, bt_profiles = predict_from_bundle_profiled(
-            registry=registry,
-            bundle_key=bundle_key,
-            model_names=selected_models,
-            window_5=win_prices,
-            causal_context_prices=ctx_prices,
-            horizon=horizon,
-        )
-
-        # Plot Backtest Window (OHLC Candlestick / Line + Volume + Forecasts)
-        hist_start = max(0, origin_pos - 39)
-        hist_df = df.iloc[hist_start : origin_pos + 1]
-        ma20_full = df["Close"].rolling(20).mean() if show_ma20 else None
-        ma20_slice = ma20_full.iloc[hist_start : origin_pos + 1] if ma20_full is not None else None
-        actual_fut_df = df.iloc[origin_pos + 1 : origin_pos + 1 + horizon]
-
-        fig_bt = build_forecast_ohlc_figure(
-            hist_df=hist_df,
-            win_start_dt=df.index[win_start],
-            origin_dt=origin_date,
-            future_dates=future_dates,
-            preds_map=preds_origin,
-            model_names=selected_models,
-            model_colors=model_colors,
-            chart_mode=chart_mode,
-            title=f"CTR.VN Holdout Backtest | Origin: {origin_date:%Y-%m-%d} | Lookback L=5 -> H={horizon}",
-            ma20_series=ma20_slice,
-            actual_future_df=actual_fut_df,
-        )
-        st.plotly_chart(fig_bt, width="stretch", theme="streamlit")
-
-        col_tbl1, col_tbl2 = st.columns([1.2, 1.8])
-        with col_tbl1:
-            st.subheader("Cửa Sổ L=5 & 4 Đặc Trưng Dừng I(0)")
-            in_tbl = pd.DataFrame({
-                "Ngày": [d.strftime("%Y-%m-%d") for d in df.index[win_start : origin_pos + 1]],
-                "Close (VND)": np.round(win_prices, 0),
-                "log_return": np.round(feat_df["log_return"].iloc[win_start : origin_pos + 1].values, 5),
-                "intraday_spread": np.round(feat_df["intraday_spread"].iloc[win_start : origin_pos + 1].values, 5),
-                "volume_ratio": np.round(feat_df["volume_ratio"].iloc[win_start : origin_pos + 1].values, 4),
-                "trend_dist_ma20": np.round(feat_df["trend_dist_ma20"].iloc[win_start : origin_pos + 1].values, 5),
-            })
-            st.dataframe(in_tbl, width="stretch", hide_index=True)
-
-        with col_tbl2:
-            st.subheader(f"Chi Tiết Dự Báo vs Thực Tế Tại Origin {origin_date:%Y-%m-%d}")
-            rows_cmp = []
-            for h_idx in range(horizon):
-                row = {
-                    "Bước": f"t+{h_idx + 1}",
-                    "Ngày đích": future_dates[h_idx].strftime("%Y-%m-%d"),
-                    "Thực tế (VND)": f"{actual_future[h_idx]:,.0f}",
-                }
-                for mname in selected_models:
-                    pv = preds_origin[mname][h_idx]
-                    err = pv - actual_future[h_idx]
-                    row[f"{mname}"] = f"{pv:,.0f} ({err:+,.0f})"
-                rows_cmp.append(row)
-            st.dataframe(pd.DataFrame(rows_cmp), width="stretch", hide_index=True)
-
-        st.subheader(f"Hiệu Năng Toàn Tập Holdout Test Của Gói Checkpoint ({bundle_key})")
-        meta_rows = []
-        for mname in selected_models:
-            art_entry = registry[bundle_key][mname]
-            m_info = art_entry.get("metrics", {})
-            if not m_info:
-                art_path = ROOT_DIR / art_entry["path"]
-                if art_entry["path"].endswith(".json"):
-                    m_info = json.loads(art_path.read_text(encoding="utf-8")).get("metrics", {})
-                elif art_entry["path"].endswith(".pt"):
-                    ckpt = torch.load(art_path, map_location="cpu", weights_only=False)
-                    m_info = ckpt.get("metrics", {})
-            meta_rows.append({
-                "Mô Hình": mname,
-                "RMSE (VND)": m_info.get("RMSE", "-"),
-                "MAE (VND)": m_info.get("MAE", "-"),
-                "MAPE (%)": m_info.get("MAPE (%)", "-"),
-                "R2": m_info.get("R2", "-"),
-                "DA (%)": m_info.get("DA (%)", "-"),
-            })
-        st.dataframe(pd.DataFrame(meta_rows), width="stretch", hide_index=True)
-
-        st.subheader("Độ Trễ Suy Luận Trực Tiếp (B=1, L=5) & Tài Nguyên Checkpoint Đang Nạp")
-        st.dataframe(pd.DataFrame(bt_profiles), width="stretch", hide_index=True)
-
-    # ==========================================================
-    # TAB 2: DỰ BÁO PHIÊN TỚI (LIVE FORECAST)
+    # TAB 1: DỰ BÁO THỰC TẾ & NẾN NHẬT TOÀN CẢNH (LIVE CTR.VN)
     # ==========================================================
     with tab_live:
         st.markdown(
-            f'<div class="info-box">Hệ thống tự động kéo dữ liệu giao dịch mới nhất từ <strong>Yahoo Finance API ({TICKER})</strong> (cache 15 phút) và khóa 5 phiên đóng cửa thực tế gần nhất (Lookback L=5) để dự báo trực tiếp {horizon} phiên kế tiếp.</div>',
+            f'<div class="info-box">Tự động kéo dữ liệu mới nhất từ <strong>Yahoo Finance Live API ({TICKER})</strong> (cache 15 phút, tự lọc nhiễu Volume=0), khóa 5 phiên đóng cửa thực tế gần nhất (Lookback L=5) để dự báo {horizon} phiên tới theo cơ chế <strong>{mode_tag}</strong>, kèm khám phá Nến Nhật 5 năm.</div>',
             unsafe_allow_html=True,
         )
 
@@ -871,6 +802,18 @@ def main() -> None:
                 st.warning(f"{live_source_label} — {live_err}")
             else:
                 st.success(f"Nguồn dữ liệu Live: {live_source_label} · Phiên mới nhất: {df_live.index[-1]:%Y-%m-%d} (Đóng cửa: {df_live['Close'].iloc[-1]:,.0f} đ)")
+
+        # Market overview KPI strip (moved cleanly from former Tab 4)
+        col_c1, col_c2, col_c3, col_c4 = st.columns(4)
+        latest = df_live.iloc[-1]
+        prev_close = float(df_live["Close"].iloc[-2])
+        chg = float(latest["Close"]) - prev_close
+        chg_pct = chg / prev_close * 100.0 if prev_close > 0 else 0.0
+        col_c1.metric("Đóng cửa gần nhất", f"{latest['Close']:,.0f} đ", f"{chg:+,.0f} đ ({chg_pct:+.2f}%)")
+        col_c2.metric("Biên độ ngày (Low - High)", f"{latest['Low']:,.0f} - {latest['High']:,.0f}")
+        recent_252 = df_live.tail(252)
+        col_c3.metric("Đỉnh / Đáy 52 tuần", f"{recent_252['High'].max():,.0f} / {recent_252['Low'].min():,.0f}")
+        col_c4.metric("Khối lượng phiên cuối", f"{latest['Volume']:,.0f} CP")
 
         last5_df = df_live.tail(LOOKBACK)
         last5_dates = [d.strftime("%Y-%m-%d") for d in last5_df.index]
@@ -920,13 +863,34 @@ def main() -> None:
             window_5=live_win,
             causal_context_prices=live_ctx,
             horizon=horizon,
+            recursive=use_recursive,
         )
 
         last_dt = df_live.index[-1]
         next_bdays = pd.DatetimeIndex([last_dt + BDay(i) for i in range(1, horizon + 1)])
 
-        # Plot 35 recent OHLC candles + optional What-If Close + interactive forecast fan
-        hist_live_df = df_live.iloc[-35:].copy()
+        # Interactive window selector right on Live Tab (eliminates need for Tab 4 while keeping crisp y-scale)
+        span_choice = st.radio(
+            "Khung thời gian Nến Nhật hiển thị:",
+            options=[
+                "3 tháng gần nhất (~65 phiên)",
+                "6 tháng gần nhất (~125 phiên)",
+                "1 năm gần nhất (~252 phiên)",
+                f"Toàn cảnh 5 năm ({len(df_live)} phiên · Rangeslider)",
+            ],
+            horizontal=True,
+            index=0,
+        )
+        if span_choice.startswith("3 tháng"):
+            n_slice, use_slider = 65, False
+        elif span_choice.startswith("6 tháng"):
+            n_slice, use_slider = 125, False
+        elif span_choice.startswith("1 năm"):
+            n_slice, use_slider = 252, True
+        else:
+            n_slice, use_slider = len(df_live), True
+
+        hist_live_df = df_live.iloc[-n_slice:].copy()
         if sim_whatif:
             for k_idx, val_sim in enumerate(live_win):
                 row_idx = hist_live_df.index[-LOOKBACK + k_idx]
@@ -934,7 +898,8 @@ def main() -> None:
                 hist_live_df.loc[row_idx, "High"] = max(float(hist_live_df.loc[row_idx, "High"]), float(val_sim))
                 hist_live_df.loc[row_idx, "Low"] = min(float(hist_live_df.loc[row_idx, "Low"]), float(val_sim))
 
-        ma20_live = df_live["Close"].rolling(20).mean().iloc[-35:] if show_ma20 else None
+        ma20_full_live = df_live["Close"].rolling(20).mean() if show_ma20 else None
+        ma50_full_live = df_live["Close"].rolling(50).mean() if show_ma50 else None
         p_t = float(live_win[-1])
         fig_live = build_forecast_ohlc_figure(
             hist_df=hist_live_df,
@@ -945,14 +910,16 @@ def main() -> None:
             model_names=selected_models,
             model_colors=model_colors,
             chart_mode=chart_mode,
-            title=f"CTR.VN Live Forecast Từ {last_dt:%Y-%m-%d} -> {horizon} Phiên Giao Dịch Tiếp Theo",
-            ma20_series=ma20_live,
+            title=f"CTR.VN Live Forecast ({mode_tag}) Từ {last_dt:%Y-%m-%d} -> {horizon} Phiên Tới",
+            ma20_series=ma20_full_live.iloc[-n_slice:] if ma20_full_live is not None else None,
+            ma50_series=ma50_full_live.iloc[-n_slice:] if ma50_full_live is not None else None,
             actual_future_df=None,
             hose_bounds=(p_t * 1.07, p_t * 0.93),
+            show_rangeslider=use_slider,
         )
         st.plotly_chart(fig_live, width="stretch", theme="streamlit")
 
-        st.subheader(f"Bảng Dự Báo Chi Tiết {horizon} Phiên Kế Tiếp (So với phiên t = {p_t:,.0f} VND)")
+        st.subheader(f"Bảng Dự Báo Chi Tiết {horizon} Phiên Kế Tiếp ({mode_tag} · Phiên t = {p_t:,.0f} VND)")
         live_rows = []
         for h_idx in range(horizon):
             r = {"Bước": f"t+{h_idx + 1}", "Ngày dự kiến": next_bdays[h_idx].strftime("%Y-%m-%d")}
@@ -966,13 +933,146 @@ def main() -> None:
         st.subheader("Đo Thời Gian 1 Lần Lan Truyền / Tính Toán Trực Tiếp (ms) & Tài Nguyên Mô Hình")
         st.dataframe(pd.DataFrame(live_profiles), width="stretch", hide_index=True)
 
+        with st.expander("Xem Bảng Dữ Liệu Thô OHLCV Gần Nhất Từ Thị Trường", expanded=False):
+            n_rows_raw = st.slider("Số phiên gần nhất cần xem:", min_value=10, max_value=120, value=20, step=10)
+            raw_view = df_live.tail(n_rows_raw).iloc[::-1].copy()
+            raw_view.index = [d.strftime("%Y-%m-%d") for d in raw_view.index]
+            raw_view = raw_view[["Open", "High", "Low", "Close", "Volume"]].round({"Open": 0, "High": 0, "Low": 0, "Close": 0, "Volume": 0})
+            st.dataframe(raw_view, width="stretch")
+
         st.markdown(
             '<div class="warn-box"><strong>Lưu ý học thuật:</strong> Các mức dự báo trên được sinh trực tiếp từ checkpoint thực nghiệm trên dữ liệu lịch sử CTR.VN nhằm phục vụ nghiên cứu khoa học dữ liệu và minh họa thuật toán, không cấu thành khuyến nghị mua bán hay tư vấn đầu tư tài chính.</div>',
             unsafe_allow_html=True,
         )
 
     # ==========================================================
-    # TAB 3: TỔNG HỢP HIỆU NĂNG & EDA
+    # TAB 2: KIỂM ĐỊNH LỊCH SỬ (BACKTEST HOLDOUT TEST)
+    # ==========================================================
+    with tab_bt:
+        c_vals = df["Close"].values.astype(np.float64)
+        feat_df = build_quantitative_features(df, reduced=True)
+
+        min_origin = n_dev - 1
+        max_origin = n_total - 1 - horizon
+
+        st.markdown(
+            f'<div class="info-box">Chọn ngày gốc (Origin) trong tập <strong>Holdout Test niêm phong ({df.index[n_dev]:%Y-%m-%d} đến {df.index[-1]:%Y-%m-%d})</strong> để kiểm chứng quỹ đạo dự báo ({mode_tag}) từ các checkpoint thực tế.</div>',
+            unsafe_allow_html=True,
+        )
+
+        col_ctrl1, col_ctrl2 = st.columns([3, 1])
+        with col_ctrl1:
+            origin_pos = st.slider(
+                "Chọn chỉ số phiên Origin (t) trên tập Test",
+                min_value=int(min_origin),
+                max_value=int(max_origin),
+                value=int(max_origin),
+                step=1,
+            )
+        origin_date = df.index[origin_pos]
+        with col_ctrl2:
+            st.metric("Ngày Origin (t)", f"{origin_date:%Y-%m-%d}", f"Close: {c_vals[origin_pos]:,.0f} VND")
+
+        win_start = origin_pos - LOOKBACK + 1
+        win_prices = c_vals[win_start : origin_pos + 1]
+        ctx_prices = c_vals[max(0, origin_pos - 119) : origin_pos + 1]
+        actual_future = c_vals[origin_pos + 1 : origin_pos + 1 + horizon]
+        future_dates = df.index[origin_pos + 1 : origin_pos + 1 + horizon]
+
+        preds_origin, bt_profiles = predict_from_bundle_profiled(
+            registry=registry,
+            bundle_key=bundle_key,
+            model_names=selected_models,
+            window_5=win_prices,
+            causal_context_prices=ctx_prices,
+            horizon=horizon,
+            recursive=use_recursive,
+        )
+
+        hist_start = max(0, origin_pos - 39)
+        hist_df = df.iloc[hist_start : origin_pos + 1]
+        ma20_full = df["Close"].rolling(20).mean() if show_ma20 else None
+        ma50_full = df["Close"].rolling(50).mean() if show_ma50 else None
+        actual_fut_df = df.iloc[origin_pos + 1 : origin_pos + 1 + horizon]
+
+        fig_bt = build_forecast_ohlc_figure(
+            hist_df=hist_df,
+            win_start_dt=df.index[win_start],
+            origin_dt=origin_date,
+            future_dates=future_dates,
+            preds_map=preds_origin,
+            model_names=selected_models,
+            model_colors=model_colors,
+            chart_mode=chart_mode,
+            title=f"CTR.VN Holdout Backtest ({mode_tag}) | Origin: {origin_date:%Y-%m-%d} | L=5 -> H={horizon}",
+            ma20_series=ma20_full.iloc[hist_start : origin_pos + 1] if ma20_full is not None else None,
+            ma50_series=ma50_full.iloc[hist_start : origin_pos + 1] if ma50_full is not None else None,
+            actual_future_df=actual_fut_df,
+        )
+        st.plotly_chart(fig_bt, width="stretch", theme="streamlit")
+
+        col_tbl1, col_tbl2 = st.columns([1.2, 1.8])
+        with col_tbl1:
+            st.subheader("Cửa Sổ L=5 & 4 Đặc Trưng Dừng I(0)")
+            in_tbl = pd.DataFrame({
+                "Ngày": [d.strftime("%Y-%m-%d") for d in df.index[win_start : origin_pos + 1]],
+                "Close (VND)": np.round(win_prices, 0),
+                "log_return": np.round(feat_df["log_return"].iloc[win_start : origin_pos + 1].values, 5),
+                "intraday_spread": np.round(feat_df["intraday_spread"].iloc[win_start : origin_pos + 1].values, 5),
+                "volume_ratio": np.round(feat_df["volume_ratio"].iloc[win_start : origin_pos + 1].values, 4),
+                "trend_dist_ma20": np.round(feat_df["trend_dist_ma20"].iloc[win_start : origin_pos + 1].values, 5),
+            })
+            st.dataframe(in_tbl, width="stretch", hide_index=True)
+
+        with col_tbl2:
+            st.subheader(f"Chi Tiết Dự Báo vs Thực Tế Tại Origin {origin_date:%Y-%m-%d}")
+            rows_cmp = []
+            for h_idx in range(horizon):
+                row = {
+                    "Bước": f"t+{h_idx + 1}",
+                    "Ngày đích": future_dates[h_idx].strftime("%Y-%m-%d"),
+                    "Thực tế (VND)": f"{actual_future[h_idx]:,.0f}",
+                }
+                for mname in selected_models:
+                    pv = preds_origin[mname][h_idx]
+                    err = pv - actual_future[h_idx]
+                    row[f"{mname}"] = f"{pv:,.0f} ({err:+,.0f})"
+                rows_cmp.append(row)
+            st.dataframe(pd.DataFrame(rows_cmp), width="stretch", hide_index=True)
+
+        st.subheader(f"Hiệu Năng Toàn Tập Holdout Test ({mode_tag} · Gói {bundle_key})")
+        if use_recursive and horizon > 1:
+            df_cmp_all = load_published_csv("multistep_direct_vs_recursive.csv")
+            sub_rec = df_cmp_all[(df_cmp_all["Horizon"] == f"H={horizon}") & (~df_cmp_all["Chiến Lược Đa Bước"].str.startswith("Direct"))]
+            if not sub_rec.empty:
+                st.dataframe(sub_rec[sub_rec["Mô Hình"].isin(selected_models)], width="stretch", hide_index=True)
+        else:
+            meta_rows = []
+            for mname in selected_models:
+                art_entry = registry[bundle_key][mname]
+                m_info = art_entry.get("metrics", {})
+                if not m_info:
+                    art_path = ROOT_DIR / art_entry["path"]
+                    if art_entry["path"].endswith(".json"):
+                        m_info = json.loads(art_path.read_text(encoding="utf-8")).get("metrics", {})
+                    elif art_entry["path"].endswith(".pt"):
+                        ckpt = torch.load(art_path, map_location="cpu", weights_only=False)
+                        m_info = ckpt.get("metrics", {})
+                meta_rows.append({
+                    "Mô Hình": mname,
+                    "RMSE (VND)": m_info.get("RMSE", "-"),
+                    "MAE (VND)": m_info.get("MAE", "-"),
+                    "MAPE (%)": m_info.get("MAPE (%)", "-"),
+                    "R2": m_info.get("R2", "-"),
+                    "DA (%)": m_info.get("DA (%)", "-"),
+                })
+            st.dataframe(pd.DataFrame(meta_rows), width="stretch", hide_index=True)
+
+        st.subheader("Độ Trễ Suy Luận Trực Tiếp (B=1, L=5) & Tài Nguyên Checkpoint Đang Nạp")
+        st.dataframe(pd.DataFrame(bt_profiles), width="stretch", hide_index=True)
+
+    # ==========================================================
+    # TAB 3: TỔNG HỢP HIỆU NĂNG, TÀI NGUYÊN & EDA
     # ==========================================================
     with tab_bench:
         st.subheader("Bảng Số Liệu Thực Đo Trên CTR.VN (Lookback L = 5)")
@@ -980,6 +1080,7 @@ def main() -> None:
         df_exp = load_published_csv("expanding_cv_th1_th2_results.csv")
         df_roll = load_published_csv("rolling_cv_th1_th2_results.csv")
         df_ms = load_published_csv("multistep_h5_h7_results.csv")
+        df_rec_cmp = load_published_csv("multistep_direct_vs_recursive.csv")
         df_steps = load_published_csv("multistep_step_by_step_metrics.csv")
         df_bench_res = load_published_csv("model_benchmark_resources.csv")
         bench_env = load_benchmark_env()
@@ -990,7 +1091,8 @@ def main() -> None:
                 "H=1 Single-Split 70/15/15 (Case Split 1)",
                 "H=1 Expanding Window CV (Branch main - Case Split 2)",
                 "H=1 Fixed Rolling Window CV (Branch rolling - Case Split 3)",
-                "Đa bước H=5 và H=7 (Case Split 1)",
+                "Đa bước H=5 và H=7 (Direct, Case Split 1)",
+                "Đối chiếu Direct vs Recursive (4 cũ + 1 mới)",
                 "Lan truyền sai số MAE từng bước h=1..7",
                 "Benchmark Thời gian & Tài nguyên (4 Mô hình)",
             ],
@@ -1003,8 +1105,10 @@ def main() -> None:
             st.dataframe(df_exp, width="stretch", hide_index=True)
         elif "Rolling" in sub_choice:
             st.dataframe(df_roll, width="stretch", hide_index=True)
-        elif "Đa bước" in sub_choice:
+        elif "Đa bước H=5" in sub_choice:
             st.dataframe(df_ms, width="stretch", hide_index=True)
+        elif "Direct vs Recursive" in sub_choice:
+            st.dataframe(df_rec_cmp, width="stretch", hide_index=True)
         elif "Benchmark" in sub_choice:
             if bench_env:
                 hw = bench_env.get("hardware", {})
@@ -1032,6 +1136,7 @@ def main() -> None:
             "Đa bước H=5 & H=7: Quỹ đạo so sánh": PUB_DIR / "plots" / "multistep_h5_vs_h7_trajectories.png",
             "Đa bước H=5 & H=7: Suy giảm R2 theo chân trời": PUB_DIR / "plots" / "multistep_r2_h5_vs_h7_comparison.png",
             "Đa bước H=5 & H=7: Lan truyền sai số h=1..7": PUB_DIR / "plots" / "multistep_error_progression_by_step.png",
+            "Đa bước: Đối chiếu Direct vs Recursive (4 cũ + 1 mới)": PUB_DIR / "plots" / "multistep_direct_vs_recursive_comparison.png",
             "Benchmark Hiệu Năng Tính Toán & Tiêu Thụ Tài Nguyên (4 Mô Hình)": PUB_DIR / "plots" / "ctr_runtime_resource_benchmark.png",
         }
         chosen_plot = st.selectbox("Chọn biểu đồ cần xem chi tiết:", options=list(plot_catalog.keys()))
@@ -1040,42 +1145,6 @@ def main() -> None:
             st.image(str(plot_path), width="stretch")
         else:
             st.warning(f"Không tìm thấy biểu đồ: {plot_path}")
-
-    # ==========================================================
-    # TAB 4: NẾN NHẬT TOÀN CẢNH 5 NĂM (OHLCV & RAW DATA)
-    # ==========================================================
-    with tab_candles:
-        st.markdown(
-            f'<div class="info-box">Khám phá toàn bộ lịch sử <strong>{len(df_live)} phiên giao dịch của CTR.VN</strong> ({df_live.index[0]:%Y-%m-%d} đến {df_live.index[-1]:%Y-%m-%d} · Nguồn: {live_source_label}) bằng biểu đồ Nến Nhật OHLC, khối lượng khớp lệnh, đường MA20 / MA50, nút chọn nhanh khung thời gian và thanh trượt Rangeslider.</div>',
-            unsafe_allow_html=True,
-        )
-
-        col_c1, col_c2, col_c3, col_c4 = st.columns(4)
-        latest = df_live.iloc[-1]
-        prev_close = float(df_live["Close"].iloc[-2])
-        chg = float(latest["Close"]) - prev_close
-        chg_pct = chg / prev_close * 100.0 if prev_close > 0 else 0.0
-        col_c1.metric("Đóng cửa gần nhất", f"{latest['Close']:,.0f} đ", f"{chg:+,.0f} đ ({chg_pct:+.2f}%)")
-        col_c2.metric("Biên độ ngày (Low - High)", f"{latest['Low']:,.0f} - {latest['High']:,.0f}")
-        recent_252 = df_live.tail(252)
-        col_c3.metric("Đỉnh / Đáy 52 tuần", f"{recent_252['High'].max():,.0f} / {recent_252['Low'].min():,.0f}")
-        col_c4.metric("Khối lượng phiên cuối", f"{latest['Volume']:,.0f} CP")
-
-        col_opt1, col_opt2, _ = st.columns([1.2, 1.2, 2.6])
-        with col_opt1:
-            candle_ma20 = st.checkbox("MA20 (Ngắn hạn)", value=True, key="full_ma20")
-        with col_opt2:
-            candle_ma50 = st.checkbox("MA50 (Trung hạn)", value=True, key="full_ma50")
-
-        fig_full = build_full_candlestick_figure(df_live, show_ma20=candle_ma20, show_ma50=candle_ma50)
-        st.plotly_chart(fig_full, width="stretch", theme="streamlit")
-
-        st.subheader("Bảng Dữ Liệu Thô OHLCV Gần Nhất")
-        n_rows_raw = st.slider("Số phiên gần nhất cần xem:", min_value=10, max_value=120, value=20, step=10)
-        raw_view = df_live.tail(n_rows_raw).iloc[::-1].copy()
-        raw_view.index = [d.strftime("%Y-%m-%d") for d in raw_view.index]
-        raw_view = raw_view[["Open", "High", "Low", "Close", "Volume"]].round({"Open": 0, "High": 0, "Low": 0, "Close": 0, "Volume": 0})
-        st.dataframe(raw_view, width="stretch")
 
 
 if __name__ == "__main__":

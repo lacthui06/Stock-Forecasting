@@ -139,11 +139,10 @@ pip install -r requirements.txt
 ```powershell
 streamlit run app.py
 ```
-Ứng dụng tích hợp **Plotly tương tác** (zoom, hover xem giá từng phiên, bật/tắt đường trên legend) cùng chế độ **Nến Nhật (OHLC + Volume)**:
-- **Tab 1 — Backtest Holdout Test**: Chọn mô hình (`Linear Regression`, `ARIMA(5,1,0)`, `LSTM`, `1D-CNN`), chân trời $H \in \{1, 5, 7\}$, chiến lược (`Single-Split 70/15/15`, `Expanding CV - main`, `Rolling CV - rolling`), xem Nến Nhật hoặc Đường giá kèm `MA20`, trượt qua từng điểm Origin trên tập Test `CTR.VN` để xem quỹ đạo dự báo và độ trễ 1 lần suy luận (`ms`).
-- **Tab 2 — Dự báo Phiên Tới (Live Forecast)**: Tự động kéo dữ liệu giao dịch mới nhất từ Yahoo Finance API (`CTR.VN`, cache 15 phút) và khóa 5 phiên đóng cửa thực tế gần nhất ở dạng chỉ đọc (tùy chọn bật chế độ giả lập What-If nếu muốn thử kịch bản), hiển thị trên nền Nến Nhật kèm biên độ trần/sàn $\pm 7\%$ HOSE.
-- **Tab 3 — Bảng Tổng hợp, Tài nguyên & EDA**: Xem trực tiếp ma trận kết quả thực nghiệm, bảng benchmark thời gian/RAM/Disk và đồ thị chẩn đoán.
-- **Tab 4 — Nến Nhật Toàn Cảnh 5 Năm (OHLCV)**: Khám phá toàn bộ `1,238+` phiên lịch sử `CTR.VN` bằng Nến Nhật, `Volume`, `MA20/MA50`, nút chọn nhanh `1M / 3M / 6M / 1Y / Tất cả`, thanh trượt `Rangeslider` và bảng dữ liệu thô OHLCV.
+Ứng dụng được tinh gọn thành **3 Tab**, tích hợp **Plotly tương tác** (zoom, hover xem giá từng phiên, bật/tắt đường trên legend), chế độ **Nến Nhật (OHLC + Volume)** thích ứng Dark/Light Mode và lựa chọn **Direct vs. Recursive ("4 cũ + 1 mới")** cho đa bước $H \in \{5, 7\}$:
+- **Tab 1 — Dự báo Thực tế & Nến Nhật (Live `CTR.VN`)**: Tự động kéo dữ liệu mới nhất từ Yahoo Finance API (`CTR.VN`, cache 15 phút, tự lọc nhiễu `Volume=0`), khóa 5 phiên đóng cửa thực tế ở dạng chỉ đọc (tùy chọn bật What-If giả lập), khám phá Nến Nhật với khung `3M / 6M / 1Y / 5 năm + Rangeslider`, `MA20 / MA50`, biên độ HOSE $\pm 7\%$, đo độ trễ `ms` và bảng dữ liệu thô OHLCV.
+- **Tab 2 — Kiểm định Lịch sử (Backtest Holdout Test)**: Chọn mô hình, chân trời $H \in \{1, 5, 7\}$, chiến lược (`Single-Split 70/15/15`, `Expanding CV - main`, `Rolling CV - rolling`), xem Nến Nhật kèm `MA20`, trượt qua từng Origin trên 187 phiên Holdout Test niêm phong để đối chiếu quỹ đạo thực tế và độ trễ 1 lần suy luận (`ms`).
+- **Tab 3 — Bảng Hiệu năng, Tài nguyên & EDA**: Xem trực tiếp ma trận kết quả thực nghiệm (gồm đối chiếu Direct vs Recursive), bảng benchmark thời gian/RAM/Disk và đồ thị chẩn đoán.
 
 ### 4.3. Chạy Bộ Kiểm thử Tự động (PyTest)
 ```powershell
@@ -154,6 +153,7 @@ pytest tests/ -q
 ```powershell
 python scripts/run_pure_h1_experiments.py
 python scripts/run_pure_multistep_experiments.py
+python scripts/run_recursive_vs_direct.py
 python scripts/run_benchmark_resources.py
 python scripts/build_all_4_notebooks.py --branch main
 python scripts/build_full_report_html.py

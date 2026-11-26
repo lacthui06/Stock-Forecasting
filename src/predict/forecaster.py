@@ -314,3 +314,58 @@ def score_predictions(
         y_true_usd=y_true_usd,
         forecast_method=forecast_method,
     )
+
+
+def rollout_linear_recursive(
+    lr_h1: LinearRegressionBaseline,
+    windows_price: np.ndarray,
+    tr_mean: float,
+    tr_std: float,
+    steps: int,
+) -> np.ndarray:
+    """Iterative H-step recursive rollout using a trained H=1 LinearRegressionBaseline.
+
+    At each step, drops the oldest price and appends the newly predicted price
+    so step h+1 predicts from (L-1 older prices + 1 predicted price).
+    """
+    arr = np.asarray(windows_price, dtype=np.float64)
+    if arr.ndim == 1:
+        arr = arr.reshape(1, -1)
+    n_samples, _ = arr.shape
+    buf = arr.copy()
+    out = np.zeros((n_samples, steps), dtype=np.float64)
+
+    for s_idx in range(steps):
+        x_scaled = (buf - tr_mean) / tr_std
+        next_p = lr_h1.predict(x_scaled).ravel()[:n_samples].astype(np.float64) * tr_std + tr_mean
+        out[:, s_idx] = next_p
+        buf = np.concatenate([buf[:, 1:], next_p[:, np.newaxis]], axis=1)
+
+    return out
+
+
+def rollout_torch_logreturn_recursive(
+    model_h1: nn.Module,
+    windows_price: np.ndarray,
+    steps: int,
+) -> np.ndarray:
+    """Iterative H-step recursive rollout on log-returns for H=1 LSTM/1D-CNN checkpoints."""
+    arr = np.asarray(windows_price, dtype=np.float64)
+    if arr.ndim == 1:
+        arr = arr.reshape(1, -1)
+    n_samples, _ = arr.shape
+    buf_ret = np.log(arr[:, 1:] / arr[:, :-1])
+    cur_price = arr[:, -1].copy()
+    out = np.zeros((n_samples, steps), dtype=np.float64)
+
+    model_h1.eval()
+    with torch.no_grad():
+        for s_idx in range(steps):
+            t_in = torch.from_numpy(buf_ret[:, :, np.newaxis]).float()
+            pred_ret = model_h1(t_in).cpu().numpy().ravel()[:n_samples].astype(np.float64)
+            next_p = cur_price * np.exp(pred_ret)
+            out[:, s_idx] = next_p
+            cur_price = next_p
+            buf_ret = np.concatenate([buf_ret[:, 1:], pred_ret[:, np.newaxis]], axis=1)
+
+    return out

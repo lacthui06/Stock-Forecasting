@@ -615,15 +615,22 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     </h4>
     __TABLE_STEPS__
 
+    <h4 class="subsection-title">
+        <span>Bảng 6.3: Đối Chiếu Chiến Lược Đa Bước Direct Multi-Output vs. Recursive Cuốn Chiếu ("4 cũ + 1 mới")</span>
+        <span class="badge badge-info">outputs/published/multistep_direct_vs_recursive.csv</span>
+    </h4>
+    __TABLE_DIRECT_VS_REC__
+
     <div class="callout warning">
-        <strong>Phát hiện nổi bật tại chân trời dài <code>H = 7</code> (<code>L = 5</code>):</strong><br/>
-        Ở chân trời <strong>H = 5</strong>, <code>ARIMA(5,1,0)</code> dẫn đầu sát nút về MAE (<code>__CTR_H5_AR_MAE__ VND</code>, <code>R² = __CTR_H5_AR_R2__</code>) theo sau là <code>LSTM</code> (<code>__CTR_H5_LS_MAE__ VND</code>, <code>R² = __CTR_H5_LS_R2__</code>, <code>DA = __CTR_H5_LS_DA__%</code>). Nhưng khi kéo dài sang <strong>H = 7</strong>, mô hình học sâu <strong>LSTM vươn lên số 1 toàn diện</strong> về cả RMSE (<code>__CTR_H7_LS_RMSE__ VND</code>), MAE (<code>__CTR_H7_LS_MAE__ VND</code>), MAPE (<code>__CTR_H7_LS_MAPE__%</code>) và \(R^2\) (<code>__CTR_H7_LS_R2__</code>), đồng thời <strong>1D-CNN</strong> đạt Directional Accuracy cao nhất (<code>__CTR_H7_CN_DA__%</code>).
+        <strong>Phát hiện nổi bật ở đa bước <code>H = 5</code> &amp; <code>H = 7</code> (<code>L = 5</code>):</strong><br/>
+        Ở chân trời <strong>H = 5</strong>, <code>ARIMA(5,1,0)</code> dẫn đầu Direct/Native Recursive về RMSE (<code>__CTR_H5_AR_MAE__ VND MAE</code>, <code>R² = __CTR_H5_AR_R2__</code>), trong khi <strong>LSTM Recursive ("4 cũ + 1 mới")</strong> đạt MAE thấp nhất (<code>1,527.14 VND</code>) và Directional Accuracy vượt trội (<code>57.16%</code>). Nhưng khi kéo dài sang <strong>H = 7</strong>, mô hình học sâu <strong>LSTM Direct vươn lên số 1 toàn diện</strong> về cả RMSE (<code>__CTR_H7_LS_RMSE__ VND</code>), MAE (<code>__CTR_H7_LS_MAE__ VND</code>), MAPE (<code>__CTR_H7_LS_MAPE__%</code>) và \(R^2\) (<code>__CTR_H7_LS_R2__</code>); trái lại <code>1D-CNN Recursive</code> bị khuếch đại sai số tích lũy mạnh (+45.8% MAE lên <code>2,532.85 VND</code>, \(R^2\) giảm còn <code>0.408</code>).
     </div>
 
     <div class="image-stack">
         __IMG_MS_1__
         __IMG_MS_2__
         __IMG_MS_3__
+        __IMG_DIRECT_VS_REC__
         __IMG_MS_4__
     </div>
 </div>
@@ -660,12 +667,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         <span class="badge badge-primary">Plotly Candlestick · Live Forecast &amp; Latency Profiling</span>
     </div>
 
-    <p>Dự án tích hợp giao diện web tương tác <strong>Streamlit</strong> tại <code>app.py</code> sử dụng <strong>Plotly</strong> (zoom, hover OHLCV, bật/tắt đường trên legend), tải trực tiếp các model checkpoints đã huấn luyện thật trong <code>outputs/published/models/registry.json</code> (gồm đầy đủ 4 mô hình ở \(H \in \{1, 5, 7\}\) cho cả Single-Split, Expanding CV và Rolling CV), kèm đo trực tiếp độ trễ suy luận 1 lần (<code>ms</code>), số tham số và kích thước checkpoint:</p>
+    <p>Dự án tích hợp giao diện web tương tác <strong>Streamlit</strong> tại <code>app.py</code> (tinh gọn còn <strong>3 Tab</strong>) sử dụng <strong>Plotly</strong> thích ứng Dark/Light Mode (zoom, hover OHLCV, bật/tắt đường trên legend), hỗ trợ cả chế độ <strong>Direct Multi-Output</strong> và <strong>Recursive Cuốn chiếu ("4 cũ + 1 mới")</strong> từ checkpoint <code>H=1</code>:</p>
     <ul style="margin-left: 1.5rem; margin-top: 0.5rem; margin-bottom: 1rem;">
-        <li><strong>Tab 1 — Kiểm định Holdout Test (Backtest):</strong> Chọn ngày Origin trên 187 phiên Holdout Test của <code>CTR.VN</code>, hiển thị biểu đồ <strong>Nến Nhật (OHLC + Volume + MA20)</strong> hoặc đường giá, vùng đầu vào 5 phiên + 4 đặc trưng \(I(0)\) rút gọn, đối chiếu quỹ đạo dự báo và đo trực tiếp độ trễ (<code>ms</code>).</li>
-        <li><strong>Tab 2 — Dự báo phiên tới (Live Forecast L=5):</strong> Tự động kéo dữ liệu mới nhất từ Yahoo Finance API (<code>CTR.VN</code>, tự lọc nhiễu <code>Volume=0</code>) và khóa 5 phiên đóng cửa thực tế ở dạng chỉ đọc (có tùy chọn What-If giả lập), tính quỹ đạo \(H\) phiên kế tiếp kèm biên độ ±7% HOSE và bảng thời gian 1 lần lan truyền (<code>ms</code>).</li>
-        <li><strong>Tab 3 — Tổng hợp hiệu năng, Tài nguyên &amp; EDA:</strong> Duyệt trực tiếp toàn bộ bảng số liệu, bảng benchmark thời gian &amp; RAM/Disk và hệ thống biểu đồ thực nghiệm chuẩn công bố.</li>
-        <li><strong>Tab 4 — Nến Nhật Toàn Cảnh 5 Năm (OHLCV):</strong> Khám phá toàn bộ <code>1,238+</code> phiên lịch sử <code>CTR.VN</code> qua biểu đồ Nến Nhật tương tác, thanh trượt <code>Rangeslider</code>, nút chọn nhanh khung <code>1M / 3M / 6M / 1Y / Tất cả</code>, đường <code>MA20 / MA50</code> và bảng dữ liệu thô OHLCV.</li>
+        <li><strong>Tab 1 — Dự báo Thực tế &amp; Nến Nhật (Live <code>CTR.VN</code>):</strong> Tự động kéo dữ liệu mới nhất từ Yahoo Finance Live API (tự lọc nhiễu <code>Volume=0</code>), khóa 5 phiên đóng cửa thực tế ở dạng chỉ đọc (có tùy chọn What-If giả lập), khám phá Nến Nhật 5 năm với khung <code>3M / 6M / 1Y / 5 năm + Rangeslider</code>, <code>MA20 / MA50</code>, biên độ ±7% HOSE, đo độ trễ <code>ms</code> và bảng dữ liệu thô OHLCV.</li>
+        <li><strong>Tab 2 — Kiểm định Lịch sử (Backtest Holdout Test):</strong> Chọn ngày Origin trên 187 phiên Holdout Test niêm phong của <code>CTR.VN</code>, hiển thị biểu đồ <strong>Nến Nhật (OHLC + Volume + MA20)</strong> hoặc đường giá, vùng đầu vào 5 phiên + 4 đặc trưng \(I(0)\) rút gọn, đối chiếu quỹ đạo Direct/Recursive và đo trực tiếp độ trễ (<code>ms</code>).</li>
+        <li><strong>Tab 3 — Tổng hợp hiệu năng, Tài nguyên &amp; EDA:</strong> Duyệt trực tiếp toàn bộ bảng số liệu (gồm đối chiếu Direct vs Recursive), bảng benchmark thời gian &amp; RAM/Disk và hệ thống biểu đồ thực nghiệm chuẩn công bố.</li>
     </ul>
 
     <div class="callout">
@@ -673,10 +679,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         <pre style="background: #0f172a; color: #f8fafc; padding: 0.85rem 1.1rem; border-radius: 8px; margin: 0.65rem 0; font-family: var(--font-mono); font-size: 0.84rem; overflow-x: auto;"># Chạy giao diện Web Streamlit tương tác
 streamlit run app.py
 
-# Tái lập EDA, thực nghiệm H=1, H=5/7, Benchmark Tài nguyên, 4 Notebooks &amp; Báo cáo HTML
+# Tái lập EDA, thực nghiệm H=1, H=5/7, Đối chiếu Direct vs Recursive, Benchmark Tài nguyên, Notebooks &amp; HTML
 python scripts/run_ctr_eda_and_features.py
 python scripts/run_pure_h1_experiments.py
 python scripts/run_pure_multistep_experiments.py
+python scripts/run_recursive_vs_direct.py
 python scripts/run_benchmark_resources.py
 python scripts/build_all_4_notebooks.py --branch main
 python scripts/build_full_report_html.py
@@ -751,6 +758,7 @@ def main():
     df_cv_roll = pd.read_csv("outputs/published/rolling_cv_th1_th2_results.csv")
     df_branch_comp = compute_branch_comparison_summary(df_cv_exp, df_cv_roll)
     df_ms = pd.read_csv("outputs/published/multistep_h5_h7_results.csv")
+    df_rec_cmp = pd.read_csv("outputs/published/multistep_direct_vs_recursive.csv")
     df_steps = pd.read_csv("outputs/published/multistep_step_by_step_metrics.csv")
     df_bench_res = pd.read_csv("outputs/published/model_benchmark_resources.csv")
     bench_env = json.loads(Path("outputs/published/benchmark_environment.json").read_text(encoding="utf-8"))
@@ -787,6 +795,15 @@ def main():
         "__TABLE_BRANCH_COMP__": build_table(df_branch_comp, "table-branch-comparison"),
         "__TABLE_MS__": build_table(df_ms, "table-multistep-h5-h7"),
         "__TABLE_STEPS__": build_table(df_steps, "table-multistep-steps"),
+        "__TABLE_DIRECT_VS_REC__": build_table(df_rec_cmp, "table-direct-vs-recursive"),
+        "__IMG_DIRECT_VS_REC__": generate_image_card(
+            "../outputs/published/plots/multistep_direct_vs_recursive_comparison.png",
+            "Hình 6.3b: Đối Chiếu Direct Multi-Output vs. Recursive Cuốn Chiếu ('4 cũ + 1 mới') Trên CTR.VN (L=5)",
+            "04_multi_step_extension.ipynb • Direct vs Recursive",
+            "Đối chiếu MAE tổng thể tại H=5, H=7 và lan truyền sai số h=1..7: LSTM Recursive đạt DA 57.16% ở H=5, nhưng ở H=7 thì Direct thắng về độ ổn định (tránh lỗi bùng nổ tích lũy +45.8% trên 1D-CNN Recursive).",
+            "outputs/published/plots/multistep_direct_vs_recursive_comparison.png",
+            "Direct vs Iterative H=1xH",
+        ),
         "__TABLE_BENCH_RES__": build_table(df_bench_res, "table-benchmark-resources"),
         "__HW_ENV_SUMMARY__": html.escape(hw_summary),
         "__IMG_BENCH_RES__": generate_image_card(
