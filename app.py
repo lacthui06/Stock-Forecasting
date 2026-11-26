@@ -11,11 +11,10 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+import plotly.graph_objects as go
+from plotly.subplots import make_subplots
 import streamlit as st
 import torch
 from pandas.tseries.offsets import BDay
@@ -282,6 +281,345 @@ def predict_from_bundle(
     return preds
 
 
+def _date_strs(idx: pd.DatetimeIndex) -> List[str]:
+    return [d.strftime("%Y-%m-%d") for d in idx]
+
+
+def _style_stock_subplots(fig: go.Figure, title: str, height: int = 580, show_rangeslider: bool = False) -> go.Figure:
+    fig.update_layout(
+        title=dict(text=title, x=0.01, font=dict(size=15, color="#0f172a")),
+        template="plotly_white",
+        height=height,
+        hovermode="x unified",
+        margin=dict(l=55, r=25, t=95, b=45),
+        legend=dict(
+            orientation="h",
+            yanchor="bottom",
+            y=1.02,
+            xanchor="center",
+            x=0.5,
+            bgcolor="rgba(255,255,255,0.85)",
+            bordercolor="#cbd5e1",
+            borderwidth=1,
+            font=dict(size=11),
+        ),
+        xaxis_rangeslider_visible=show_rangeslider,
+        xaxis2_rangeslider_visible=False,
+    )
+    fig.update_xaxes(
+        rangebreaks=[dict(bounds=["sat", "mon"])],
+        showgrid=True,
+        gridcolor="rgba(148,163,184,0.22)",
+    )
+    fig.update_yaxes(title_text="Giá (VND)", tickformat=",.0f", row=1, col=1, showgrid=True, gridcolor="rgba(148,163,184,0.22)")
+    fig.update_yaxes(title_text="Khối lượng", tickformat=",.0f", row=2, col=1, showgrid=True, gridcolor="rgba(148,163,184,0.18)")
+    return fig
+
+
+def build_forecast_ohlc_figure(
+    hist_df: pd.DataFrame,
+    win_start_dt: pd.Timestamp,
+    origin_dt: pd.Timestamp,
+    future_dates: pd.DatetimeIndex,
+    preds_map: Dict[str, np.ndarray],
+    model_names: List[str],
+    model_colors: Dict[str, str],
+    chart_mode: str,
+    title: str,
+    ma20_series: Optional[pd.Series] = None,
+    actual_future_df: Optional[pd.DataFrame] = None,
+    hose_bounds: Optional[Tuple[float, float]] = None,
+) -> go.Figure:
+    """Create interactive Plotly candlestick/line chart with Volume and multi-model forecast overlay."""
+    fig = make_subplots(
+        rows=2,
+        cols=1,
+        shared_xaxes=True,
+        vertical_spacing=0.06,
+        row_heights=[0.76, 0.24],
+    )
+
+    hist_x = _date_strs(hist_df.index)
+    is_candle = chart_mode.startswith("Nến")
+
+    if is_candle:
+        fig.add_trace(
+            go.Candlestick(
+                x=hist_x,
+                open=hist_df["Open"],
+                high=hist_df["High"],
+                low=hist_df["Low"],
+                close=hist_df["Close"],
+                name="Nến Nhật CTR.VN (OHLC)",
+                increasing_line_color="#16a34a",
+                increasing_fillcolor="#22c55e",
+                decreasing_line_color="#dc2626",
+                decreasing_fillcolor="#ef4444",
+            ),
+            row=1,
+            col=1,
+        )
+    else:
+        fig.add_trace(
+            go.Scatter(
+                x=hist_x,
+                y=hist_df["Close"],
+                mode="lines+markers",
+                name="Giá đóng cửa CTR.VN",
+                line=dict(color="#0f172a", width=2.2),
+                marker=dict(size=5),
+            ),
+            row=1,
+            col=1,
+        )
+
+    if ma20_series is not None and not ma20_series.dropna().empty:
+        fig.add_trace(
+            go.Scatter(
+                x=hist_x,
+                y=ma20_series.values,
+                mode="lines",
+                name="MA20",
+                line=dict(color="#6366f1", width=1.6, dash="dot"),
+            ),
+            row=1,
+            col=1,
+        )
+
+    # Volume bars colored by candle direction
+    vol_colors = [
+        "rgba(22,163,74,0.70)" if float(c) >= float(o) else "rgba(220,38,38,0.70)"
+        for o, c in zip(hist_df["Open"], hist_df["Close"])
+    ]
+    fig.add_trace(
+        go.Bar(
+            x=hist_x,
+            y=hist_df["Volume"],
+            name="Khối lượng (CP)",
+            marker_color=vol_colors,
+            showlegend=False,
+        ),
+        row=2,
+        col=1,
+    )
+
+    # Anchor dates from origin (t) to t+H
+    origin_str = origin_dt.strftime("%Y-%m-%d")
+    win_start_str = win_start_dt.strftime("%Y-%m-%d")
+    anchor_x = [origin_str] + _date_strs(future_dates)
+    origin_close = float(hist_df["Close"].iloc[-1])
+
+    if actual_future_df is not None and len(actual_future_df) > 0:
+        if is_candle:
+            fut_x = _date_strs(actual_future_df.index)
+            fig.add_trace(
+                go.Candlestick(
+                    x=fut_x,
+                    open=actual_future_df["Open"],
+                    high=actual_future_df["High"],
+                    low=actual_future_df["Low"],
+                    close=actual_future_df["Close"],
+                    name="Nến Thực Tế (Out-of-Sample)",
+                    increasing_line_color="#0f766e",
+                    increasing_fillcolor="rgba(13,148,136,0.45)",
+                    decreasing_line_color="#9f1239",
+                    decreasing_fillcolor="rgba(190,18,60,0.45)",
+                ),
+                row=1,
+                col=1,
+            )
+            fut_vol_colors = [
+                "rgba(13,148,136,0.45)" if float(c) >= float(o) else "rgba(190,18,60,0.45)"
+                for o, c in zip(actual_future_df["Open"], actual_future_df["Close"])
+            ]
+            fig.add_trace(
+                go.Bar(
+                    x=fut_x,
+                    y=actual_future_df["Volume"],
+                    name="KL Thực tế",
+                    marker_color=fut_vol_colors,
+                    showlegend=False,
+                ),
+                row=2,
+                col=1,
+            )
+        fig.add_trace(
+            go.Scatter(
+                x=anchor_x,
+                y=np.concatenate([[origin_close], actual_future_df["Close"].values]),
+                mode="lines+markers",
+                name="Đường Giá Thực Tế (Actual Close)",
+                line=dict(color="#0f172a", width=2.5),
+                marker=dict(symbol="diamond", size=7, color="#0f172a"),
+            ),
+            row=1,
+            col=1,
+        )
+
+    for mname in model_names:
+        y_pred = np.concatenate([[origin_close], preds_map[mname]])
+        fig.add_trace(
+            go.Scatter(
+                x=anchor_x,
+                y=y_pred,
+                mode="lines+markers",
+                name=f"Dự báo {mname}",
+                line=dict(color=model_colors[mname], width=2.2, dash="dash"),
+                marker=dict(size=7),
+            ),
+            row=1,
+            col=1,
+        )
+
+    # Highlight L=5 lookback window and Origin line using pure add_shape (Pandas 3 safe)
+    fig.add_shape(
+        type="rect",
+        x0=win_start_str,
+        x1=origin_str,
+        y0=0,
+        y1=1,
+        xref="x",
+        yref="paper",
+        fillcolor="rgba(37, 99, 235, 0.10)",
+        line=dict(width=0),
+        layer="below",
+    )
+    fig.add_shape(
+        type="line",
+        x0=origin_str,
+        x1=origin_str,
+        y0=0,
+        y1=1,
+        xref="x",
+        yref="paper",
+        line=dict(color="#dc2626", width=1.6, dash="dot"),
+    )
+    fig.add_annotation(
+        x=origin_str,
+        y=0.98,
+        xref="x",
+        yref="paper",
+        text=f"Origin ({origin_str}) · L=5",
+        showarrow=False,
+        xanchor="right",
+        font=dict(size=10.5, color="#b91c1c"),
+        bgcolor="rgba(255,255,255,0.85)",
+    )
+
+    if hose_bounds is not None:
+        upper, lower = hose_bounds
+        fig.add_hline(
+            y=upper,
+            line_dash="dot",
+            line_color="rgba(220,38,38,0.65)",
+            annotation_text=f"Trần +7% t+1 ({upper:,.0f} đ)",
+            annotation_position="top left",
+            row=1,
+            col=1,
+        )
+        fig.add_hline(
+            y=lower,
+            line_dash="dot",
+            line_color="rgba(22,163,74,0.65)",
+            annotation_text=f"Sàn -7% t+1 ({lower:,.0f} đ)",
+            annotation_position="bottom left",
+            row=1,
+            col=1,
+        )
+
+    return _style_stock_subplots(fig, title=title, height=590, show_rangeslider=False)
+
+
+def build_full_candlestick_figure(df: pd.DataFrame, show_ma20: bool = True, show_ma50: bool = True) -> go.Figure:
+    """Create full 5-year interactive Japanese Candlestick + Volume explorer with Rangeslider."""
+    fig = make_subplots(
+        rows=2,
+        cols=1,
+        shared_xaxes=True,
+        vertical_spacing=0.08,
+        row_heights=[0.74, 0.26],
+    )
+    x_dates = _date_strs(df.index)
+    fig.add_trace(
+        go.Candlestick(
+            x=x_dates,
+            open=df["Open"],
+            high=df["High"],
+            low=df["Low"],
+            close=df["Close"],
+            name="Nến Nhật CTR.VN (OHLC)",
+            increasing_line_color="#16a34a",
+            increasing_fillcolor="#22c55e",
+            decreasing_line_color="#dc2626",
+            decreasing_fillcolor="#ef4444",
+        ),
+        row=1,
+        col=1,
+    )
+    if show_ma20:
+        fig.add_trace(
+            go.Scatter(
+                x=x_dates,
+                y=df["Close"].rolling(20).mean(),
+                mode="lines",
+                name="MA20",
+                line=dict(color="#2563eb", width=1.6),
+            ),
+            row=1,
+            col=1,
+        )
+    if show_ma50:
+        fig.add_trace(
+            go.Scatter(
+                x=x_dates,
+                y=df["Close"].rolling(50).mean(),
+                mode="lines",
+                name="MA50",
+                line=dict(color="#d97706", width=1.6),
+            ),
+            row=1,
+            col=1,
+        )
+
+    vol_colors = [
+        "rgba(22,163,74,0.70)" if float(c) >= float(o) else "rgba(220,38,38,0.70)"
+        for o, c in zip(df["Open"], df["Close"])
+    ]
+    fig.add_trace(
+        go.Bar(
+            x=x_dates,
+            y=df["Volume"],
+            name="Khối lượng (CP)",
+            marker_color=vol_colors,
+            showlegend=False,
+        ),
+        row=2,
+        col=1,
+    )
+    fig = _style_stock_subplots(
+        fig,
+        title=f"CTR.VN — Biểu Đồ Nến Nhật Toàn Cảnh ({len(df)} Phiên: {df.index[0]:%Y-%m-%d} -> {df.index[-1]:%Y-%m-%d})",
+        height=640,
+        show_rangeslider=True,
+    )
+    fig.update_xaxes(
+        rangeselector=dict(
+            buttons=[
+                dict(count=1, label="1M", step="month", stepmode="backward"),
+                dict(count=3, label="3M", step="month", stepmode="backward"),
+                dict(count=6, label="6M", step="month", stepmode="backward"),
+                dict(count=1, label="1Y", step="year", stepmode="backward"),
+                dict(step="all", label="Tất cả"),
+            ]
+        ),
+        rangeslider=dict(visible=True, thickness=0.06),
+        row=1,
+        col=1,
+    )
+    fig.update_layout(margin=dict(l=55, r=25, t=115, b=40))
+    return fig
+
+
 def main() -> None:
     if "live_df_override" not in st.session_state:
         st.session_state["live_df_override"] = None
@@ -336,6 +674,15 @@ def main() -> None:
             st.info(note_msg)
 
         st.divider()
+        st.subheader("Hiển Thị Biểu Đồ Tương Tác")
+        chart_mode = st.radio(
+            "Kiểu biểu đồ giá lịch sử",
+            options=["Nến Nhật (OHLC + Volume)", "Đường giá (Close)"],
+            index=0,
+        )
+        show_ma20 = st.checkbox("Hiển thị đường trung bình MA20", value=True)
+
+        st.divider()
         st.subheader("Thông Số Snapshot CTR.VN")
         n_total = len(df)
         n_tr = int(n_total * 0.70)
@@ -353,10 +700,11 @@ def main() -> None:
             f"  4. `trend_dist_ma20`"
         )
 
-    tab_bt, tab_live, tab_bench = st.tabs([
+    tab_bt, tab_live, tab_bench, tab_candles = st.tabs([
         "1. Kiểm Định Holdout Test (Backtest)",
         "2. Dự Báo Phiên Tới (Live Forecast L=5)",
         "3. Bảng Hiệu Năng & Phân Tích EDA",
+        "4. Nến Nhật Toàn Cảnh 5 Năm (OHLCV)",
     ])
 
     model_colors = {
@@ -409,33 +757,27 @@ def main() -> None:
             horizon=horizon,
         )
 
-        # Plot Backtest Window + Forecasts
-        hist_start = max(0, origin_pos - 19)
-        hist_dates = df.index[hist_start : origin_pos + 1]
-        hist_prices = c_vals[hist_start : origin_pos + 1]
+        # Plot Backtest Window (OHLC Candlestick / Line + Volume + Forecasts)
+        hist_start = max(0, origin_pos - 39)
+        hist_df = df.iloc[hist_start : origin_pos + 1]
+        ma20_full = df["Close"].rolling(20).mean() if show_ma20 else None
+        ma20_slice = ma20_full.iloc[hist_start : origin_pos + 1] if ma20_full is not None else None
+        actual_fut_df = df.iloc[origin_pos + 1 : origin_pos + 1 + horizon]
 
-        fig, ax = plt.subplots(figsize=(13.5, 5.0), dpi=160)
-        ax.axvspan(df.index[win_start], df.index[origin_pos], color="#dbeafe", alpha=0.55, label="Cửa sổ đầu vào L=5 phiên")
-        ax.plot(hist_dates, hist_prices, "o-", color="#0f172a", lw=2.0, markersize=4, label="Giá lịch sử CTR.VN")
-
-        anchor_dates = pd.DatetimeIndex([origin_date]).append(future_dates)
-        anchor_actual = np.concatenate([[c_vals[origin_pos]], actual_future])
-        ax.plot(anchor_dates, anchor_actual, "s-", color="#000000", lw=2.3, markersize=6, label="Giá Thực Tế (Actual)")
-
-        for mname in selected_models:
-            anchor_pred = np.concatenate([[c_vals[origin_pos]], preds_origin[mname]])
-            ax.plot(anchor_dates, anchor_pred, marker="o", linestyle="--", lw=1.9, color=model_colors[mname], label=f"Dự báo {mname}")
-
-        ax.axvline(origin_date, color="#dc2626", linestyle=":", lw=1.5, label=f"Điểm cắt Origin ({origin_date:%Y-%m-%d})")
-        ax.set_title(f"CTR.VN Holdout Backtest | Origin: {origin_date:%Y-%m-%d} | Lookback L=5 -> Chân trời H={horizon}", fontsize=12.5, fontweight="bold")
-        ax.set_ylabel("Giá Đóng Cửa (VND)")
-        ax.set_xlabel("Ngày Giao Dịch")
-        ax.grid(True, linestyle="--", alpha=0.35)
-        ax.legend(loc="best", fontsize=8.8, frameon=True)
-        plt.xticks(rotation=25)
-        plt.tight_layout()
-        st.pyplot(fig)
-        plt.close(fig)
+        fig_bt = build_forecast_ohlc_figure(
+            hist_df=hist_df,
+            win_start_dt=df.index[win_start],
+            origin_dt=origin_date,
+            future_dates=future_dates,
+            preds_map=preds_origin,
+            model_names=selected_models,
+            model_colors=model_colors,
+            chart_mode=chart_mode,
+            title=f"CTR.VN Holdout Backtest | Origin: {origin_date:%Y-%m-%d} | Lookback L=5 -> H={horizon}",
+            ma20_series=ma20_slice,
+            actual_future_df=actual_fut_df,
+        )
+        st.plotly_chart(fig_bt, width="stretch")
 
         col_tbl1, col_tbl2 = st.columns([1.2, 1.8])
         with col_tbl1:
@@ -552,33 +894,31 @@ def main() -> None:
         last_dt = df.index[-1]
         next_bdays = pd.DatetimeIndex([last_dt + BDay(i) for i in range(1, horizon + 1)])
 
-        # Plot 20 recent sessions + forecast fan
-        hist_15_dates = df.index[-15:]
-        hist_15_vals = np.concatenate([df["Close"].values[-15:-LOOKBACK], live_win])
+        # Plot 35 recent OHLC candles + What-If Close + interactive forecast fan
+        hist_live_df = df.iloc[-35:].copy()
+        for k_idx, val_sim in enumerate(live_win):
+            row_idx = hist_live_df.index[-LOOKBACK + k_idx]
+            hist_live_df.loc[row_idx, "Close"] = val_sim
+            hist_live_df.loc[row_idx, "High"] = max(float(hist_live_df.loc[row_idx, "High"]), float(val_sim))
+            hist_live_df.loc[row_idx, "Low"] = min(float(hist_live_df.loc[row_idx, "Low"]), float(val_sim))
 
-        fig_live, ax_live = plt.subplots(figsize=(13.5, 4.9), dpi=160)
-        ax_live.axvspan(hist_15_dates[-LOOKBACK], hist_15_dates[-1], color="#dbeafe", alpha=0.55, label="Đầu vào L=5 phiên")
-        ax_live.plot(hist_15_dates, hist_15_vals, "o-", color="#0f172a", lw=2.2, markersize=5, label="Lịch sử / Đầu vào CTR.VN")
-
-        anchor_d = pd.DatetimeIndex([last_dt]).append(next_bdays)
-        for mname in selected_models:
-            anchor_p = np.concatenate([[live_win[-1]], live_preds[mname]])
-            ax_live.plot(anchor_d, anchor_p, marker="^", linestyle="--", lw=2.1, color=model_colors[mname], label=f"Dự báo {mname}")
-
-        # Plot HOSE +-7% reference bounds for t+1
-        p_t = live_win[-1]
-        ax_live.axhline(p_t * 1.07, color="#dc2626", linestyle=":", lw=1.0, alpha=0.6, label=f"Tham chiếu trần +7% ngày t+1 ({p_t*1.07:,.0f})")
-        ax_live.axhline(p_t * 0.93, color="#16a34a", linestyle=":", lw=1.0, alpha=0.6, label=f"Tham chiếu sàn -7% ngày t+1 ({p_t*0.93:,.0f})")
-
-        ax_live.set_title(f"CTR.VN Live Forecast Từ Ngày {last_dt:%Y-%m-%d} -> {horizon} Phiên Giao Dịch Tiếp Theo", fontsize=12.5, fontweight="bold")
-        ax_live.set_ylabel("Giá Đóng Cửa (VND)")
-        ax_live.set_xlabel("Ngày Giao Dịch Dự Kiến (Ngày Làm Việc)")
-        ax_live.grid(True, linestyle="--", alpha=0.35)
-        ax_live.legend(loc="best", fontsize=8.5, frameon=True, ncol=2)
-        plt.xticks(rotation=25)
-        plt.tight_layout()
-        st.pyplot(fig_live)
-        plt.close(fig_live)
+        ma20_live = df["Close"].rolling(20).mean().iloc[-35:] if show_ma20 else None
+        p_t = float(live_win[-1])
+        fig_live = build_forecast_ohlc_figure(
+            hist_df=hist_live_df,
+            win_start_dt=hist_live_df.index[-LOOKBACK],
+            origin_dt=last_dt,
+            future_dates=next_bdays,
+            preds_map=live_preds,
+            model_names=selected_models,
+            model_colors=model_colors,
+            chart_mode=chart_mode,
+            title=f"CTR.VN Live Forecast Từ {last_dt:%Y-%m-%d} -> {horizon} Phiên Giao Dịch Tiếp Theo",
+            ma20_series=ma20_live,
+            actual_future_df=None,
+            hose_bounds=(p_t * 1.07, p_t * 0.93),
+        )
+        st.plotly_chart(fig_live, width="stretch")
 
         st.subheader(f"Bảng Dự Báo Chi Tiết {horizon} Phiên Kế Tiếp (So với phiên t = {p_t:,.0f} VND)")
         live_rows = []
@@ -668,6 +1008,42 @@ def main() -> None:
             st.image(str(plot_path), width="stretch")
         else:
             st.warning(f"Không tìm thấy biểu đồ: {plot_path}")
+
+    # ==========================================================
+    # TAB 4: NẾN NHẬT TOÀN CẢNH 5 NĂM (OHLCV & RAW DATA)
+    # ==========================================================
+    with tab_candles:
+        st.markdown(
+            f'<div class="info-box">Khám phá toàn bộ lịch sử <strong>{len(df)} phiên giao dịch của CTR.VN</strong> ({df.index[0]:%Y-%m-%d} đến {df.index[-1]:%Y-%m-%d}) bằng biểu đồ Nến Nhật OHLC, khối lượng khớp lệnh, đường MA20 / MA50, nút chọn nhanh khung thời gian và thanh trượt Rangeslider.</div>',
+            unsafe_allow_html=True,
+        )
+
+        col_c1, col_c2, col_c3, col_c4 = st.columns(4)
+        latest = df.iloc[-1]
+        prev_close = float(df["Close"].iloc[-2])
+        chg = float(latest["Close"]) - prev_close
+        chg_pct = chg / prev_close * 100.0 if prev_close > 0 else 0.0
+        col_c1.metric("Đóng cửa gần nhất", f"{latest['Close']:,.0f} đ", f"{chg:+,.0f} đ ({chg_pct:+.2f}%)")
+        col_c2.metric("Biên độ ngày (Low - High)", f"{latest['Low']:,.0f} - {latest['High']:,.0f}")
+        recent_252 = df.tail(252)
+        col_c3.metric("Đỉnh / Đáy 52 tuần", f"{recent_252['High'].max():,.0f} / {recent_252['Low'].min():,.0f}")
+        col_c4.metric("Khối lượng phiên cuối", f"{latest['Volume']:,.0f} CP")
+
+        col_opt1, col_opt2, _ = st.columns([1.2, 1.2, 2.6])
+        with col_opt1:
+            candle_ma20 = st.checkbox("MA20 (Ngắn hạn)", value=True, key="full_ma20")
+        with col_opt2:
+            candle_ma50 = st.checkbox("MA50 (Trung hạn)", value=True, key="full_ma50")
+
+        fig_full = build_full_candlestick_figure(df, show_ma20=candle_ma20, show_ma50=candle_ma50)
+        st.plotly_chart(fig_full, width="stretch")
+
+        st.subheader("Bảng Dữ Liệu Thô OHLCV Gần Nhất")
+        n_rows_raw = st.slider("Số phiên gần nhất cần xem:", min_value=10, max_value=120, value=20, step=10)
+        raw_view = df.tail(n_rows_raw).iloc[::-1].copy()
+        raw_view.index = [d.strftime("%Y-%m-%d") for d in raw_view.index]
+        raw_view = raw_view[["Open", "High", "Low", "Close", "Volume"]].round({"Open": 0, "High": 0, "Low": 0, "Close": 0, "Volume": 0})
+        st.dataframe(raw_view, width="stretch")
 
 
 if __name__ == "__main__":
