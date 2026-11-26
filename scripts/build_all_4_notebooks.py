@@ -544,6 +544,7 @@ display(Image(filename='outputs/published/plots/ctr_runtime_resource_benchmark.p
 def build_04_multistep() -> None:
     df_ms = pd.read_csv("outputs/published/multistep_h5_h7_results.csv")
     df_steps = pd.read_csv("outputs/published/multistep_step_by_step_metrics.csv")
+    df_rec_cmp = pd.read_csv("outputs/published/multistep_direct_vs_recursive.csv")
     df_bench_all = pd.read_csv("outputs/published/model_benchmark_resources.csv")
 
     cells = [
@@ -606,6 +607,18 @@ display(Image(filename='outputs/published/plots/multistep_scatter_actual_vs_pred
             out_img("outputs/published/plots/multistep_error_progression_by_step.png"),
             out_img("outputs/published/plots/multistep_scatter_actual_vs_predicted.png"),
         ], 3),
+        md_cell("nb04_s2b", """
+## 2.5. Đối Chiếu Chiến Lược Đa Bước: Direct Multi-Output vs. Recursive Cuốn Chiếu ("4 cũ + 1 mới")
+So sánh trực tiếp trên tập Holdout Test giữa dự báo thẳng một lượt (`Direct`) và dự báo đệ quy cuốn chiếu từng ngày từ checkpoint `H=1` (`Recursive Rollout`: lấy 4 ngày cũ + 1 ngày mới vừa đoán làm đầu vào lặp $H$ lần).
+"""),
+        code_cell("nb04_rec_vs_dir", """
+df_rec_cmp = pd.read_csv('outputs/published/multistep_direct_vs_recursive.csv')
+display(df_rec_cmp)
+display(Image(filename='outputs/published/plots/multistep_direct_vs_recursive_comparison.png'))
+""", [
+            out_df(df_rec_cmp, 4),
+            out_img("outputs/published/plots/multistep_direct_vs_recursive_comparison.png"),
+        ], 4),
         md_cell("nb04_s3", """
 ## 3. Benchmark Thời Gian Tính Toán & Tài Nguyên Qua Cả Ba Chân Trời (`H = 1, 5, 7`)
 So sánh tốc độ 1 lần lan truyền / suy luận đơn lẻ (`B=1, L=5`), thời gian huấn luyện, kích thước tệp checkpoint trên đĩa và đỉnh cấp phát RAM Python giữa 4 mô hình.
@@ -615,9 +628,9 @@ df_bench_all = pd.read_csv('outputs/published/model_benchmark_resources.csv')
 display(df_bench_all)
 display(Image(filename='outputs/published/plots/ctr_runtime_resource_benchmark.png'))
 """, [
-            out_df(df_bench_all, 4),
+            out_df(df_bench_all, 5),
             out_img("outputs/published/plots/ctr_runtime_resource_benchmark.png"),
-        ], 4),
+        ], 5),
     ]
     verify_and_save_notebook(cells, "notebooks/04_multi_step_extension.ipynb")
 

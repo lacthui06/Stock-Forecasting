@@ -129,6 +129,29 @@ Nguồn `outputs/published/multistep_h5_h7_results.csv` và `outputs/published/m
 - Khi theo dõi lan truyền sai số từng bước $h = 1 \dots 7$, từ bước $h=5$ đến $h=7$, MAE của LSTM (`h=5: 1,922.75`, `h=6: 2,121.00`, `h=7: 2,305.49 VND`) thấp hơn toàn bộ 3 mô hình còn lại.
 - Biểu đồ đa bước: [multistep_h5_vs_h7_trajectories.png](outputs/published/plots/multistep_h5_vs_h7_trajectories.png), [multistep_r2_h5_vs_h7_comparison.png](outputs/published/plots/multistep_r2_h5_vs_h7_comparison.png), [multistep_error_progression_by_step.png](outputs/published/plots/multistep_error_progression_by_step.png), [multistep_scatter_actual_vs_predicted.png](outputs/published/plots/multistep_scatter_actual_vs_predicted.png).
 
+#### 3.4.1. Đối chiếu Đa bước: Direct Multi-Output vs. Recursive Cuốn chiếu ("4 cũ + 1 mới")
+- **Thiết kế thực nghiệm (`scripts/run_recursive_vs_direct.py`)**: So sánh trên cùng Holdout Test (`CTR.VN`, `L=5`, `H in {5, 7}`) giữa chiến lược **Direct** (dự báo thẳng vector $H$ bước từ cửa sổ $L=5$ thật) và **Recursive Rollout** (dùng checkpoint `H=1` dự báo $\hat{P}_{t+1}$, trượt bỏ phiên cũ nhất để ghép **4 phiên cũ + 1 phiên vừa dự báo** làm đầu vào lặp $H$ lần). Riêng `ARIMA(5,1,0)` vốn thực hiện đệ quy tự nhiên qua Kalman `forecast(steps=H)`.
+
+| Horizon | Mô Hình | Chiến Lược Đa Bước | RMSE (VND) | MAE (VND) | MAPE (%) | $R^2$ | DA (%) | Độ Trễ P50 (ms) |
+| :---: | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **H=5** | Linear Regression | Direct Multi-Output | 2,114.379 | 1,558.235 | 2.15% | 0.751 | 39.78% | **0.0724** |
+| **H=5** | Linear Regression | Recursive (`4 cũ + 1 mới`) | 2,105.637 | 1,550.312 | 2.14% | 0.753 | 40.87% | 0.3875 |
+| **H=5** | ARIMA(5,1,0) | Recursive (`Kalman/AR`) | **2,099.073** | 1,531.344 | 2.11% | **0.755** | 45.14% | 3.4117 |
+| **H=5** | LSTM | Direct Multi-Output | 2,107.003 | 1,535.374 | 2.11% | 0.753 | 49.62% | 0.8144 |
+| **H=5** | LSTM | Recursive (`4 cũ + 1 mới`) | 2,193.345 | **1,527.137** | **2.08%** | 0.732 | **57.16%** | 4.5251 |
+| **H=5** | 1D-CNN | Direct Multi-Output | 2,147.187 | 1,599.205 | 2.20% | 0.743 | 44.37% | 0.5654 |
+| **H=5** | 1D-CNN | Recursive (`4 cũ + 1 mới`) | 2,571.065 | 2,020.611 | 2.80% | 0.632 | 35.63% | 2.2951 |
+| **H=7** | Linear Regression | Direct Multi-Output | 2,429.847 | 1,768.215 | 2.44% | 0.655 | 39.86% | **0.0704** |
+| **H=7** | Linear Regression | Recursive (`4 cũ + 1 mới`) | 2,430.960 | 1,765.942 | 2.43% | 0.654 | 40.73% | 0.5039 |
+| **H=7** | ARIMA(5,1,0) | Recursive (`Kalman/AR`) | 2,411.392 | 1,736.698 | 2.39% | 0.660 | 45.15% | 17.2679 |
+| **H=7** | LSTM | Direct Multi-Output | **2,393.254** | **1,707.140** | **2.34%** | **0.665** | 53.43% | 1.0596 |
+| **H=7** | LSTM | Recursive (`4 cũ + 1 mới`) | 2,581.255 | 1,789.626 | 2.42% | 0.610 | **57.93%** | 5.9345 |
+| **H=7** | 1D-CNN | Direct Multi-Output | 2,439.724 | 1,737.538 | 2.38% | 0.652 | 53.67% | 0.9520 |
+| **H=7** | 1D-CNN | Recursive (`4 cũ + 1 mới`) | 3,181.992 | 2,532.853 | 3.51% | 0.408 | 35.91% | 3.2617 |
+
+- **Kết luận đối chứng**: Ở chân trời vừa ($H=5$), **LSTM Recursive** đạt `MAE = 1,527.14 VND` và `DA = 57.16%`; nhưng khi kéo lên $H=7$, **Direct Multi-Output vượt trội về độ ổn định** (đặc biệt tránh được hiện tượng bùng nổ sai số tích lũy như trên **1D-CNN Recursive**, nơi MAE tăng +45.8% lên `2,532.85 VND` và $R^2$ tụt xuống `0.408`), đồng thời nhanh hơn gấp `5–7x`.
+- Nguồn xuất bản: [multistep_direct_vs_recursive.csv](outputs/published/multistep_direct_vs_recursive.csv) và [multistep_direct_vs_recursive_comparison.png](outputs/published/plots/multistep_direct_vs_recursive_comparison.png).
+
 ### 3.5. Hiệu năng Tính toán, Độ trễ 1 lần Lan truyền & Tiêu thụ Tài nguyên (`CTR.VN`, `L = 5`)
 Đo thực nghiệm trực tiếp qua `scripts/run_benchmark_resources.py` (môi trường kiểm chứng: **CPU 20 luồng logical** `Intel64 Family 6 Model 186 Stepping 2`, PyTorch `2.14.0+cpu` dùng `14` threads, RAM hệ thống `15.63 GB`, process RSS `545.5 MB`, `CUDA: False`). Toàn bộ số liệu từ `outputs/published/model_benchmark_resources.csv`:
 
@@ -154,9 +177,8 @@ Nguồn `outputs/published/multistep_h5_h7_results.csv` và `outputs/published/m
 - Biểu đồ tổng hợp 4 mặt bằng: [ctr_runtime_resource_benchmark.png](outputs/published/plots/ctr_runtime_resource_benchmark.png).
 
 ### 3.6. Giao diện Tương tác Streamlit & Biểu đồ Nến Nhật Plotly (`app.py`)
-- Khởi chạy qua `streamlit run app.py`.
-- Kết nối trực tiếp tới `outputs/published/models/registry.json` chứa trọng số thực tế của cả 4 mô hình ở $H \in \{1, 5, 7\}$ (Single-Split, Expanding CV, Rolling CV), sử dụng **Plotly (`go.Candlestick` + `Volume` + `MA20` + `Rangeslider`)** để zoom/hover xem OHLC từng phiên:
-  - **Tab 1 (Backtest Holdout Test)**: Biểu đồ Nến Nhật OHLC + Volume kết hợp vùng đầu vào $L=5$ và quỹ đạo dự báo $H$ phiên của 4 mô hình kèm đo độ trễ suy luận (`ms`).
-  - **Tab 2 (Live Forecast $L=5$)**: Tự động đồng bộ giá thực tế từ **Yahoo Finance API (`CTR.VN`)** (cache 15 phút, tự lọc nhiễu `Volume=0`) và khóa 5 phiên gần nhất ở chế độ chỉ đọc; có công tắc tùy chọn What-If giả lập khi cần, hiển thị Nến Nhật, biên độ trần/sàn HOSE $\pm 7\%$ và thời gian 1 lần lan truyền (`ms`).
-  - **Tab 3 (Bảng Hiệu năng, Tài nguyên & EDA)**: Duyệt toàn bộ kết quả thực đo, benchmark CPU/RAM/Disk và hệ thống đồ thị xuất bản.
-  - **Tab 4 (Nến Nhật Toàn Cảnh 5 Năm OHLCV)**: Khám phá toàn bộ `1,238+` phiên lịch sử `CTR.VN` bằng Nến Nhật, `MA20`, `MA50`, nút chọn nhanh `1M / 3M / 6M / 1Y / Tất cả`, thanh trượt `Rangeslider` và bảng dữ liệu thô OHLCV.
+- Khởi chạy qua `streamlit run app.py` (tối ưu gọn thành **3 Tab**).
+- Kết nối trực tiếp tới `outputs/published/models/registry.json` chứa trọng số thực tế của cả 4 mô hình ở $H \in \{1, 5, 7\}$ (Single-Split, Expanding CV, Rolling CV), hỗ trợ chọn chế độ **Direct Multi-Output** hoặc **Recursive Cuốn chiếu (4 cũ + 1 mới)** từ checkpoint `H=1`, sử dụng **Plotly (`go.Candlestick` + `Volume` + `MA20/MA50` + `Rangeslider`)** thích ứng Dark/Light Mode:
+  - **Tab 1 (Dự báo Thực tế & Nến Nhật Live `CTR.VN`)**: Tự động kéo **Yahoo Finance Live API** (cache 15 phút, tự lọc nhiễu `Volume=0`), khóa chỉ đọc 5 phiên đầu vào (tùy chọn What-If), khám phá Nến Nhật toàn cảnh 5 năm với nút chọn nhanh `1M / 3M / 6M / 1Y / Tất cả` + `Rangeslider`, đường dự báo 4 mô hình, biên độ HOSE $\pm 7\%$, đo độ trễ `ms` và bảng dữ liệu OHLCV thô.
+  - **Tab 2 (Kiểm định Lịch sử Backtest)**: Chọn Origin trên 187 phiên Holdout Test niêm phong, hiển thị Nến Nhật + 4 đặc trưng $I(0)$ + đối chiếu quỹ đạo Direct/Recursive và độ trễ `ms`.
+  - **Tab 3 (Bảng Hiệu năng, Tài nguyên & EDA)**: Duyệt toàn bộ kết quả thực đo (kể cả Direct vs Recursive), benchmark CPU/RAM/Disk và hệ thống đồ thị xuất bản.
