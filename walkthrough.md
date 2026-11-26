@@ -157,6 +157,6 @@ Nguồn `outputs/published/multistep_h5_h7_results.csv` và `outputs/published/m
 - Khởi chạy qua `streamlit run app.py`.
 - Kết nối trực tiếp tới `outputs/published/models/registry.json` chứa trọng số thực tế của cả 4 mô hình ở $H \in \{1, 5, 7\}$ (Single-Split, Expanding CV, Rolling CV), sử dụng **Plotly (`go.Candlestick` + `Volume` + `MA20` + `Rangeslider`)** để zoom/hover xem OHLC từng phiên:
   - **Tab 1 (Backtest Holdout Test)**: Biểu đồ Nến Nhật OHLC + Volume kết hợp vùng đầu vào $L=5$ và quỹ đạo dự báo $H$ phiên của 4 mô hình kèm đo độ trễ suy luận (`ms`).
-  - **Tab 2 (Live Forecast $L=5$)**: Nạp 5 phiên gần nhất (hỗ trợ đồng bộ Yahoo Finance hoặc chỉnh giả lập What-If 5 mức giá), hiển thị Nến Nhật, biên độ trần/sàn HOSE $\pm 7\%$ và thời gian 1 lần lan truyền (`ms`).
+  - **Tab 2 (Live Forecast $L=5$)**: Tự động đồng bộ giá thực tế từ **Yahoo Finance API (`CTR.VN`)** (cache 15 phút, tự lọc nhiễu `Volume=0`) và khóa 5 phiên gần nhất ở chế độ chỉ đọc; có công tắc tùy chọn What-If giả lập khi cần, hiển thị Nến Nhật, biên độ trần/sàn HOSE $\pm 7\%$ và thời gian 1 lần lan truyền (`ms`).
   - **Tab 3 (Bảng Hiệu năng, Tài nguyên & EDA)**: Duyệt toàn bộ kết quả thực đo, benchmark CPU/RAM/Disk và hệ thống đồ thị xuất bản.
   - **Tab 4 (Nến Nhật Toàn Cảnh 5 Năm OHLCV)**: Khám phá toàn bộ `1,238+` phiên lịch sử `CTR.VN` bằng Nến Nhật, `MA20`, `MA50`, nút chọn nhanh `1M / 3M / 6M / 1Y / Tất cả`, thanh trượt `Rangeslider` và bảng dữ liệu thô OHLCV.
