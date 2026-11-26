@@ -113,3 +113,16 @@ def test_plotly_candlestick_and_forecast_builders():
     assert isinstance(fig_full, go.Figure)
     assert any(trace.type == "candlestick" for trace in fig_full.data)
     assert fig_full.layout.xaxis.rangeslider.visible is True
+
+
+def test_live_ctr_data_loader_returns_valid_dataframe():
+    df_snap = stock_app.load_ctr_data()
+    df_live, src_label, _ = stock_app.load_live_ctr_data()
+    assert len(df_live) >= len(df_snap)
+    assert isinstance(src_label, str) and len(src_label) > 0
+    assert df_live.index.is_monotonic_increasing
+    # Any live appended rows strictly newer than snapshot must have valid positive Close & Volume
+    newer = df_live[df_live.index > df_snap.index[-1]]
+    if len(newer) > 0:
+        assert (newer["Close"] > 0).all()
+        assert (newer["Volume"] > 0).all()

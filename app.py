@@ -49,32 +49,34 @@ st.markdown(
     .main-header {
         font-size: 1.85rem;
         font-weight: 800;
-        color: #0f172a;
+        color: inherit;
         margin-bottom: 0.25rem;
     }
     .sub-header {
         font-size: 0.98rem;
-        color: #475569;
+        color: inherit;
+        opacity: 0.78;
         margin-bottom: 1.0rem;
     }
     .info-box {
-        background-color: #f8fafc;
-        border: 1px solid #cbd5e1;
-        border-left: 4px solid #2563eb;
+        background-color: rgba(37, 99, 235, 0.12);
+        border: 1px solid rgba(59, 130, 246, 0.35);
+        border-left: 4px solid #3b82f6;
         border-radius: 6px;
         padding: 0.75rem 1rem;
         margin-bottom: 1rem;
         font-size: 0.92rem;
+        color: inherit;
     }
     .warn-box {
-        background-color: #fffbeb;
-        border: 1px solid #fde68a;
-        border-left: 4px solid #d97706;
+        background-color: rgba(217, 119, 6, 0.12);
+        border: 1px solid rgba(245, 158, 11, 0.38);
+        border-left: 4px solid #f59e0b;
         border-radius: 6px;
         padding: 0.75rem 1rem;
         margin-top: 0.75rem;
         font-size: 0.88rem;
-        color: #78350f;
+        color: inherit;
     }
     </style>
     """,
@@ -96,11 +98,31 @@ def _normalize_price_df(df: pd.DataFrame) -> pd.DataFrame:
 
 @st.cache_data(show_spinner=False)
 def load_ctr_data() -> pd.DataFrame:
+    """Load frozen benchmark CSV snapshot (used for chronological 70/15/15 Holdout Backtest)."""
     if CSV_PATH.exists():
         raw = pd.read_csv(CSV_PATH, index_col=0)
         return _normalize_price_df(raw)
     hist = yf.Ticker(TICKER).history(period="5y", interval="1d", auto_adjust=False)
     return _normalize_price_df(hist)
+
+
+@st.cache_data(ttl=900, show_spinner=False)
+def load_live_ctr_data() -> Tuple[pd.DataFrame, str, Optional[str]]:
+    """Fetch real-time CTR.VN sessions via Yahoo Finance API and append cleanly onto local history."""
+    base_df = load_ctr_data()
+    try:
+        fresh = yf.Ticker(TICKER).history(period="3mo", interval="1d", auto_adjust=False)
+        if fresh is not None and not fresh.empty:
+            fresh_clean = _normalize_price_df(fresh)
+            # Filter out Yahoo Finance zero-volume / flat artifact bars on incoming live updates
+            fresh_clean = fresh_clean[(fresh_clean["Close"] > 0) & (fresh_clean["Volume"] > 0)]
+            if not fresh_clean.empty:
+                merged = pd.concat([base_df, fresh_clean[fresh_clean.index >= base_df.index[-1]]])
+                merged = merged[~merged.index.duplicated(keep="last")].sort_index()
+                return merged, f"Yahoo Finance Live API ({TICKER})", None
+        return base_df, "Offline Snapshot (API trả về rỗng)", "Yahoo Finance API hiện chưa trả về dữ liệu mới."
+    except Exception as exc:
+        return base_df, "Offline Snapshot (Mất kết nối API)", f"Không thể kết nối Yahoo Finance ({exc})."
 
 
 @st.cache_data(show_spinner=False)
@@ -287,8 +309,7 @@ def _date_strs(idx: pd.DatetimeIndex) -> List[str]:
 
 def _style_stock_subplots(fig: go.Figure, title: str, height: int = 580, show_rangeslider: bool = False) -> go.Figure:
     fig.update_layout(
-        title=dict(text=title, x=0.01, font=dict(size=15, color="#0f172a")),
-        template="plotly_white",
+        title=dict(text=title, x=0.01, font=dict(size=15)),
         height=height,
         hovermode="x unified",
         margin=dict(l=55, r=25, t=95, b=45),
@@ -298,8 +319,8 @@ def _style_stock_subplots(fig: go.Figure, title: str, height: int = 580, show_ra
             y=1.02,
             xanchor="center",
             x=0.5,
-            bgcolor="rgba(255,255,255,0.85)",
-            bordercolor="#cbd5e1",
+            bgcolor="rgba(0,0,0,0)",
+            bordercolor="rgba(148,163,184,0.35)",
             borderwidth=1,
             font=dict(size=11),
         ),
@@ -366,7 +387,7 @@ def build_forecast_ohlc_figure(
                 y=hist_df["Close"],
                 mode="lines+markers",
                 name="Giá đóng cửa CTR.VN",
-                line=dict(color="#0f172a", width=2.2),
+                line=dict(color="#38bdf8", width=2.3),
                 marker=dict(size=5),
             ),
             row=1,
@@ -449,8 +470,8 @@ def build_forecast_ohlc_figure(
                 y=np.concatenate([[origin_close], actual_future_df["Close"].values]),
                 mode="lines+markers",
                 name="Đường Giá Thực Tế (Actual Close)",
-                line=dict(color="#0f172a", width=2.5),
-                marker=dict(symbol="diamond", size=7, color="#0f172a"),
+                line=dict(color="#a855f7", width=2.6),
+                marker=dict(symbol="diamond", size=7, color="#a855f7"),
             ),
             row=1,
             col=1,
@@ -502,8 +523,8 @@ def build_forecast_ohlc_figure(
         text=f"Origin ({origin_str}) · L=5",
         showarrow=False,
         xanchor="right",
-        font=dict(size=10.5, color="#b91c1c"),
-        bgcolor="rgba(255,255,255,0.85)",
+        font=dict(size=10.5, color="#ffffff"),
+        bgcolor="rgba(220,38,38,0.88)",
     )
 
     if hose_bounds is not None:
@@ -621,10 +642,8 @@ def build_full_candlestick_figure(df: pd.DataFrame, show_ma20: bool = True, show
 
 
 def main() -> None:
-    if "live_df_override" not in st.session_state:
-        st.session_state["live_df_override"] = None
-
-    df = st.session_state["live_df_override"] if st.session_state["live_df_override"] is not None else load_ctr_data()
+    df = load_ctr_data()
+    df_live, live_source_label, live_err = load_live_ctr_data()
     registry = load_registry()
 
     if not registry:
@@ -690,9 +709,9 @@ def main() -> None:
         n_dev = n_tr + n_va
         n_te = n_total - n_dev
         st.markdown(
-            f"- **Tổng số phiên:** `{n_total}`\n"
-            f"- **Giai đoạn:** `{df.index[0]:%Y-%m-%d}` đến `{df.index[-1]:%Y-%m-%d}`\n"
+            f"- **Snapshot Benchmark (`CTR.VN.csv`):** `{n_total}` phiên (`{df.index[0]:%Y-%m-%d}` -> `{df.index[-1]:%Y-%m-%d}`)\n"
             f"- **Phân chia 70/15/15:** `{n_tr}` / `{n_va}` / `{n_te}`\n"
+            f"- **Live API (`{live_source_label}`):** `{len(df_live)}` phiên tới `{df_live.index[-1]:%Y-%m-%d}`\n"
             f"- **4 đặc trưng rút gọn I(0):**\n"
             f"  1. `log_return`\n"
             f"  2. `intraday_spread`\n"
@@ -777,7 +796,7 @@ def main() -> None:
             ma20_series=ma20_slice,
             actual_future_df=actual_fut_df,
         )
-        st.plotly_chart(fig_bt, width="stretch")
+        st.plotly_chart(fig_bt, width="stretch", theme="streamlit")
 
         col_tbl1, col_tbl2 = st.columns([1.2, 1.8])
         with col_tbl1:
@@ -838,49 +857,61 @@ def main() -> None:
     # ==========================================================
     with tab_live:
         st.markdown(
-            f'<div class="info-box">Sử dụng 5 phiên đóng cửa gần nhất làm đầu vào (Lookback L=5) để dự báo trực tiếp {horizon} phiên giao dịch tiếp theo cho <strong>CTR.VN</strong> bằng các mô hình đã huấn luyện.</div>',
+            f'<div class="info-box">Hệ thống tự động kéo dữ liệu giao dịch mới nhất từ <strong>Yahoo Finance API ({TICKER})</strong> (cache 15 phút) và khóa 5 phiên đóng cửa thực tế gần nhất (Lookback L=5) để dự báo trực tiếp {horizon} phiên kế tiếp.</div>',
             unsafe_allow_html=True,
         )
 
         col_btn1, col_btn2 = st.columns([1.4, 2.6])
         with col_btn1:
-            if st.button("Cập nhật giá CTR.VN mới nhất từ Yahoo Finance"):
-                with st.spinner("Đang tải dữ liệu CTR.VN từ Yahoo Finance..."):
-                    try:
-                        fresh = yf.Ticker(TICKER).history(period="5y", interval="1d", auto_adjust=False)
-                        if fresh.empty or len(fresh) < 60:
-                            st.error("Yahoo Finance trả về dữ liệu rỗng hoặc không đủ 60 phiên.")
-                        else:
-                            fresh_clean = _normalize_price_df(fresh)
-                            st.session_state["live_df_override"] = fresh_clean
-                            st.success(f"Đã cập nhật {len(fresh_clean)} phiên đến ngày {fresh_clean.index[-1]:%Y-%m-%d}.")
-                            df = fresh_clean
-                    except Exception as exc:
-                        st.warning(f"Không thể kết nối Yahoo Finance ({exc}). Tiếp tục dùng bản snapshot cục bộ.")
+            if st.button("Làm mới ngay từ Yahoo Finance API"):
+                load_live_ctr_data.clear()
+                st.rerun()
+        with col_btn2:
+            if live_err:
+                st.warning(f"{live_source_label} — {live_err}")
+            else:
+                st.success(f"Nguồn dữ liệu Live: {live_source_label} · Phiên mới nhất: {df_live.index[-1]:%Y-%m-%d} (Đóng cửa: {df_live['Close'].iloc[-1]:,.0f} đ)")
 
-        last5_df = df.tail(LOOKBACK)
+        last5_df = df_live.tail(LOOKBACK)
         last5_dates = [d.strftime("%Y-%m-%d") for d in last5_df.index]
         default_prices = last5_df["Close"].values.astype(float)
+        prev_before_5 = float(df_live["Close"].iloc[-LOOKBACK - 1]) if len(df_live) > LOOKBACK else default_prices[0]
 
-        st.subheader("Điều Chỉnh / Xác Nhận 5 Giá Đóng Cửa Đầu Vào (L = 5, Đơn vị VND)")
+        st.subheader("5 Phiên Đóng Cửa Thực Tế Từ Thị Trường (L = 5, Đơn vị VND · Khóa Chỉ Đọc)")
         price_cols = st.columns(LOOKBACK)
-        edited_prices = []
         for idx, col in enumerate(price_cols):
             with col:
                 lbl = f"{last5_dates[idx]} (t-{LOOKBACK - 1 - idx})" if idx < LOOKBACK - 1 else f"{last5_dates[idx]} (t)"
-                val = st.number_input(
-                    lbl,
-                    min_value=1000.0,
-                    max_value=500000.0,
-                    value=float(round(default_prices[idx], 0)),
-                    step=100.0,
-                    format="%.0f",
-                    key=f"live_p_{idx}",
-                )
-                edited_prices.append(val)
+                ref_prev = prev_before_5 if idx == 0 else default_prices[idx - 1]
+                diff_v = default_prices[idx] - ref_prev
+                diff_pct = (diff_v / ref_prev * 100.0) if ref_prev > 0 else 0.0
+                col.metric(lbl, f"{default_prices[idx]:,.0f} đ", f"{diff_v:+,.0f} đ ({diff_pct:+.2f}%)")
 
-        live_win = np.array(edited_prices, dtype=np.float64)
-        live_ctx = np.concatenate([df["Close"].values[:-LOOKBACK], live_win])
+        sim_whatif = st.checkbox(
+            "Bật chế độ giả lập What-If (tùy chọn học thuật nếu muốn thử kịch bản giá giả định)",
+            value=False,
+        )
+        if sim_whatif:
+            sim_cols = st.columns(LOOKBACK)
+            edited_prices = []
+            for idx, col in enumerate(sim_cols):
+                with col:
+                    lbl = f"Giả lập {last5_dates[idx]}"
+                    val = st.number_input(
+                        lbl,
+                        min_value=1000.0,
+                        max_value=500000.0,
+                        value=float(round(default_prices[idx], 0)),
+                        step=100.0,
+                        format="%.0f",
+                        key=f"whatif_{last5_dates[-1]}_{idx}",
+                    )
+                    edited_prices.append(val)
+            live_win = np.array(edited_prices, dtype=np.float64)
+        else:
+            live_win = default_prices.copy()
+
+        live_ctx = np.concatenate([df_live["Close"].values[:-LOOKBACK], live_win])
 
         live_preds, live_profiles = predict_from_bundle_profiled(
             registry=registry,
@@ -891,18 +922,19 @@ def main() -> None:
             horizon=horizon,
         )
 
-        last_dt = df.index[-1]
+        last_dt = df_live.index[-1]
         next_bdays = pd.DatetimeIndex([last_dt + BDay(i) for i in range(1, horizon + 1)])
 
-        # Plot 35 recent OHLC candles + What-If Close + interactive forecast fan
-        hist_live_df = df.iloc[-35:].copy()
-        for k_idx, val_sim in enumerate(live_win):
-            row_idx = hist_live_df.index[-LOOKBACK + k_idx]
-            hist_live_df.loc[row_idx, "Close"] = val_sim
-            hist_live_df.loc[row_idx, "High"] = max(float(hist_live_df.loc[row_idx, "High"]), float(val_sim))
-            hist_live_df.loc[row_idx, "Low"] = min(float(hist_live_df.loc[row_idx, "Low"]), float(val_sim))
+        # Plot 35 recent OHLC candles + optional What-If Close + interactive forecast fan
+        hist_live_df = df_live.iloc[-35:].copy()
+        if sim_whatif:
+            for k_idx, val_sim in enumerate(live_win):
+                row_idx = hist_live_df.index[-LOOKBACK + k_idx]
+                hist_live_df.loc[row_idx, "Close"] = val_sim
+                hist_live_df.loc[row_idx, "High"] = max(float(hist_live_df.loc[row_idx, "High"]), float(val_sim))
+                hist_live_df.loc[row_idx, "Low"] = min(float(hist_live_df.loc[row_idx, "Low"]), float(val_sim))
 
-        ma20_live = df["Close"].rolling(20).mean().iloc[-35:] if show_ma20 else None
+        ma20_live = df_live["Close"].rolling(20).mean().iloc[-35:] if show_ma20 else None
         p_t = float(live_win[-1])
         fig_live = build_forecast_ohlc_figure(
             hist_df=hist_live_df,
@@ -918,7 +950,7 @@ def main() -> None:
             actual_future_df=None,
             hose_bounds=(p_t * 1.07, p_t * 0.93),
         )
-        st.plotly_chart(fig_live, width="stretch")
+        st.plotly_chart(fig_live, width="stretch", theme="streamlit")
 
         st.subheader(f"Bảng Dự Báo Chi Tiết {horizon} Phiên Kế Tiếp (So với phiên t = {p_t:,.0f} VND)")
         live_rows = []
@@ -1014,18 +1046,18 @@ def main() -> None:
     # ==========================================================
     with tab_candles:
         st.markdown(
-            f'<div class="info-box">Khám phá toàn bộ lịch sử <strong>{len(df)} phiên giao dịch của CTR.VN</strong> ({df.index[0]:%Y-%m-%d} đến {df.index[-1]:%Y-%m-%d}) bằng biểu đồ Nến Nhật OHLC, khối lượng khớp lệnh, đường MA20 / MA50, nút chọn nhanh khung thời gian và thanh trượt Rangeslider.</div>',
+            f'<div class="info-box">Khám phá toàn bộ lịch sử <strong>{len(df_live)} phiên giao dịch của CTR.VN</strong> ({df_live.index[0]:%Y-%m-%d} đến {df_live.index[-1]:%Y-%m-%d} · Nguồn: {live_source_label}) bằng biểu đồ Nến Nhật OHLC, khối lượng khớp lệnh, đường MA20 / MA50, nút chọn nhanh khung thời gian và thanh trượt Rangeslider.</div>',
             unsafe_allow_html=True,
         )
 
         col_c1, col_c2, col_c3, col_c4 = st.columns(4)
-        latest = df.iloc[-1]
-        prev_close = float(df["Close"].iloc[-2])
+        latest = df_live.iloc[-1]
+        prev_close = float(df_live["Close"].iloc[-2])
         chg = float(latest["Close"]) - prev_close
         chg_pct = chg / prev_close * 100.0 if prev_close > 0 else 0.0
         col_c1.metric("Đóng cửa gần nhất", f"{latest['Close']:,.0f} đ", f"{chg:+,.0f} đ ({chg_pct:+.2f}%)")
         col_c2.metric("Biên độ ngày (Low - High)", f"{latest['Low']:,.0f} - {latest['High']:,.0f}")
-        recent_252 = df.tail(252)
+        recent_252 = df_live.tail(252)
         col_c3.metric("Đỉnh / Đáy 52 tuần", f"{recent_252['High'].max():,.0f} / {recent_252['Low'].min():,.0f}")
         col_c4.metric("Khối lượng phiên cuối", f"{latest['Volume']:,.0f} CP")
 
@@ -1035,12 +1067,12 @@ def main() -> None:
         with col_opt2:
             candle_ma50 = st.checkbox("MA50 (Trung hạn)", value=True, key="full_ma50")
 
-        fig_full = build_full_candlestick_figure(df, show_ma20=candle_ma20, show_ma50=candle_ma50)
-        st.plotly_chart(fig_full, width="stretch")
+        fig_full = build_full_candlestick_figure(df_live, show_ma20=candle_ma20, show_ma50=candle_ma50)
+        st.plotly_chart(fig_full, width="stretch", theme="streamlit")
 
         st.subheader("Bảng Dữ Liệu Thô OHLCV Gần Nhất")
         n_rows_raw = st.slider("Số phiên gần nhất cần xem:", min_value=10, max_value=120, value=20, step=10)
-        raw_view = df.tail(n_rows_raw).iloc[::-1].copy()
+        raw_view = df_live.tail(n_rows_raw).iloc[::-1].copy()
         raw_view.index = [d.strftime("%Y-%m-%d") for d in raw_view.index]
         raw_view = raw_view[["Open", "High", "Low", "Close", "Volume"]].round({"Open": 0, "High": 0, "Low": 0, "Close": 0, "Volume": 0})
         st.dataframe(raw_view, width="stretch")

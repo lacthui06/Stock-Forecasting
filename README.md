@@ -141,7 +141,7 @@ streamlit run app.py
 ```
 Ứng dụng tích hợp **Plotly tương tác** (zoom, hover xem giá từng phiên, bật/tắt đường trên legend) cùng chế độ **Nến Nhật (OHLC + Volume)**:
 - **Tab 1 — Backtest Holdout Test**: Chọn mô hình (`Linear Regression`, `ARIMA(5,1,0)`, `LSTM`, `1D-CNN`), chân trời $H \in \{1, 5, 7\}$, chiến lược (`Single-Split 70/15/15`, `Expanding CV - main`, `Rolling CV - rolling`), xem Nến Nhật hoặc Đường giá kèm `MA20`, trượt qua từng điểm Origin trên tập Test `CTR.VN` để xem quỹ đạo dự báo và độ trễ 1 lần suy luận (`ms`).
-- **Tab 2 — Dự báo Phiên Tới (Live Forecast)**: Nạp 5 phiên gần nhất từ `data/raw/CTR.VN.csv`, bấm nút đồng bộ dữ liệu mới từ Yahoo Finance (`yfinance`) hoặc chỉnh sửa giả lập What-If 5 mức giá `Close` trên nền Nến Nhật kèm biên độ trần/sàn $\pm 7\%$ HOSE.
+- **Tab 2 — Dự báo Phiên Tới (Live Forecast)**: Tự động kéo dữ liệu giao dịch mới nhất từ Yahoo Finance API (`CTR.VN`, cache 15 phút) và khóa 5 phiên đóng cửa thực tế gần nhất ở dạng chỉ đọc (tùy chọn bật chế độ giả lập What-If nếu muốn thử kịch bản), hiển thị trên nền Nến Nhật kèm biên độ trần/sàn $\pm 7\%$ HOSE.
 - **Tab 3 — Bảng Tổng hợp, Tài nguyên & EDA**: Xem trực tiếp ma trận kết quả thực nghiệm, bảng benchmark thời gian/RAM/Disk và đồ thị chẩn đoán.
 - **Tab 4 — Nến Nhật Toàn Cảnh 5 Năm (OHLCV)**: Khám phá toàn bộ `1,238+` phiên lịch sử `CTR.VN` bằng Nến Nhật, `Volume`, `MA20/MA50`, nút chọn nhanh `1M / 3M / 6M / 1Y / Tất cả`, thanh trượt `Rangeslider` và bảng dữ liệu thô OHLCV.
 
