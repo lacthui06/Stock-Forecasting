@@ -1,17 +1,48 @@
-# Phân hệ Tiện ích Cơ sở (Foundation Utilities)
+# Module `utils` — Cấu hình, An toàn I/O, Seed & Truy vết (`CTR.VN`)
 
-Phân hệ `src/utils/` cung cấp hạ tầng dùng chung cho toàn bộ dự án, bảo đảm tính xác thực số liệu, ghi nhận nguồn gốc thực nghiệm (provenance), và ngăn chặn rò rỉ đường dẫn cá nhân.
+## 1. Thông Tin Mô-đun (Name & Metadata)
+
+- **Tên mô-đun:** `src/utils` — StockVision (`CTR.VN`, `L = 5`, `H ∈ {1, 5, 7}`, VND).
+- **Tầng kiến trúc:** `L0 Foundation` (nền tảng dùng chung, không phụ thuộc các tầng trên).
+- **Tệp tài liệu chính thức:** `src/utils/README.md`
 
 ---
 
-## 1. Danh mục các Module
+## 2. Mục Đích (Purpose)
 
-| Module | Mô tả vai trò |
-| :--- | :--- |
-| [config.py](config.py) | Định nghĩa các lớp cấu hình bất biến `AppConfig`, `DataConfig`, `TrainingConfig`, `ModelConfig` và hàm kiểm định hợp lệ `validate_config()`. |
-| [errors.py](errors.py) | Hệ thống phân cấp ngoại lệ tùy chỉnh của dự án (`ConfigError`, `DataQualityError`, `LeakageError`, `NonFiniteLossError`, `ShapeError`, `BudgetExceededError`...). |
-| [io.py](io.py) | Ghi đĩa nguyên tử (`atomic_write`), nạp/ghi JSON, YAML và hàm lọc đường dẫn sạch `relpath_str()` chống lộ path máy cá nhân. |
-| [logging_utils.py](logging_utils.py) | Cấu hình logger tập trung chuẩn hóa định dạng thời gian và cấp độ log (`INFO`, `WARNING`, `ERROR`). |
-| [plotting.py](plotting.py) | Định dạng đồ thị học thuật khổ ngang 14 inch, chuẩn font, 300 DPI và hàm lưu an toàn `save_figure()`. |
-| [provenance.py](provenance.py) | Quản lý thư mục thực nghiệm `RunContext`, ghi nhận snapshot môi trường `environment_snapshot.json` và vết băm Git commit `provenance.json`. |
-| [seed.py](seed.py) | Khóa hạt giống ngẫu nhiên toàn cục `set_global_seed(seed=42)` cho Python, NumPy và PyTorch (CPU & CUDA). |
+Module cung cấp hạ tầng cốt lõi dùng chung cho toàn dự án: nạp & kiểm định cấu hình YAML, khóa seed ngẫu nhiên tái lập, ghi đĩa nguyên tử (`atomic_write`), lọc đường dẫn tương đối an toàn chống lộ thông tin cá nhân, định nghĩa phân cấp ngoại lệ tường minh và quản lý nhật ký thực nghiệm (`provenance`).
+
+**Trách nhiệm và ranh giới:**
+- `utils` không chứa logic nghiệp vụ tài chính hay mô hình; mọi module `datasets`, `models`, `training`, `predict`, `evaluation` đều có thể import từ `utils`.
+
+---
+
+## 3. Đầu Vào, Đầu Ra & Bản Đồ Source Files
+
+### 3.1. Nhóm Công Cụ Nền Tảng (`L0 Toolset`)
+
+| Nhóm công cụ | Đầu vào | Sản phẩm đầu ra | Mục đích |
+| :--- | :--- | :--- | :--- |
+| **Config (`config.py`)** | `config/default_config.yaml` | `AppConfig` (validated) | Khóa `ticker=CTR.VN`, `lookback=5`, `epochs=20`, `lr=0.005`, `hidden_dim=32`, `dropout=0.1` |
+| **Errors (`errors.py`)** | Điều kiện vi phạm schema/shape/leakage | Ngoại lệ chuyên biệt | Dừng sớm với thông báo nguyên nhân rõ ràng |
+| **Atomic I/O (`io.py`)** | Dữ liệu JSON / YAML / Path | File ghi nguyên tử + `relpath_str` | Tránh hỏng file khi ghi ngắt quãng và ẩn path cục bộ |
+| **Seed & Provenance** | `seed=42`, Git revision | `environment_snapshot.json`, `provenance.json` | Bảo đảm tái lập thí nghiệm và truy vết mã nguồn |
+
+### 3.2. Tệp Mã Nguồn (`src/utils/`)
+
+| Tệp mã nguồn | Ký hiệu / Hàm chính | Việc đảm nhiệm |
+| :--- | :--- | :--- |
+| [config.py](config.py) | `AppConfig`, `DataConfig`, `TrainingConfig`, `ModelConfig`, `load_config`, `validate_config` | Parse YAML cấu hình và kiểm tra ràng buộc split = 1.0, dương/hợp lệ. |
+| [errors.py](errors.py) | `StockVisionError`, `ConfigError`, `DataQualityError`, `LeakageError`, `ShapeError`, `NonFiniteLossError`, `InsufficientSamplesError` | Phân cấp exception chuẩn toàn dự án. |
+| [io.py](io.py) | `atomic_write`, `ensure_dir`, `sha256_text`, `relpath_str` | Ghi file an toàn, tạo hash SHA256 và chuẩn hóa đường dẫn tương đối. |
+| [logging_utils.py](logging_utils.py) | `get_logger` | Logger thống nhất định dạng thời gian và cấp độ thông báo. |
+| [plotting.py](plotting.py) | `save_figure`, định dạng matplotlib chuẩn | Lưu biểu đồ sạch độ phân giải cao. |
+| [provenance.py](provenance.py) | `RunContext`, ghi metadata run | Quản lý ngữ cảnh chạy và snapshot môi trường thực nghiệm. |
+| [seed.py](seed.py) | `set_global_seed` | Khóa seed cố định cho Python, NumPy và PyTorch. |
+
+---
+
+## 4. Thảo Luận & Quyết Định Kỹ Thuật
+
+- **Kiểm tra cấu hình chặt bằng PyTest (`tests/test_config.py`)**: Mọi thay đổi ở `config/default_config.yaml` (như `CTR.VN`, `lookback=5`, `epochs=20`, `hidden_dim=32`) đều được kiểm chứng tự động qua `load_config` & `validate_config`.
+- **Đường dẫn tương đối sạch (`relpath_str`)**: Ngăn chặn ghi đè đường dẫn tuyệt đối của máy cá nhân (`C:\Users\...`) vào metadata và các file JSON/CSV xuất bản khi push lên GitHub.

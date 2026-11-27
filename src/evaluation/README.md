@@ -1,44 +1,42 @@
-# Phân hệ Đo lường & Đánh giá (Evaluation Metrics)
+# Module `evaluation` — Chỉ số Đo lường (VND) & Trực quan hóa (`CTR.VN`)
 
-Phân hệ `src/evaluation/` tính toán các thước đo định lượng chuẩn xác cho bài toán Hồi quy chuỗi thời gian, bảo vệ chống lỗi số học và định dạng bảng báo cáo so sánh.
+## 1. Thông Tin Mô-đun (Name & Metadata)
 
----
-
-## 1. Danh mục các Module
-
-| Module | Mô tả vai trò |
-| :--- | :--- |
-| [metrics.py](metrics.py) | Cài đặt các hàm tính toán `calculate_metrics()`, phân rã đa bước `calculate_multistep_metrics()`, và hàm chuyển đổi sang bảng `metrics_to_dataframe()`. |
-| [plots.py](plots.py) | Engine vẽ biểu đồ khoa học toàn khổ ngang (14 inches wide, 300 DPI, stacked vertically): `plot_loss_curves`, `plot_multistep_trajectories`, `plot_error_by_step`, `plot_model_comparison_bar`, `plot_residual_distribution`. |
+- **Tên mô-đun:** `src/evaluation` — StockVision (`CTR.VN`, `L = 5`, `H ∈ {1, 5, 7}`, VND).
+- **Nhánh áp dụng:** `main` (Expanding CV) & `rolling` (Fixed Rolling CV 600 phiên).
+- **Tệp tài liệu chính thức:** `src/evaluation/README.md`
 
 ---
 
-## 2. Quy chuẩn Trực quan hóa Khoa học (Visual Rules)
+## 2. Mục Đích (Purpose)
 
-- **Kích thước chuẩn**: Chiều ngang 14 inches, độ phân giải 300 DPI (`figsize=(14, 5)` hoặc `(14, 6)`).
-- **Cấm co cụm**: Tuyệt đối không chia 2 cột hay lưới 4 ô co cụm. Toàn bộ hình ảnh được xếp chồng dọc.
-- **Trục và đơn vị**: Ghi rõ đơn vị giá trị thực tế (USD, Epoch, Step $h \in [1..5]$), có chú giải (legend) nền sáng tương phản cao.
+Module phụ trách tính toán bộ 5 thước đo định lượng chuẩn cho bài toán Hồi quy chuỗi thời gian tài chính theo đơn vị **VND** và sinh các biểu đồ khoa học 200–300 DPI phục vụ `notebooks/`, `walkthrough.md` và `report/index.html`.
+
+**Trách nhiệm và ranh giới:**
+- **Độc lập một chiều**: `evaluation` chỉ đọc mảng giá thực tế (`y_true`), giá dự báo (`y_pred`), giá gốc (`y_origin`) và các file CSV trong `outputs/published/`; **tuyệt đối không import ngược `src/models` hay `src/training`**.
 
 ---
 
-## 3. Công thức và Định nghĩa 5 Chỉ số Đo lường
+## 3. Thước Đo Chuẩn & Bản Đồ Source Files
 
-1. **RMSE (Root Mean Squared Error)**:
-   $$\text{RMSE} = \sqrt{\frac{1}{N} \sum_{i=1}^N (y_i - \hat{y}_i)^2}$$
-   *Ý nghĩa*: Đo lường độ lệch giá thực tế (USD), phạt nặng các bước dự báo có sai số đột biến.
+### 3.1. Công thức 5 Chỉ số Đo lường (`VND`)
 
-2. **MAE (Mean Absolute Error)**:
-   $$\text{MAE} = \frac{1}{N} \sum_{i=1}^N |y_i - \hat{y}_i|$$
-   *Ý nghĩa*: Độ lệch giá trung bình thực tế (USD), chỉ số trực quan nhất cho chuyên gia tài chính.
+1. **RMSE (Root Mean Squared Error, VND)**: $\sqrt{\frac{1}{N} \sum_{i=1}^N (y_i - \hat{y}_i)^2}$ — phạt nặng các sai số lớn tại các phiên giật trần/sàn $\pm 7\%$ HOSE.
+2. **MAE (Mean Absolute Error, VND)**: $\frac{1}{N} \sum_{i=1}^N |y_i - \hat{y}_i|$ — độ lệch tuyệt đối trung bình tính trực tiếp bằng VND.
+3. **MAPE (%)**: $\frac{100\%}{N} \sum_{i=1}^N \left| \frac{y_i - \hat{y}_i}{y_i + \epsilon} \right|$ ($\epsilon = 10^{-8}$ chống chia cho `0`).
+4. **$R^2$ Score**: $1 - \frac{\sum (y_i - \hat{y}_i)^2}{\sum (y_i - \bar{y})^2}$ — mức độ khớp phương sai giá thực tế.
+5. **Directional Accuracy — DA (%)**: $\frac{100\%}{N} \sum_{i=1}^N \mathbb{I}\left(\text{sign}(y_i - y_{\text{orig}, i}) == \text{sign}(\hat{y}_i - y_{\text{orig}, i})\right)$ — tỷ lệ đoán đúng chiều tăng/giảm so với phiên xuất phát $P_t$.
 
-3. **MAPE (Mean Absolute Percentage Error)**:
-   $$\text{MAPE} = \frac{100\%}{N} \sum_{i=1}^N \left| \frac{y_i - \hat{y}_i}{y_i + \epsilon} \right|$$
-   *Ý nghĩa*: Tỷ lệ phần trăm sai lệch tương đối, được bảo vệ bằng hằng số $\epsilon = 10^{-8}$ chống chia cho 0.
+### 3.2. Tệp Mã Nguồn (`src/evaluation/`)
 
-4. **$R^2$ Score (Coefficient of Determination)**:
-   $$R^2 = 1 - \frac{\sum (y_i - \hat{y}_i)^2}{\sum (y_i - \bar{y})^2}$$
-   *Ý nghĩa*: Tỷ lệ phương sai của giá thực tế được giải thích bởi mô hình (giá trị tối đa bằng 1.0).
+| Tệp mã nguồn | Ký hiệu / Hàm chính | Việc đảm nhiệm |
+| :--- | :--- | :--- |
+| [metrics.py](metrics.py) | `calculate_metrics`, `calculate_multistep_metrics`, `metrics_to_dataframe`, `EvaluationMetrics` | Tính toán 5 metrics chuẩn VND, kiểm tra đồng khớp độ dài (`ShapeError`). |
+| [plots.py](plots.py) | `plot_loss_curves`, `plot_multistep_trajectories`, `plot_error_by_step`, `plot_model_comparison_bar`, `plot_residual_distribution` | Engine vẽ biểu đồ toàn khổ ngang không chồng chữ phục vụ phân tích & báo cáo. |
 
-5. **Directional Accuracy (DA)**:
-   $$\text{DA} = \frac{100\%}{N} \sum_{i=1}^N \mathbb{I}\left( \text{sign}(y_i - y_{t, i}) == \text{sign}(\hat{y}_i - y_{t, i}) \right)$$
-   *Ý nghĩa*: Tỷ lệ dự đoán đúng xu hướng biến động giá (tăng/giảm) so với phiên gốc $Close(t)$.
+---
+
+## 4. Thảo Luận & Quyết Định Kỹ Thuật
+
+- **Nguyên tắc liêm chính số liệu (Numerical Honesty)**: Mọi biểu đồ trong `outputs/published/plots/` (Heatmaps `H=1/5/7`, `Learning Curves`, `Direct vs Recursive`, `3-Case Input Ablation`, `Validation Audit`, `CPU Benchmark`) đều đọc trực tiếp từ kết quả chạy thật trên `CTR.VN`, không chỉnh sửa ngưỡng hay che giấu trường hợp thua baseline.
+- **Khắc phục sai lầm khi tính `DA`**: Với đa bước `h = 1..H`, chiều tăng/giảm tại mỗi bước $t+h$ phải so sánh so với **giá gốc tại phiên xuất phát $P_t$** (`y_orig = np.repeat(X[:, -1], H)`), bảo đảm nhất quán giữa `Single-Split`, `Expanding CV` và `Rolling CV`.
