@@ -1,106 +1,187 @@
 # StockVision — Software Design Specification
 
-Thiết kế kiến trúc và kỹ thuật triển khai hệ thống `StockVision` tập trung cho mã cổ phiếu Viettel Construction (`CTR.VN`) với cửa sổ cố định $L = 5$ phiên và bộ 4 đặc trưng rút gọn. Nguồn yêu cầu chuẩn: [DEFINE.md](DEFINE.md).
+Tài liệu thiết kế kiến trúc và kỹ thuật triển khai hệ thống **StockVision** (`CTR.VN`, `L = 5`, `H ∈ {1, 5, 7}`, VND). Nguồn yêu cầu chuẩn: [DEFINE.md](DEFINE.md).
 
 ---
 
 ## 1. System Architecture
 
 ### 1.1. Phong cách kiến trúc
-**Layered batch & interactive architecture (Clean Architecture)** phân tách rõ các tầng trách nhiệm:
-- `L0 Foundation` (`src/utils/`, `config/default_config.yaml`): Cấu hình, seed cố định (`seed=42`), logging, atomic I/O, provenance, exception hierarchy.
-- `L1 Data` (`src/datasets/`): Thu thập snapshot `CTR.VN` (`collection.py`), kiểm tra schema (`validation.py`), phân tách chronological strict split (`splitting.py`), EDA (`eda.py`), trích xuất **4 đặc trưng dừng $I(0)$ rút gọn** (`features.py`: `log_return`, `intraday_spread`, `volume_ratio`, `trend_dist_ma20`), scaling train-only (`scaling.py`), đóng gói cửa sổ trượt $L=5$ (`windows.py`).
-- `L2 Modeling & Training` (`src/models/`, `src/training/`): Cài đặt chuẩn 4 lớp mô hình (**Linear Regression**, **ARIMA(5,1,0)**, **LSTM**, **1D-CNN**); vòng lặp huấn luyện `CTR.VN` chạy cố định `20 epochs` (`lr=0.005`, `Adam`, `HuberLoss`) cho Cold Start và `20 → 12 epochs` (`lr=0.004 → 0.002`) cho Warm Start, kèm lưu/nạp checkpoint `.pt/.pkl/.json` (thư viện `trainer.py` & `tuning.py` hỗ trợ mở rộng Early Stopping và Optuna).
-- `L3 Inference` (`src/predict/`): Điều phối dự báo đơn bước ($H=1$) & đa bước ($H=5, 7$), backtest rolling-origin và dự báo tương lai trên lịch giao dịch.
-- `L4 Evaluation` (`src/evaluation/`): Tính toán RMSE (VND), MAE (VND), MAPE (%), $R^2$, Directional Accuracy (%) và sinh hệ thống biểu đồ 300 DPI.
-- `L5 Presentation & Interactive UI`:
-  - 4 Jupyter Notebooks (`notebooks/01_eda.ipynb` $\to$ `04_multi_step_extension.ipynb`).
-  - Ứng dụng Web **Streamlit (`app.py`)** phục vụ Backtest Holdout Test và Live Forecast nạp trực tiếp model checkpoints thật từ `outputs/published/models/`.
-  - Báo cáo kỹ thuật HTML (`report/index.html`, `report/walkthrough.html`).
+**Layered Batch & Interactive Architecture (Clean Architecture)** phân tách 6 lớp ($L0 \to L5$) với ranh giới phụ thuộc một chiều:
+- Mọi xử lý dữ liệu ($L1$), kiến trúc/huấn luyện ($L2$), suy luận ($L3$) và đánh giá ($L4$) tách biệt hoàn toàn khỏi tầng hiển thị ($L5$: Notebooks, Streamlit Web App, HTML Reports).
+- Đảm bảo chống rò rỉ dữ liệu tuyệt đối: mọi phép splitting, scaling và kiểm định dừng được khóa trước khi tiếp xúc Validation/Test.
 
-### 1.2. Quy tắc phụ thuộc một chiều
-`utils ← datasets ← models ← training ← predict`; tầng `evaluation` độc lập chỉ đọc CSV/array giá gốc; `app.py`, `scripts/` và `notebooks/` gọi qua module `src/` và artifacts xuất bản trong `outputs/published/`.
+### 1.2. Các lớp và trách nhiệm
+| Lớp | Package / Đường dẫn | Trách nhiệm chính | Phụ thuộc được phép | Phân cấp |
+|---|---|---|---|---|
+| **L5 Presentation** | `app.py`, `notebooks/`, `report/` | Ứng dụng Web Streamlit 3 Tab, 4 Notebooks, Báo cáo HTML & Slide PDF 5 phút | `L1–L4`, `outputs/published/` | Core + Ext |
+| **L4 Evaluation** | `src/evaluation/` | Tính 5 metrics VND (`metrics.py`), căn chỉnh ngày (`alignment.py`), xuất biểu đồ 200–300 DPI (`plots.py`) | `L0`, CSV/array dự báo (cấm import `L2`) | Core + Ext |
+| **L3 Inference** | `src/predict/` | Dự báo đơn bước `H=1`, Direct `H=5,7` & Recursive "4 cũ + 1 mới" (`forecaster.py`), backtest rolling-origin (`backtest.py`) | `L0–L2` | Core + Ext |
+| **L2 Modeling & Training** | `src/models/`, `src/training/` | 4 mô hình (`Linear Regression`, `ARIMA(5,1,0)`, `LSTMForecaster`, `CNN1DForecaster`); train `CTR.VN` (`20 epochs`, `Adam`, `HuberLoss`) & lưu checkpoint `.pt/.pkl/.json` | `L0–L1` | Core + Ext |
+| **L1 Data** | `src/datasets/` | Thu thập snapshot (`collection.py`), validate (`validation.py`), chronological split (`splitting.py`), EDA (`eda.py`), trích xuất 4 biến $I(0)$ (`features.py`), scaling (`scaling.py`), windowing (`windows.py`) | `L0` | Core |
+| **L0 Foundation** | `src/utils/`, `config/` | Đọc/validate cấu hình YAML (`config.py`), logging, atomic I/O, seed cố định, exception hierarchy (`errors.py`) | Không | Core |
+
+### 1.3. Hệ thống ngoài
+| Hệ thống ngoài | Vai trò | Giao tiếp | Ghi chú |
+|---|---|---|---|
+| **Yahoo Finance (`yfinance`)** | Nạp dữ liệu lịch sử 5 năm & đồng bộ phiên mới cho Live Forecast | Thư viện Python (`auto_adjust=False`, `interval=1d`) | Fallback an toàn qua cache CSV `data/raw/CTR.VN.csv` khi offline |
+| **Hệ thống File Cục bộ** | Lưu snapshot, checkpoints thật, bảng CSV, biểu đồ & báo cáo | `utils.io` & `Pathlib` | Ghi kiểm soát toàn vẹn SHA256 trong `registry.json` |
+| **Streamlit Runtime** | Giao diện Web tương tác cục bộ | `streamlit run app.py` | Tích hợp Plotly Nến Nhật (Candlestick + MA20/MA50) |
+
+### 1.4. Sơ đồ Kiến trúc Tổng thể
+```mermaid
+flowchart LR
+    L0["L0 Foundation<br/>config + utils + seed=42"]
+    L1["L1 Data<br/>CTR.VN + Chronological Split + 4 Features I(0)"]
+    L2["L2 Modeling & Training<br/>LR + ARIMA(5,1,0) + LSTM(32) + 1D-CNN(32)"]
+    L3["L3 Inference<br/>H=1, Direct H=5/7, Recursive '4 cu + 1 moi'"]
+    L4["L4 Evaluation<br/>RMSE, MAE, MAPE, R2, DA (VND) + Plots"]
+    L5["L5 Presentation<br/>Streamlit (app.py) + 4 Notebooks + HTML/PDF"]
+
+    L0 -.-> L1 & L2 & L3 & L4
+    L1 -->|"Windows (B,4,1) / (B,5)"| L2
+    L2 -->|"Checkpoints .pt/.pkl/.json"| L3
+    L3 -->|"Predictions VND"| L4
+    L4 & L3 -->|"CSV + Plots + Registry"| L5
+```
+
+### 1.5. Quy tắc phụ thuộc một chiều
+`utils ← datasets ← models ← training ← predict`. Tầng `evaluation` độc lập chỉ đọc mảng dự báo/giá gốc và CSV, **không import `models` hay `training`**. Thư mục `tests/` kiểm thử xuyên suốt tất cả các tầng.
+
+### 1.6. Lựa chọn công nghệ
+- **PyTorch (CPU)** + **Adam** + **HuberLoss**: Giảm độ nhạy trước các phiên biến động cực đại trần/sàn $\pm 7\%$ trên sàn HOSE.
+- **Statsmodels ARIMA(5,1,0)**: Dùng `append(refit=False)` cho dự báo nhân quả nối tiếp trên Holdout Test mà không tái ước lượng tham số tương lai.
+- **Scikit-learn**: `LinearRegression`, `StandardScaler`, `MinMaxScaler`.
+- **Plotly & Matplotlib/Seaborn**: Nến Nhật tương tác trên Web App và biểu đồ chuẩn công bố trong HTML.
 
 ---
 
-## 2. Cấu trúc Thư mục Dự án
+## 2. Modules — Thiết kế Module Chức năng
+
+| Thành phần | Tệp tiêu biểu | Chức năng & Trách nhiệm |
+|---|---|---|
+| **Cấu hình & Tiện ích (`src/utils/`)** | `config.py`, `errors.py`, `io.py`, `logging_utils.py` | Load & validate `config/default_config.yaml`, định nghĩa `ShapeError`, `LeakageError`, `ConfigError` |
+| **Dữ liệu & Đặc trưng (`src/datasets/`)** | `collection.py`, `splitting.py`, `eda.py`, `features.py`, `windows.py` | Khóa ranh giới thời gian `lock_split`, kiểm định ADF/KPSS, tạo 4 biến $I(0)$ `build_quantitative_features`, cắt cửa sổ `make_windows` |
+| **Kiến trúc Mô hình (`src/models/`)** | `base.py`, `baselines.py`, `lstm.py`, `cnn.py`, `factory.py` | Kiểm tra tensor `validate_input_tensor`, `LinearRegressionBaseline`, `ArimaBaseline`, `LSTMForecaster`, `CNN1DForecaster` |
+| **Huấn luyện (`src/training/`)** | `trainer.py`, `tuning.py`, `checkpoint.py` | Hỗ trợ vòng lặp PyTorch, lưu/nạp checkpoint an toàn (thư viện mở rộng Early Stopping / Optuna) |
+| **Suy luận (`src/predict/`)** | `forecaster.py`, `backtest.py`, `future.py` | Dự báo Direct, Recursive (`rollout_linear_recursive`, `rollout_torch_logreturn_recursive`) và Backtest |
+| **Đánh giá (`src/evaluation/`)** | `metrics.py`, `alignment.py`, `plots.py` | Tính 5 metrics (`calculate_metrics`), đồng bộ cohort, vẽ biểu đồ |
+| **Scripts Thực nghiệm (`scripts/`)** | `run_ctr_eda_and_features.py`, `run_pure_h1_experiments.py`, `run_pure_multistep_experiments.py`, `run_recursive_vs_direct.py`, `run_input_ablation.py`, `generate_multistep_heatmaps.py`, `generate_learning_curves.py`, `run_benchmark_resources.py`, `build_full_report_html.py` | Tái lập trọn vẹn EDA, thực nghiệm `H=1, 5, 7`, Expanding/Rolling CV (`TH1/TH2`), Ablation 3 Case, Learning Curves, Heatmaps, Benchmark và dựng HTML |
+| **Giao diện Web (`app.py`)** | `app.py` | Giao diện Streamlit 3 Tab đọc trực tiếp `outputs/published/models/registry.json` và `outputs/published/*.csv` |
+
+---
+
+## 3. Folder Structure — Tổ chức Dự án
 
 ```text
 Stock-Forecasting/
-├── app.py                              # Ứng dụng Web tương tác Streamlit (CTR.VN, L=5)
+├── app.py                              # Ứng dụng Web tương tác Streamlit (3 Tabs: Live, Backtest, Benchmark)
 ├── config/
-│   └── default_config.yaml             # Cấu hình chuẩn: ticker=CTR.VN, lookback=5, horizon=5
+│   └── default_config.yaml             # Cấu hình chuẩn: CTR.VN, L=5, epochs=20, lr=0.005, hidden=32, dropout=0.1
 ├── data/
 │   └── raw/CTR.VN.csv                  # Snapshot 1,238 phiên HOSE (2022-02-23 -> 2026-11-20)
-├── docs/                               # Playbook kỹ thuật EDA, Feature Engineering, DL
+├── docs/                               # Playbook kỹ thuật EDA, Feature Engineering, PyTorch DL
 ├── notebooks/
-│   ├── 01_eda.ipynb                    # Phân tích chuỗi CTR.VN, ADF/KPSS, chu kỳ 5 phiên & PACF
-│   ├── 02_feature_engineering.ipynb    # Rút gọn 4 đặc trưng I(0), Frozen Scaler, Tensor 3D (L=5)
+│   ├── 01_eda.ipynb                    # EDA CTR.VN, ADF/KPSS, chu kỳ 5 phiên & PACF
+│   ├── 02_feature_engineering.ipynb    # Ma trận tương quan, 4 đặc trưng I(0) & Tensor 3D (L=5)
 │   ├── 03_modeling.ipynb               # Thực nghiệm H=1 + Expanding/Rolling CV (TH1 vs TH2)
 │   └── 04_multi_step_extension.ipynb   # Mở rộng đa bước H=5 và H=7 với L=5
 ├── outputs/
 │   └── published/
-│       ├── models/                     # Checkpoints thật (.pt, .pkl/json) cho app.py
-│       ├── eda/                        # Biểu đồ EDA chuẩn trên CTR.VN
-│       ├── plots/                      # Biểu đồ thực nghiệm không chồng chữ
-│       └── *.csv                       # Bảng số liệu đo đạc thực tế 100%
+│       ├── models/                     # Checkpoints thật (.pt, .pkl, .json) + registry.json
+│       ├── eda/                        # Biểu đồ EDA chi tiết
+│       ├── plots/                      # Biểu đồ thực nghiệm (Heatmaps H=1/5/7, Learning Curves, Ablation, Benchmark)
+│       └── *.csv                       # Toàn bộ bảng số liệu đo đạc thực tế 100%
 ├── report/
 │   ├── index.html                      # Báo cáo kỹ thuật tổng hợp HTML (ưu tiên biểu đồ, bảng collapse)
 │   ├── walkthrough.html                # Bản sao đồng bộ báo cáo nghiệm thu
 │   ├── presentation_5min.html          # Slide thuyết trình 5 phút (CTR.VN, DEFINE & DESIGN)
 │   └── presentation_5min.pdf           # Bản PDF xuất trực tiếp từ Slide 5 phút
-├── scripts/                            # Scripts thực nghiệm, build notebook & build HTML
-├── src/                                # Core package Clean Architecture
-└── tests/                              # Bộ kiểm thử PyTest tự động
+├── scripts/                            # Toàn bộ scripts thực nghiệm, ablation, benchmark & build HTML
+├── src/                                # Core package Clean Architecture (kèm README.md từng module)
+├── tests/                              # Bộ kiểm thử PyTest tự động (96 test cases)
+├── DEFINE.md                           # Đặc tả yêu cầu & phạm vi chuẩn (7 mục)
+├── DESIGN.md                           # Thiết kế kỹ thuật chi tiết (7 mục)
+├── DESCRIPTION.md                      # Phiếu đăng ký đề tài
+├── README.md                           # Tài liệu điều phối & hướng dẫn chạy dự án
+└── walkthrough.md                      # Tài liệu sống duy nhất ghi nhật ký & số liệu thực nghiệm
 ```
 
 ---
 
-## 3. Thiết kế Dữ liệu, Đặc trưng & Mô hình ($L = 5$)
+## 4. Data Flow — Luồng Xử lý Dữ liệu & Thiết kế Thực nghiệm
 
-### 3.1. Bộ 4 Đặc trưng Rút gọn Nhân quả (`src/datasets/features.py`)
-Hàm `build_quantitative_features(df, reduced=True)` trả về tensor 4 chiều $(T, 4)$ gồm:
-1. `log_return` = $\ln(\text{Close}_t / \text{Close}_{t-1})$
-2. `intraday_spread` = $(\text{High}_t - \text{Low}_t) / \text{Close}_t$
-3. `volume_ratio` = $\ln(\text{Volume}_t / \text{MA}_{20}(\text{Volume}_t))$
-4. `trend_dist_ma20` = $(\text{Close}_t - \text{MA}_{20}(\text{Close}_t)) / \text{MA}_{20}(\text{Close}_t)$
+### 4.1. Sơ đồ Luồng Thực thi
+```text
+data/raw/CTR.VN.csv (1,238 phiên)
+  └─► Chronological Split 70/15/15 (866 Train / 185 Val / 187 Test) + CV Folds (main & rolling)
+        ├─► EDA & Correlation Audit (9x9 Heatmap OHLCV + 4 Features I(0)) + PACF (L=5)
+        ├─► Windowing L=5 ─► Input Ablation: [1F log_return (B,4,1)] vs [4F I(0) (B,5,4)] vs [Close C (B,5,1)]
+        ├─► Train 4 Mô hình (LR, ARIMA(5,1,0), LSTM(32), 1D-CNN(32)) · TH1 Cold vs TH2 Warm
+        └─► Inference (Direct H=1,5,7 & Recursive '4 cu + 1 moi') ─► Khôi phục VND ─► Eval / HTML / app.py
+```
 
-Các đặc trưng dư thừa từ phiên bản trước (`intraday_body`, `rsi_14_norm`, `upper_shadow`) được loại bỏ ở cấu hình mặc định nhằm loại trừ đa cộng tuyến ($r = 0.83$ và $r = 0.86$) và tối ưu hóa cho cửa sổ ngắn $L = 5$.
+### 4.2. Bảng Stage Chi tiết
+| Stage | Input | Processing | Output Artifact |
+|---|---|---|---|
+| 1. Collection & Split | `CTR.VN.csv` | Khóa biên ngày tuần tự trước EDA | Train `866` / Val `185` / Test `187` |
+| 2. EDA & Feature Audit | Train `Close`, OHLCV | ADF/KPSS, PACF, Heatmap chung 9×9 | `ctr_ohlcv_correlation_heatmap.png`, `ctr_eda_*.png` |
+| 3. Input Ablation | 3 Case Đầu vào | Đối chứng `1F log_return` vs `4F I(0)` vs `Close gốc C` | `input_ablation_results.csv`, `ctr_input_ablation_comparison.png` |
+| 4. Single & Walk-Forward CV | `L=5` windows | Chạy `H=1, 5, 7` trên `Single`, `Expanding main`, `Rolling 600` (`TH1` & `TH2`) | `outputs/published/models/`, `*_cv_th1_th2_results.csv`, Heatmaps |
+| 5. Extensions & Benchmark | Checkpoints thật | `Direct vs Recursive`, `Learning Curves`, `Validation Audit`, `CPU Benchmark` | `multistep_direct_vs_recursive.csv`, `model_benchmark_resources.csv` |
+| 6. Presentation | CSV + Plots + Checkpoints | Render `report/index.html`, `presentation_5min.html/.pdf` và phục vụ `app.py` | HTML/PDF + Live Web UI |
 
-### 3.2. Hợp đồng Tensor & 4 Mô hình (`L = 5`)
-- **Đầu vào DL (Log-Return Sequence)**: Với $L = 5$ phiên giá đóng cửa $[P_{t-4}, P_{t-3}, P_{t-2}, P_{t-1}, P_t]$, chuỗi $4$ bước log-return liên tiếp có shape $(B, 4, 1)$ được đưa vào:
-  - `LSTMForecaster(input_dim=1, hidden_dim=32, num_layers=2, dropout=0.1, horizon=H)`
-  - `CNN1DForecaster(input_dim=1, channels=32, kernel_size=3, dropout=0.1, horizon=H)` (`min_lookback=2` nên chiều $L-1=4$ hợp lệ qua `Conv1d(padding=1) -> MaxPool1d(2) -> AdaptiveAvgPool1d(1)`).
-- **Khôi phục giá VND**: $\hat{P}_{t+h} = P_t \cdot \exp(\hat{r}_{t+h})$ với $h = 1 \dots H$ ($H \in \{1, 5, 7\}$).
-- **LinearRegressionBaseline**: Nhận vector giá $L = 5$ phiên chuẩn hóa $(B, 5)$, xuất dự báo $(B, H)$.
-- **ArimaBaseline**: `ARIMA(order=(5,1,0))` fit trên Train và dự báo $H$ bước từ từng cửa sổ quá khứ bằng `apply(refit=False)`.
+### 4.3. Ranh giới Chống Leakage
+- Mọi scaler (`MinMaxScaler`, `StandardScaler`, `Z-score`), tham số `ARIMA` và `Linear Regression` chỉ fit trên Train của từng split/fold.
+- Khi dự báo phiên Test đầu tiên tại `n_dev`, cửa sổ lookback lấy `L=5` phiên ngay trước `n_dev` (dữ liệu lịch sử đã đóng cửa trước phiên dự báo — hoàn toàn nhân quả).
+- Trong dò siêu tham số (`ctr_val_hyperparam_audit.png`), đánh giá chỉ thực hiện trên Validation `[866..1051]`, tuyệt đối không chạm Holdout Test `[1051..1238]`.
 
----
-
-## 4. Kiến trúc Giao diện Web Streamlit (`app.py`)
-
-`app.py` cung cấp giao diện web cục bộ chạy qua lệnh `streamlit run app.py`:
-- **Thanh điều khiển bên trái (Sidebar)**:
-  - Mã cổ phiếu cố định: `CTR.VN (Viettel Construction - Sàn HOSE, VND)` với thông số `L = 5`.
-  - Chọn chiến lược dữ liệu/nhánh CV: `Single-Split 70/15/15`, `Expanding Window CV (main - TH1/TH2)`, `Rolling Window CV (rolling - TH1/TH2)`.
-  - Chọn chân trời dự báo $H \in \{1, 5, 7\}$ và chọn một hoặc nhiều mô hình trong bộ 4 mô hình.
-- **3 Tab chức năng chính**:
-  1. **Dự báo Phiên Tới (Live Forecast & Candlestick)**: Tự động nạp 5 phiên đóng cửa mới nhất từ `data/raw/CTR.VN.csv`, nút cập nhật dữ liệu mới từ Yahoo Finance (`yfinance`), hiển thị biểu đồ nến Nhật Plotly (Candlestick + MA20/MA50 + Rangeslider), cho phép chỉnh sửa thủ công 5 giá đầu vào để kiểm thử giả lập (What-If) và hiển thị bảng/đồ thị dự báo $H$ phiên tới bằng checkpoints thật.
-  2. **Backtest Holdout Test**: Thanh trượt chọn ngày origin trong tập Test `CTR.VN`, hiển thị 5 phiên lookback, quỹ đạo dự báo $H$ ngày kế tiếp so với giá thực tế và sai số tuyệt đối VND từng phiên.
-  3. **Tổng hợp Hiệu năng, Benchmark & Learning Curves**: Hiển thị bảng đối chiếu metrics thực đo (`Expanding` vs `Rolling`, `TH1` vs `TH2`), so sánh **Direct vs Recursive ("4 cũ + 1 mới")**, **CPU Resource Benchmark** (train/inference latency, RAM, model size), biểu đồ **Learning Curves (Train vs Val Loss)** và các biểu đồ EDA chuẩn hóa.
-
----
-
-## 5. Thực nghiệm Bổ sung & Chẩn đoán Hệ thống
-- **Đối chứng 3 Case Đầu vào** (`scripts/run_input_ablation.py` $\to$ `outputs/published/input_ablation_results.csv`): Thực nghiệm so sánh trực tiếp `1F log_return` vs `4F I(0)` vs `1F Close gốc C (MinMaxScaler)` cho `LSTM` và `1D-CNN` tại $H \in \{1, 5, 7\}$ (`ctr_input_ablation_comparison.png`), kết hợp Ma trận tương quan chung 9×9 (`ctr_ohlcv_correlation_heatmap.png`).
-- **Heatmaps Đa bước `H=5, 7` (Expanding & Rolling CV)** (`scripts/generate_multistep_heatmaps.py` $\to$ `multistep_h5_cv_th1_th2_results.csv`, `multistep_h7_cv_th1_th2_results.csv`): Bổ sung Performance Heatmap $R^2$ theo Fold (`Fold 1..3` + `Holdout Test`) và `TH1/TH2` cho đủ cả $H=1, 5, 7$.
-- **Kiểm chứng Siêu tham số trên Validation (`866..1051`)**: Khảo sát lưới sạch leakage trên tập Validation (`ctr_val_hyperparam_audit.png`) xác nhận cấu hình mặc định `hidden=32, lr=0.005, 20 epochs` khớp cấu hình tối ưu trên Val.
-- **So sánh Direct vs Recursive ("4 cũ + 1 mới")** (`scripts/run_recursive_vs_direct.py` $\to$ `outputs/published/multistep_direct_vs_recursive.csv`): Đối chiếu dự báo trực tiếp (Direct $H=5,7$) với dự báo cuốn chiếu từng bước (Recursive dùng mô hình $H=1$ trên cửa sổ trượt 4 giá cũ + 1 giá mới dự báo).
-- **CPU Resource Benchmark** (`scripts/run_benchmark_resources.py` $\to$ `outputs/published/model_benchmark_resources.csv`): Đo lường thời gian huấn luyện, độ trễ suy luận (ms/sample), dung lượng checkpoint và bộ nhớ RAM thực tế trên CPU.
-- **Learning Curves (Train vs Validation Loss)** (`scripts/generate_learning_curves.py` $\to$ `outputs/published/learning_curves_history.csv`): Ghi nhận lịch sử Huber Loss qua từng epoch cho `LSTM` và `1D-CNN` ở cả $H=1$ (`h1_learning_curves.png`) và đa bước $H=5, 7$ (`multistep_learning_curves.png`).
+### 4.4. Cơ sở Kỹ thuật theo Đặc tính Dữ liệu (`L=5`, `input_dim=1`, 4 Mô hình)
+- **Vì sao chọn `1F log_return` (`input_dim=1`)**: `Close` không dừng $I(1)$ khiến mạng học trên `MinMaxScaler` sập xuống `R² = -0.182` ở `H=7` khi gặp vùng giá mới; `OHLC` thô đa cộng tuyến `~1.00`; đưa thêm `4F I(0)` làm tăng nhiễu thanh khoản/spread trên tập train ngắn `866` mẫu (`LSTM H=7 R² = 0.428` vs `0.662` của `1F`).
+- **4 Mô hình Đối đầu**:
+  - `LinearRegressionBaseline`: `(B, 5)` `Close` chuẩn hóa Z-score $\to$ `Linear(5 → H)` $\to$ Inverse Z-score.
+  - `ArimaBaseline`: `ARIMA(5,1,0)` sai phân $d=1$, fit MLE trên Train và `append(refit=False)` trượt tuần tự qua từng phiên.
+  - `LSTMForecaster`: `(B, 4, 1)` $\to$ `2x LSTM(hidden=32, dropout=0.1)` $\to$ Last Step `(B, 32)` $\to$ `Linear(32 → H)` $\to$ $P_t \cdot \exp(\hat{r})$.
+  - `CNN1DForecaster`: `(B, 4, 1)` $\to$ `Permute(B, 1, 4)` $\to$ `Conv1d(1→32, k=3, pad=1) + BN + ReLU + MaxPool(2)` $\to$ `Conv1d(32→16, k=3, pad=1) + BN + ReLU` $\to$ `AdaptiveAvgPool1d(1) + Dropout(0.1) + Linear(16 → H)` $\to$ $P_t \cdot \exp(\hat{r})$.
 
 ---
 
-## 6. Ranh giới Chống Rò rỉ Dữ liệu & Kiểm thử
-- Mọi kiểm định dừng ADF/KPSS, tính thống kê và fit mô hình đều khóa ranh giới trước tập Holdout Test (`n_dev = 1051`, Holdout Test `187` phiên `CTR.VN`).
-- Kiểm chứng tính toàn vẹn thông qua bộ kiểm thử `pytest tests/ -q` gồm đầy đủ unit test cho config (`CTR.VN`, `L=5`), 4-feature causal extraction, tensor shape contract, anti-leakage windowing và metrics.
+## 5. Interface / APIs — Hợp đồng Giao tiếp & Kiến trúc UI
+
+### 5.1. Hợp đồng Tensor & Kiến trúc Chạy Thật
+- **Deep Learning Input**: `torch.float32`, shape `(Batch, 4, 1)` cho `input_dim=1` (4 bước `log_return` từ `L=5` `Close`), hoặc `(Batch, 5, 4)` cho nhánh đối chứng `4F`.
+- **Deep Learning Output**: `(Batch, H)` (`H ∈ {1, 5, 7}`) trên không gian `log_return`, khôi phục VND qua `X[:, -1:] * np.exp(pred_ret)`.
+- **Train Hyperparameters**: `Adam(lr=0.005)`, `HuberLoss()`, `epochs=20`, `batch_size=32`, `seed=42` (`TH2 Warm`: Fold 1 `20 ep, lr=0.004`, các bước sau `12 ep, lr=0.002`, `seed=101`).
+
+### 5.2. Kiến trúc Giao diện Web Streamlit (`app.py`)
+Khởi chạy qua `streamlit run app.py`:
+- **Sidebar**: Mã cố định `CTR.VN (L=5)`, chọn chiến lược (`Single-Split`, `Expanding CV main`, `Rolling CV rolling`, `TH1/TH2`), chân trời `H ∈ {1, 5, 7}`, và chọn mô hình.
+- **3 Tab theo đúng thứ tự code thực tế**:
+  1. **Tab 1 — Dự báo Phiên Tới (Live Forecast & Candlestick)**: Nạp 5 phiên mới nhất từ `CTR.VN.csv`, nút đồng bộ từ Yahoo Finance, biểu đồ nến Nhật Plotly (`Candlestick + MA20/MA50 + Rangeslider`), tùy chọn What-If sửa 5 giá đầu vào và suy luận bằng checkpoints thật.
+  2. **Tab 2 — Kiểm định Lịch sử (Backtest Holdout Test)**: Thanh trượt chọn ngày origin trên 187 phiên Holdout Test, hiển thị nến/đường giá, quỹ đạo `Direct` & `Recursive` và sai số VND từng phiên.
+  3. **Tab 3 — Tổng hợp Hiệu năng, Benchmark & EDA**: Toàn bộ bảng metrics CSV, CPU Resource Benchmark, Learning Curves và biểu đồ xuất bản.
+
+### 5.3. Exception Hierarchy & Reproducibility
+- `src/utils/errors.py` định nghĩa chuẩn `StockVisionError`, `ConfigError`, `SchemaMismatchError`, `ShapeError`, `LeakageError`, `InsufficientSamplesError`.
+- Cố định `torch.manual_seed` và `np.random.seed`, lưu hash SHA256 trong `outputs/published/models/registry.json`.
+
+---
+
+## 6. Milestones & Deliverables
+
+1. **Chặng 1 — Data, EDA & Feature Audit**: Thu thập `CTR.VN.csv` (1,238 phiên), khóa chronological split, ADF/KPSS, PACF ($L=5$), Heatmap chung 9×9 và Đối chứng 3 Case Đầu vào.
+2. **Chặng 2 — Modeling & Walk-Forward CV ($H=1, 5, 7$)**: Cài đặt 4 mô hình, chạy `Single-Split`, `Expanding CV (main)` & `Rolling CV (rolling)` với `TH1 Cold` vs `TH2 Warm`, xuất đủ Heatmaps $H \in \{1, 5, 7\}$.
+3. **Chặng 3 — Extensions, UI & Verification**: `Direct vs Recursive ("4 cũ + 1 mới")`, `CPU Benchmark`, `Learning Curves`, `Validation Hyperparameter Audit`, `app.py` (3 Tabs), `4 Notebooks`, `report/index.html` (ưu tiên visualize, bảng thu gọn), `presentation_5min.html/.pdf` và `96/96` PyTest passed.
+
+---
+
+## 7. Technical Risks & Audit
+
+| ID | Rủi ro kỹ thuật | Mức độ | Giải pháp đã triển khai |
+|---|---|---|---|
+| **R-01** | **Out-of-Distribution (OOD) Shift** khi giá cổ phiếu sang vùng mới | Cao | Học trên `log_return` dừng $I(0)$ (`R²=0.662` ở `H=7` thay vì `-0.182` như `Close gốc C`). |
+| **R-02** | **Đa cộng tuyến OHLCV thô** ($r \approx 0.998$) & nhiễu đa biến trên tập ngắn | Cao | Chứng minh qua Heatmap 9×9 & Ablation 3 Case: loại O-H-L-V, chốt `input_dim=1`. |
+| **R-03** | **Tích tụ sai số đa bước (Recursive Compounding Error)** | Trung bình | Đối chứng rõ `Direct` vs `Recursive ("4 cũ + 1 mới")`: chọn `Direct` cho `H=7`. |
+| **R-04** | **Data Leakage** khi chia tập / scale / chọn siêu tham số | Cao | Strict chronological split, train-only fit, dò siêu tham số chỉ trên `Val (866..1051)`. |
+| **R-05** | **Lỗi mạng API `yfinance`** khi chạy offline hoặc demo | Trung bình | Cache bất biến `data/raw/CTR.VN.csv`, UI chỉ đọc/tùy chọn sync an toàn. |
+| **R-06** | **Kích thước artifact ARIMA lớn (`5.64 MB`)** so với PyTorch (`14–56 KB`) | Thấp | Ghi nhận minh bạch trong CPU Benchmark (`model_benchmark_resources.csv`) để tối ưu phục vụ. |
