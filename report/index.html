@@ -693,6 +693,23 @@
     </div>
   </figcaption>
 </figure>
+        <figure class="image-card">
+  <div class="image-card-img-wrap">
+    <img alt="Hình 4.4: Đường Cong Học Tập (Train vs Validation HuberLoss) Tại H=1 (LSTM &amp; 1D-CNN)" loading="lazy" src="../outputs/published/plots/h1_learning_curves.png"/>
+    <div class="zoom-hint">Nhấp để phóng to</div>
+  </div>
+  <figcaption>
+    <div class="image-card-title-row">
+      <span class="image-card-title">Hình 4.4: Đường Cong Học Tập (Train vs Validation HuberLoss) Tại H=1 (LSTM &amp; 1D-CNN)</span>
+      <span class="badge badge-info">03_modeling.ipynb • Learning Curves (20 Epochs)</span>
+    </div>
+    <div class="image-card-takeaway">LSTM hội tụ sớm và ổn định (Best Val Epoch 4: 0.000210); 1D-CNN giảm dốc từ 0.020759 xuống 0.000350 (Train) / 0.000233 (Val) ở Epoch 20, không xuất hiện overfitting.</div>
+    <div class="image-card-footer">
+      <span>outputs/published/plots/h1_learning_curves.png</span>
+      <span>HuberLoss • Log-Return Space</span>
+    </div>
+  </figcaption>
+</figure>
     </div>
 </div>
 
@@ -700,6 +717,14 @@
     <div class="card-header">
         <h3 class="card-title">5. Kiểm Định Chéo Walk-Forward CV (<code>H = 1</code>): Expanding (<code>main</code>) vs Rolling (<code>rolling</code>)</h3>
         <span class="badge badge-warning">TH1 Cold Start vs TH2 Warm Start</span>
+    </div>
+
+    <div class="callout">
+        <strong>Giải thích 2 Chiến lược Huấn luyện qua từng Fold (<code>TH1 Cold Start</code> vs <code>TH2 Warm Start</code>):</strong>
+        <ul style="margin-left: 1.4rem; margin-top: 0.45rem; margin-bottom: 0.15rem;">
+            <li><strong>TH1 — Cold Start (Khởi tạo lạnh / Train mới từ đầu):</strong> Tại mỗi Fold (Fold 1, Fold 2, Fold 3 và Holdout Test), mô hình được khởi tạo lại trọng số ngẫu nhiên hoàn toàn từ đầu (<code>epochs = 20</code>, <code>lr = 0.005</code>, <code>seed = 42</code>), không sử dụng tri thức của Fold trước. Áp dụng cho cả 4 mô hình (<code>Linear Regression</code>, <code>ARIMA(5,1,0)</code>, <code>LSTM</code>, <code>1D-CNN</code>).</li>
+            <li><strong>TH2 — Warm Start (Khởi tạo ấm / Kế thừa trọng số):</strong> Ở Fold 1 mô hình học từ đầu (<code>epochs = 20</code>, <code>lr = 0.004</code>); từ Fold 2 trở đi, <strong>LSTM</strong> và <strong>1D-CNN</strong> nạp lại bộ trọng số <code>state_dict</code> của Fold liền trước rồi tinh chỉnh tiếp trên dữ liệu mới với tốc độ học nhỏ hơn (<code>warm_epochs = 12</code>, <code>warm_lr = 0.002</code>) để giữ lại đặc trưng đã học và thích nghi nhanh với biến động gần đây. <em>Linear Regression</em> (nghiệm đóng OLS) và <em>ARIMA(5,1,0)</em> (thống kê MLE) không học lặp theo trọng số nên ở TH2 được ghi nhận là <code>N/A (OLS/Stat)</code>.</li>
+        </ul>
     </div>
 
     <h4 class="subsection-title">
@@ -2050,6 +2075,23 @@
     <div class="image-card-footer">
       <span>outputs/published/plots/multistep_scatter_actual_vs_predicted.png</span>
       <span>H=5 & H=7 × 4 Core Models</span>
+    </div>
+  </figcaption>
+</figure>
+        <figure class="image-card">
+  <div class="image-card-img-wrap">
+    <img alt="Hình 6.5: Đường Cong Học Tập Đa Bước H=5 &amp; H=7 (LSTM &amp; 1D-CNN, 20 Epochs)" loading="lazy" src="../outputs/published/plots/multistep_learning_curves.png"/>
+    <div class="zoom-hint">Nhấp để phóng to</div>
+  </div>
+  <figcaption>
+    <div class="image-card-title-row">
+      <span class="image-card-title">Hình 6.5: Đường Cong Học Tập Đa Bước H=5 &amp; H=7 (LSTM &amp; 1D-CNN, 20 Epochs)</span>
+      <span class="badge badge-info">04_multi_step_extension.ipynb • Learning Curves</span>
+    </div>
+    <div class="image-card-takeaway">Theo dõi Train vs Validation HuberLoss trên không gian Log-Return: H=5 đạt Best Val 0.000665 (LSTM, Ep 19) và 0.000681 (1D-CNN, Ep 20); H=7 đạt 0.000895 (LSTM, Ep 4) và 0.000909 (1D-CNN, Ep 16).</div>
+    <div class="image-card-footer">
+      <span>outputs/published/plots/multistep_learning_curves.png</span>
+      <span>outputs/published/learning_curves_history.csv</span>
     </div>
   </figcaption>
 </figure>

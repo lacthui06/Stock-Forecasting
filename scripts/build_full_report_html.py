@@ -551,6 +551,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         __IMG_H1_1__
         __IMG_H1_2__
         __IMG_H1_3__
+        __IMG_H1_LC__
     </div>
 </div>
 
@@ -558,6 +559,14 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     <div class="card-header">
         <h3 class="card-title">5. Kiểm Định Chéo Walk-Forward CV (<code>H = 1</code>): Expanding (<code>main</code>) vs Rolling (<code>rolling</code>)</h3>
         <span class="badge badge-warning">TH1 Cold Start vs TH2 Warm Start</span>
+    </div>
+
+    <div class="callout">
+        <strong>Giải thích 2 Chiến lược Huấn luyện qua từng Fold (<code>TH1 Cold Start</code> vs <code>TH2 Warm Start</code>):</strong>
+        <ul style="margin-left: 1.4rem; margin-top: 0.45rem; margin-bottom: 0.15rem;">
+            <li><strong>TH1 — Cold Start (Khởi tạo lạnh / Train mới từ đầu):</strong> Tại mỗi Fold (Fold 1, Fold 2, Fold 3 và Holdout Test), mô hình được khởi tạo lại trọng số ngẫu nhiên hoàn toàn từ đầu (<code>epochs = 20</code>, <code>lr = 0.005</code>, <code>seed = 42</code>), không sử dụng tri thức của Fold trước. Áp dụng cho cả 4 mô hình (<code>Linear Regression</code>, <code>ARIMA(5,1,0)</code>, <code>LSTM</code>, <code>1D-CNN</code>).</li>
+            <li><strong>TH2 — Warm Start (Khởi tạo ấm / Kế thừa trọng số):</strong> Ở Fold 1 mô hình học từ đầu (<code>epochs = 20</code>, <code>lr = 0.004</code>); từ Fold 2 trở đi, <strong>LSTM</strong> và <strong>1D-CNN</strong> nạp lại bộ trọng số <code>state_dict</code> của Fold liền trước rồi tinh chỉnh tiếp trên dữ liệu mới với tốc độ học nhỏ hơn (<code>warm_epochs = 12</code>, <code>warm_lr = 0.002</code>) để giữ lại đặc trưng đã học và thích nghi nhanh với biến động gần đây. <em>Linear Regression</em> (nghiệm đóng OLS) và <em>ARIMA(5,1,0)</em> (thống kê MLE) không học lặp theo trọng số nên ở TH2 được ghi nhận là <code>N/A (OLS/Stat)</code>.</li>
+        </ul>
     </div>
 
     <h4 class="subsection-title">
@@ -641,6 +650,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         __IMG_MS_3__
         __IMG_DIRECT_VS_REC__
         __IMG_MS_4__
+        __IMG_MS_LC__
     </div>
 </div>
 
@@ -929,6 +939,14 @@ def main():
             "outputs/published/plots/h1_residual_distribution.png",
             "Unit: VND • Zero-Centered",
         ),
+        "__IMG_H1_LC__": generate_image_card(
+            "../outputs/published/plots/h1_learning_curves.png",
+            "Hình 4.4: Đường Cong Học Tập (Train vs Validation HuberLoss) Tại H=1 (LSTM & 1D-CNN)",
+            "03_modeling.ipynb • Learning Curves (20 Epochs)",
+            "LSTM hội tụ sớm và ổn định (Best Val Epoch 4: 0.000210); 1D-CNN giảm dốc từ 0.020759 xuống 0.000350 (Train) / 0.000233 (Val) ở Epoch 20, không xuất hiện overfitting.",
+            "outputs/published/plots/h1_learning_curves.png",
+            "HuberLoss • Log-Return Space",
+        ),
         "__IMG_CV_EXP_1__": generate_image_card(
             "../outputs/published/plots/h1_cv_heatmap_summary.png",
             "Hình 5.1: Ma Trận Nhiệt R² Expanding Window CV (Branch main — CTR.VN, L=5, H=1)",
@@ -1008,6 +1026,14 @@ def main():
             "Thể hiện tương quan giữa giá thực tế và dự báo tại H=5 (hàng trên, R²=0.743–0.755) và H=7 (hàng dưới, R²=0.652–0.665).",
             "outputs/published/plots/multistep_scatter_actual_vs_predicted.png",
             "H=5 & H=7 × 4 Core Models",
+        ),
+        "__IMG_MS_LC__": generate_image_card(
+            "../outputs/published/plots/multistep_learning_curves.png",
+            "Hình 6.5: Đường Cong Học Tập Đa Bước H=5 & H=7 (LSTM & 1D-CNN, 20 Epochs)",
+            "04_multi_step_extension.ipynb • Learning Curves",
+            "Theo dõi Train vs Validation HuberLoss trên không gian Log-Return: H=5 đạt Best Val 0.000665 (LSTM, Ep 19) và 0.000681 (1D-CNN, Ep 20); H=7 đạt 0.000895 (LSTM, Ep 4) và 0.000909 (1D-CNN, Ep 16).",
+            "outputs/published/plots/multistep_learning_curves.png",
+            "outputs/published/learning_curves_history.csv",
         ),
     }
 

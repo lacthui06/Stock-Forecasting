@@ -1131,12 +1131,14 @@ def main() -> None:
             "H=1 Single-Split: Quỹ đạo Holdout Test": PUB_DIR / "plots" / "h1_single_step_trajectories.png",
             "H=1 Single-Split: Scatter Plot Thực tế vs Dự báo": PUB_DIR / "plots" / "h1_scatter_actual_vs_predicted.png",
             "H=1 Single-Split: Phân phối Phần dư Sai số": PUB_DIR / "plots" / "h1_residual_distribution.png",
+            "H=1 Single-Split: Đường cong Học tập (Learning Curves)": PUB_DIR / "plots" / "h1_learning_curves.png",
             "CV Branch main: Heatmap Expanding Window (TH1 & TH2)": PUB_DIR / "plots" / "h1_cv_heatmap_summary.png",
             "CV Branch rolling: Heatmap Fixed Rolling Window (TH1 & TH2)": PUB_DIR / "plots" / "rolling_cv_heatmap_summary.png",
             "Đa bước H=5 & H=7: Quỹ đạo so sánh": PUB_DIR / "plots" / "multistep_h5_vs_h7_trajectories.png",
             "Đa bước H=5 & H=7: Suy giảm R2 theo chân trời": PUB_DIR / "plots" / "multistep_r2_h5_vs_h7_comparison.png",
             "Đa bước H=5 & H=7: Lan truyền sai số h=1..7": PUB_DIR / "plots" / "multistep_error_progression_by_step.png",
             "Đa bước: Đối chiếu Direct vs Recursive (4 cũ + 1 mới)": PUB_DIR / "plots" / "multistep_direct_vs_recursive_comparison.png",
+            "Đa bước H=5 & H=7: Đường cong Học tập (Learning Curves)": PUB_DIR / "plots" / "multistep_learning_curves.png",
             "Benchmark Hiệu Năng Tính Toán & Tiêu Thụ Tài Nguyên (4 Mô Hình)": PUB_DIR / "plots" / "ctr_runtime_resource_benchmark.png",
         }
         chosen_plot = st.selectbox("Chọn biểu đồ cần xem chi tiết:", options=list(plot_catalog.keys()))

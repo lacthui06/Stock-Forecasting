@@ -83,12 +83,19 @@ Các đặc trưng dư thừa từ phiên bản trước (`intraday_body`, `rsi_
   - Chọn chiến lược dữ liệu/nhánh CV: `Single-Split 70/15/15`, `Expanding Window CV (main - TH1/TH2)`, `Rolling Window CV (rolling - TH1/TH2)`.
   - Chọn chân trời dự báo $H \in \{1, 5, 7\}$ và chọn một hoặc nhiều mô hình trong bộ 4 mô hình.
 - **3 Tab chức năng chính**:
-  1. **Backtest Holdout Test**: Thanh trượt chọn ngày origin trong tập Test `CTR.VN`, hiển thị 5 phiên lookback, quỹ đạo dự báo $H$ ngày kế tiếp so với giá thực tế và sai số tuyệt đối VND từng phiên.
-  2. **Dự báo Phiên Tới (Live Forecast)**: Tự động nạp 5 phiên đóng cửa mới nhất từ `data/raw/CTR.VN.csv`, nút cập nhật giá mới từ Yahoo Finance (`yfinance`), cho phép chỉnh sửa thủ công 5 giá đầu vào để kiểm thử giả lập (What-If) và hiển thị bảng/đồ thị dự báo $H$ phiên tới bằng checkpoints thật.
-  3. **Tổng hợp Hiệu năng & EDA**: Hiển thị bảng đối chiếu metrics thực đo từ `outputs/published/*.csv` và các biểu đồ EDA/CV chuẩn hóa.
+  1. **Dự báo Phiên Tới (Live Forecast & Candlestick)**: Tự động nạp 5 phiên đóng cửa mới nhất từ `data/raw/CTR.VN.csv`, nút cập nhật dữ liệu mới từ Yahoo Finance (`yfinance`), hiển thị biểu đồ nến Nhật Plotly (Candlestick + MA20/MA50 + Rangeslider), cho phép chỉnh sửa thủ công 5 giá đầu vào để kiểm thử giả lập (What-If) và hiển thị bảng/đồ thị dự báo $H$ phiên tới bằng checkpoints thật.
+  2. **Backtest Holdout Test**: Thanh trượt chọn ngày origin trong tập Test `CTR.VN`, hiển thị 5 phiên lookback, quỹ đạo dự báo $H$ ngày kế tiếp so với giá thực tế và sai số tuyệt đối VND từng phiên.
+  3. **Tổng hợp Hiệu năng, Benchmark & Learning Curves**: Hiển thị bảng đối chiếu metrics thực đo (`Expanding` vs `Rolling`, `TH1` vs `TH2`), so sánh **Direct vs Recursive ("4 cũ + 1 mới")**, **CPU Resource Benchmark** (train/inference latency, RAM, model size), biểu đồ **Learning Curves (Train vs Val Loss)** và các biểu đồ EDA chuẩn hóa.
 
 ---
 
-## 5. Ranh giới Chống Rò rỉ Dữ liệu & Kiểm thử
+## 5. Thực nghiệm Bổ sung & Chẩn đoán Hệ thống
+- **So sánh Direct vs Recursive ("4 cũ + 1 mới")** (`scripts/run_recursive_vs_direct.py` $\to$ `outputs/published/multistep_direct_vs_recursive.csv`): Đối chiếu dự báo trực tiếp (Direct $H=5,7$) với dự báo cuốn chiếu từng bước (Recursive dùng mô hình $H=1$ trên cửa sổ trượt 4 giá cũ + 1 giá mới dự báo).
+- **CPU Resource Benchmark** (`scripts/run_benchmark_resources.py` $\to$ `outputs/published/model_benchmark_resources.csv`): Đo lường thời gian huấn luyện, độ trễ suy luận (ms/sample), dung lượng checkpoint và bộ nhớ RAM thực tế trên CPU.
+- **Learning Curves (Train vs Validation Loss)** (`scripts/generate_learning_curves.py` $\to$ `outputs/published/learning_curves_history.csv`): Ghi nhận lịch sử Huber Loss qua từng epoch cho `LSTM` và `1D-CNN` ở cả $H=1$ (`h1_learning_curves.png`) và đa bước $H=5, 7$ (`multistep_learning_curves.png`).
+
+---
+
+## 6. Ranh giới Chống Rò rỉ Dữ liệu & Kiểm thử
 - Mọi kiểm định dừng ADF/KPSS, tính thống kê và fit mô hình đều khóa ranh giới trước tập Holdout Test (`n_dev = 1051`, Holdout Test `187` phiên `CTR.VN`).
 - Kiểm chứng tính toàn vẹn thông qua bộ kiểm thử `pytest tests/ -q` gồm đầy đủ unit test cho config (`CTR.VN`, `L=5`), 4-feature causal extraction, tensor shape contract, anti-leakage windowing và metrics.

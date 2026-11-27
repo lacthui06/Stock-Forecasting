@@ -57,8 +57,9 @@ Sản phẩm cung cấp pipeline module hóa trong `src/`, 4 Jupyter Notebooks c
 3. **Cơ sở chọn Lookback Window $L = 5$ (cố định)**:
    - Theo phân rã chuỗi mùa vụ tài chính (period = 5 phiên/tuần) và đồ thị PACF, hàm tự tương quan riêng phần cắt cụt ngay sau Lag 1–2.
    - Cửa sổ $L = 5$ ngày giao dịch (trọn vẹn 1 tuần giao dịch Thứ 2 $\to$ Thứ 6) giúp nắm bắt xung lượng ngắn hạn mới nhất và tránh nạp nhiễu quá khứ đã được thị trường chiết khấu, giảm overfitting cho cả LSTM và 1D-CNN.
-4. **Biến đổi mục tiêu chống Out-of-Distribution Shift cho Deep Learning**:
-   - LSTM và 1D-CNN dự báo chuỗi tỷ suất sinh lời log $\hat{r}_{t+h}$, sau đó khôi phục giá VND theo công thức nhân quả: $\hat{P}_{t+h} = P_t \cdot \exp(\hat{r}_{t+h})$.
+4. **Biến đổi mục tiêu chống Out-of-Distribution Shift & Thiết kế `input_dim=1` cho Deep Learning**:
+   - Bộ 4 đặc trưng $I(0)$ trên dùng cho bước EDA, kiểm định tính dừng/trực giao (`02_feature_engineering.ipynb`) và chẩn đoán trên UI.
+   - Khi huấn luyện chính thức 4 mô hình đối đầu, cả 4 mô hình chỉ nhận chuỗi đơn biến từ `Close` để đảm bảo so sánh công bằng: `LSTM` và `1D-CNN` nhận chuỗi $4$ bước tỷ suất sinh lời log liên tiếp từ $L=5$ giá đóng cửa với tensor **`(Batch, 4, 1)` (`input_dim=1`)**, dự báo $\hat{r}_{t+h}$, sau đó khôi phục giá VND theo công thức nhân quả: $\hat{P}_{t+h} = P_t \cdot \exp(\hat{r}_{t+h})$.
 
 ### C. Input Configuration (`config/default_config.yaml`)
 | Tham số | Kiểu / Đơn vị | Giá trị Confirmed |
@@ -68,9 +69,11 @@ Sản phẩm cung cấp pipeline module hóa trong `src/`, 4 Jupyter Notebooks c
 | `target_col` | string | `Close` (VND) |
 | `lookback` | int (phiên) | `5` (cố định 1 tuần giao dịch) |
 | `horizons` | int (phiên) | `1` (Notebook 03), `5` & `7` (Notebook 04) |
-| `features` | danh sách 4 biến dừng | `log_return`, `intraday_spread`, `volume_ratio`, `trend_dist_ma20` |
+| `features_eda` | danh sách 4 biến dừng | `log_return`, `intraday_spread`, `volume_ratio`, `trend_dist_ma20` |
+| `dl_input_dim` | int | `1` (chuỗi `log_return` đơn biến shape `(B, 4, 1)` từ $L=5$ `Close`) |
 | `split` | tuple | `0.70 / 0.15 / 0.15` (Train 866 / Val 185 / Test 187) |
-| `models` | 4 lớp mô hình | `Linear Regression`, `ARIMA(5,1,0)`, `LSTM`, `1D-CNN` |
+| `training` | hyperparameters | `epochs=20`, `lr=0.005`, `Adam`, `HuberLoss`, `seed=42` (`warm_epochs=12`, `warm_lr=0.002`) |
+| `models` | 4 lớp mô hình | `Linear Regression`, `ARIMA(5,1,0)`, `LSTM(32,2,0.1)`, `1D-CNN(32,3,0.1)` |
 
 ### D. Validation và Anti-Leakage Rules
 - Phân chia chuỗi theo đúng trình tự thời gian, tuyệt đối không shuffle chuỗi gốc.
@@ -85,12 +88,16 @@ Hệ thống thực nghiệm đồng bộ 3 Case Split across 2 Git branches:
 4. **2 Chiến lược học**: `TH1: Cold Start` (khởi tạo lại trọng số từ đầu cho cả 4 mô hình) và `TH2: Warm Start` (kế thừa state dictionary qua từng Fold cho LSTM & 1D-CNN; Linear Regression & ARIMA gắn `N/A (OLS/Stat)`).
 
 ## 4.3. Output & UI Specification
-- **Outputs CSV & Checkpoints**: Lưu đầy đủ trong `outputs/published/` và `outputs/published/models/` (gồm checkpoint `.pt` thực tế + `model_meta.json` cho `Linear Regression`, `ARIMA(5,1,0)`, `LSTM`, `1D-CNN` ở $H \in \{1, 5, 7\}$).
+- **Outputs CSV & Checkpoints**: Lưu đầy đủ trong `outputs/published/` và `outputs/published/models/` (gồm checkpoint `.pt` thực tế + `registry.json` cho `Linear Regression`, `ARIMA(5,1,0)`, `LSTM`, `1D-CNN` ở $H \in \{1, 5, 7\}$).
 - **4 Notebooks chuyên biệt**: `01_eda.ipynb`, `02_feature_engineering.ipynb`, `03_modeling.ipynb` ($H=1$), `04_multi_step_extension.ipynb` ($H=5, 7$).
+- **Thực nghiệm Bổ sung & Chẩn đoán (Extensions)**:
+  - **So sánh Direct vs. Recursive ("4 cũ + 1 mới")**: Đối chiếu chiến lược đa bước trực tiếp ($H=5, 7$) với đệ quy dùng mô hình $H=1$ (`multistep_direct_vs_recursive.csv`).
+  - **CPU Resource Benchmark**: Đo thời gian huấn luyện, độ trễ suy luận (ms/sample), dung lượng model và bộ nhớ RAM trên CPU (`model_benchmark_resources.csv`).
+  - **Learning Curves (Train vs. Validation Loss)**: Theo dõi đường cong hội tụ Huber Loss qua các epoch cho `LSTM` và `1D-CNN` ở cả $H=1$ và $H=5, 7$ (`learning_curves_history.csv`).
 - **Ứng dụng Web Streamlit (`app.py`)**:
-  - Tab 1: **Backtest trên Holdout Test** — chọn mô hình, chân trời ($H=1,5,7$), chiến lược/nhánh CV, kéo chọn origin kiểm thử để xem trực tiếp cửa sổ lookback $L=5$ ngày + đường giá Actual vs Predicted và chỉ số sai số VND.
-  - Tab 2: **Live Forecast ($L=5 \to H \in \{1,5,7\}$)** — nạp 5 phiên mới nhất từ `data/raw/CTR.VN.csv`, tùy chọn cập nhật dữ liệu mới từ `yfinance` hoặc chỉnh sửa 5 mức giá đóng cửa đầu vào để suy luận thời gian thực từ checkpoint thật.
-  - Tab 3: **Benchmark & Phân Tích Dữ Liệu** — bảng metric định lượng, so sánh Expanding vs Rolling CV và biểu đồ xuất bản.
+  - Tab 1: **Live Forecast & Biểu đồ Nến Nhật ($L=5 \to H \in \{1,5,7\}$)** — nạp 5 phiên mới nhất từ `data/raw/CTR.VN.csv`, tùy chọn cập nhật dữ liệu mới từ `yfinance`, hiển thị Candlestick + MA20/MA50 + Rangeslider, hoặc chỉnh sửa 5 mức giá đóng cửa đầu vào để suy luận thời gian thực từ checkpoint thật.
+  - Tab 2: **Backtest trên Holdout Test** — chọn mô hình, chân trời ($H=1,5,7$), chiến lược/nhánh CV, kéo chọn origin kiểm thử để xem trực tiếp cửa sổ lookback $L=5$ ngày + đường giá Actual vs Predicted và chỉ số sai số VND.
+  - Tab 3: **Benchmark, Learning Curves & Phân Tích Dữ Liệu** — bảng metric định lượng, so sánh Expanding vs Rolling CV, Direct vs Recursive, CPU Resource Benchmark, Learning Curves và biểu đồ EDA xuất bản.
 - **Báo cáo HTML (`report/index.html`, `report/walkthrough.html`)**: Tổng hợp trọn vẹn số liệu thực đo và biểu đồ sạch, 0 emoji, 0 mô hình cũ.
 
 ---
