@@ -14,7 +14,8 @@ def test_default_config_loading():
     assert cfg.data.lookback == 5
     assert cfg.data.horizon == 5
     assert cfg.training.batch_size == 32
-    assert cfg.models.lstm.hidden_dim == 64
+    assert cfg.training.epochs == 20
+    assert cfg.models.lstm.hidden_dim == 32
     assert cfg.models.arima.order == [5, 1, 0]
 
 

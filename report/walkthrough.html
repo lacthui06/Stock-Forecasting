@@ -369,39 +369,6 @@
         <span class="badge badge-ticker-ctr">CTR.VN (1,238 Phiên · VND)</span>
     </div>
 
-    <div class="table-responsive" id="table-eda-stats">
-<table>
-<thead>
-<tr>
-<th>Mã CP</th>
-<th>Sàn</th>
-<th>Tổng Phiên</th>
-<th>Train / Val / Test</th>
-<th>Khoảng Thời Gian</th>
-<th>ADF Close (p-val)</th>
-<th>KPSS Close (p-val)</th>
-<th>ADF Log-Ret (p-val)</th>
-<th>KPSS Log-Ret (p-val)</th>
-<th>Kết Luận</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><span class="badge badge-ticker-ctr">CTR.VN</span></td>
-<td>HOSE (±7%, VND)</td>
-<td>1238</td>
-<td>866 / 185 / 187</td>
-<td>2022-02-23 -&gt; 2026-11-20</td>
-<td>-1.252 (p=0.6510)</td>
-<td>3.357 (p=0.010)</td>
-<td>-26.721 (p=0.0000)</td>
-<td>0.103 (p=0.100)</td>
-<td>Close I(1) -&gt; Log-Return I(0)</td>
-</tr>
-</tbody>
-</table>
-</div>
-
     <div class="callout success">
         <strong>Kết luận định lượng trên Train (866 phiên <code>CTR.VN</code>):</strong> Chuỗi giá đóng cửa thô là chuỗi không dừng \(I(1)\) (ADF stat = <code>-1.252</code>, <code>p = 0.6510</code>), trong khi Log Return và Sai phân bậc 1 đạt tính dừng chặt \(I(0)\) (<code>p &lt; 0.0001</code>). Đồ thị PACF cắt cụt ngay sau Lag 1–2 xác nhận cửa sổ gọn nhẹ <strong>L = 5 phiên (1 tuần giao dịch HOSE)</strong> là điểm tựa tối ưu.
     </div>
@@ -459,31 +426,106 @@
   </figcaption>
 </figure>
     </div>
+
+    <details class="table-drawer">
+        <summary>Xem bảng thống kê mô tả &amp; kiểm định dừng ADF / KPSS (<code>CTR.VN</code>)</summary>
+        <div class="table-drawer-body"><div class="table-responsive" id="table-eda-stats">
+<table>
+<thead>
+<tr>
+<th>Mã CP</th>
+<th>Sàn</th>
+<th>Tổng Phiên</th>
+<th>Train / Val / Test</th>
+<th>Khoảng Thời Gian</th>
+<th>ADF Close (p-val)</th>
+<th>KPSS Close (p-val)</th>
+<th>ADF Log-Ret (p-val)</th>
+<th>KPSS Log-Ret (p-val)</th>
+<th>Kết Luận</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="badge badge-ticker-ctr">CTR.VN</span></td>
+<td>HOSE (±7%, VND)</td>
+<td>1238</td>
+<td>866 / 185 / 187</td>
+<td>2022-02-23 -&gt; 2026-11-20</td>
+<td>-1.252 (p=0.6510)</td>
+<td>3.357 (p=0.010)</td>
+<td>-26.721 (p=0.0000)</td>
+<td>0.103 (p=0.100)</td>
+<td>Close I(1) -&gt; Log-Return I(0)</td>
+</tr>
+</tbody>
+</table>
+</div></div>
+    </details>
 </div>
 
 <div class="card" id="section-features">
     <div class="card-header">
-        <h3 class="card-title">3. Rút Gọn Còn 4 Đặc Trưng Trực Giao &amp; Tensor 3D <code>L = 5</code> (<code>02_feature_engineering.ipynb</code>)</h3>
-        <span class="badge badge-primary">4 Minimal Orthogonal Features</span>
+        <h3 class="card-title">3. Kiểm Toán Đa Cộng Tuyến &amp; Đối Chứng 3 Case Đầu Vào (<code>02_feature_engineering.ipynb</code>)</h3>
+        <span class="badge badge-primary">Heatmap 9×9 · 1F vs 4F vs Close C</span>
     </div>
 
-    <p>Sau kiểm toán tương quan trên tập Train <code>CTR.VN</code>, các biến thừa đa cộng tuyến (<code>intraday_body</code> với \(r \approx 0.85\) cùng <code>log_return</code>; <code>rsi_14_norm</code> với \(r \approx 0.86\) cùng <code>trend_dist_ma20</code>; và <code>upper_shadow</code>) đã được loại bỏ để tinh gọn còn đúng <strong>4 đặc trưng causal dừng \(I(0)\)</strong> trong hàm <code>build_quantitative_features(df, reduced=True)</code>:</p>
+    <p>Phân tích tương quan trên <code>CTR.VN</code> chỉ rõ nhóm giá <code>Open, High, Low, Close</code> đa cộng tuyến cực nặng (<code>r ≈ 0.997–0.999</code>) và không dừng \(I(1)\). Hệ thống rút gọn 4 biến dừng trực giao \(I(0)\) (<code>log_return</code>, <code>intraday_spread</code>, <code>volume_ratio</code>, <code>trend_dist_ma20</code>) và thực nghiệm đối chứng trực tiếp 3 Case đầu vào: <strong>1F <code>log_return</code> (<code>input_dim=1</code>)</strong>, <strong>4F đặc trưng \(I(0)\) (<code>input_dim=4</code>)</strong> và <strong>1F <code>Close</code> gốc (<code>MinMaxScaler</code>)</strong>.</p>
 
-    <div class="table-responsive">
-        <table>
-            <thead>
-                <tr><th>STT</th><th>Đặc Trưng Rút Gọn</th><th>Công Thức Nhân Quả</th><th>Vai Trò Định Lượng</th></tr>
-            </thead>
-            <tbody>
-                <tr><td>1</td><td><code>log_return</code></td><td>\(\ln(\text{Close}_t / \text{Close}_{t-1})\)</td><td>Biến động tỷ suất sinh lợi dừng I(0) theo phiên.</td></tr>
-                <tr><td>2</td><td><code>intraday_spread</code></td><td>\((\text{High}_t - \text{Low}_t) / \text{Close}_t\)</td><td>Biên độ giằng co rủi ro trong ngày giao dịch.</td></tr>
-                <tr><td>3</td><td><code>volume_ratio</code></td><td>\(\ln(\text{Vol}_t / \text{MA}_{20}(\text{Vol}_t))\)</td><td>Mức đột biến thanh khoản chuẩn hóa quanh 0.</td></tr>
-                <tr><td>4</td><td><code>trend_dist_ma20</code></td><td>\((\text{Close}_t - \text{MA}_{20}(\text{Close}_t)) / \text{MA}_{20}\)</td><td>Khoảng cách tương đối so với xu hướng trung hạn 20 phiên.</td></tr>
-            </tbody>
-        </table>
+    <div class="image-stack">
+        <figure class="image-card">
+  <div class="image-card-img-wrap">
+    <img alt="Hình 3.1: Ma Trận Tương Quan Chung 9×9 — OHLCV Thô (O-H-L-C ~ 1.00) vs 4 Đặc Trưng I(0)" loading="lazy" src="../outputs/published/plots/ctr_ohlcv_correlation_heatmap.png"/>
+    <div class="zoom-hint">Nhấp để phóng to</div>
+  </div>
+  <figcaption>
+    <div class="image-card-title-row">
+      <span class="image-card-title">Hình 3.1: Ma Trận Tương Quan Chung 9×9 — OHLCV Thô (O-H-L-C ~ 1.00) vs 4 Đặc Trưng I(0)</span>
+      <span class="badge badge-info">02_feature_engineering.ipynb • Unified Correlation Matrix</span>
+    </div>
+    <div class="image-card-takeaway">Đặt chung OHLCV và 4 đặc trưng I(0) trên cùng 1 ma trận (phân tách bằng nét đứt): góc trên trái O-H-L-C đa cộng tuyến ~1.00, trong khi 4 đặc trưng I(0) ở góc dưới phải trực giao (|r| ≤ 0.45).</div>
+    <div class="image-card-footer">
+      <span>outputs/published/plots/ctr_ohlcv_correlation_heatmap.png</span>
+      <span>OHLCV + 4 Features I(0)</span>
+    </div>
+  </figcaption>
+</figure>
+        <figure class="image-card">
+  <div class="image-card-img-wrap">
+    <img alt="Hình 3.2: Đối Chứng 3 Case Đầu Vào — 1F log_return vs 4F Đặc Trưng I(0) vs 1F Close Gốc (C)" loading="lazy" src="../outputs/published/plots/ctr_input_ablation_comparison.png"/>
+    <div class="zoom-hint">Nhấp để phóng to</div>
+  </div>
+  <figcaption>
+    <div class="image-card-title-row">
+      <span class="image-card-title">Hình 3.2: Đối Chứng 3 Case Đầu Vào — 1F log_return vs 4F Đặc Trưng I(0) vs 1F Close Gốc (C)</span>
+      <span class="badge badge-info">Ablation Study • Holdout Test (187 phiên)</span>
+    </div>
+    <div class="image-card-takeaway">Chứng minh thực nghiệm 3 Case: 1F log_return (input_dim=1) vượt trội về sự ổn định tại H=5 (LSTM R²=0.757) và H=7 (R²=0.662); dùng 4F I(0) làm giảm R² ở chân trời xa do nhiễu volume/spread (LSTM H=7 R²=0.428); còn học trực tiếp trên Close gốc C (MinMaxScaler) sập nặng xuống R²=-0.182 ở H=7 do không dừng I(1) và OOD shift.</div>
+    <div class="image-card-footer">
+      <span>outputs/published/plots/ctr_input_ablation_comparison.png</span>
+      <span>outputs/published/input_ablation_results.csv</span>
+    </div>
+  </figcaption>
+</figure>
     </div>
 
-    <div class="table-responsive" id="table-3d-tensors">
+    <details class="table-drawer">
+        <summary>Xem công thức 4 đặc trưng \(I(0)\) &amp; kích thước Tensor 3D (<code>L = 5</code>)</summary>
+        <div class="table-drawer-body">
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr><th>STT</th><th>Đặc Trưng Rút Gọn</th><th>Công Thức Nhân Quả</th><th>Vai Trò Định Lượng</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>1</td><td><code>log_return</code></td><td>\(\ln(\text{Close}_t / \text{Close}_{t-1})\)</td><td>Biến động tỷ suất sinh lợi dừng I(0) theo phiên.</td></tr>
+                        <tr><td>2</td><td><code>intraday_spread</code></td><td>\((\text{High}_t - \text{Low}_t) / \text{Close}_t\)</td><td>Biên độ giằng co rủi ro trong ngày giao dịch.</td></tr>
+                        <tr><td>3</td><td><code>volume_ratio</code></td><td>\(\ln(\text{Vol}_t / \text{MA}_{20}(\text{Vol}_t))\)</td><td>Mức đột biến thanh khoản chuẩn hóa quanh 0.</td></tr>
+                        <tr><td>4</td><td><code>trend_dist_ma20</code></td><td>\((\text{Close}_t - \text{MA}_{20}(\text{Close}_t)) / \text{MA}_{20}\)</td><td>Khoảng cách tương đối so với xu hướng trung hạn 20 phiên.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="table-responsive" id="table-3d-tensors">
 <table>
 <thead>
 <tr>
@@ -527,43 +569,8 @@
 </tbody>
 </table>
 </div>
-
-    <div class="image-stack">
-        <figure class="image-card">
-  <div class="image-card-img-wrap">
-    <img alt="Hình 3.1: Kiểm Toán Đa Cộng Tuyến &amp; Rút Gọn Từ 6 Xuống 4 Đặc Trưng Trực Giao" loading="lazy" src="../outputs/published/plots/ctr_feat_correlation_heatmap.png"/>
-    <div class="zoom-hint">Nhấp để phóng to</div>
-  </div>
-  <figcaption>
-    <div class="image-card-title-row">
-      <span class="image-card-title">Hình 3.1: Kiểm Toán Đa Cộng Tuyến &amp; Rút Gọn Từ 6 Xuống 4 Đặc Trưng Trực Giao</span>
-      <span class="badge badge-info">02_feature_engineering.ipynb • Reduced Features</span>
-    </div>
-    <div class="image-card-takeaway">Bên trái chỉ rõ hai cặp đa cộng tuyến cao (intraday_body vs log_return r=0.85; rsi_14_norm vs trend_dist_ma20 r=0.86); bên phải là ma trận 4x4 trực giao sau rút gọn.</div>
-    <div class="image-card-footer">
-      <span>outputs/published/plots/ctr_feat_correlation_heatmap.png</span>
-      <span>4 Minimal Orthogonal Variables</span>
-    </div>
-  </figcaption>
-</figure>
-        <figure class="image-card">
-  <div class="image-card-img-wrap">
-    <img alt="Hình 3.2: Chuỗi Thời Gian Của 4 Đặc Trưng Dừng I(0) Trên Toàn Snapshot CTR.VN" loading="lazy" src="../outputs/published/plots/ctr_feat_dynamics_4metrics.png"/>
-    <div class="zoom-hint">Nhấp để phóng to</div>
-  </div>
-  <figcaption>
-    <div class="image-card-title-row">
-      <span class="image-card-title">Hình 3.2: Chuỗi Thời Gian Của 4 Đặc Trưng Dừng I(0) Trên Toàn Snapshot CTR.VN</span>
-      <span class="badge badge-info">02_feature_engineering.ipynb • 4-Tier Dynamics</span>
-    </div>
-    <div class="image-card-takeaway">Cả 4 đặc trưng rút gọn đều dao động cân bằng quanh vùng ổn định xuyên suốt vùng Train, Validation và Holdout Test.</div>
-    <div class="image-card-footer">
-      <span>outputs/published/plots/ctr_feat_dynamics_4metrics.png</span>
-      <span>Train / Val / Test Isolated</span>
-    </div>
-  </figcaption>
-</figure>
-    </div>
+        </div>
+    </details>
 </div>
 
 <div class="card" id="section-modeling-h1">
@@ -572,7 +579,85 @@
         <span class="badge badge-success">CTR.VN · L = 5 · 4 Core Models</span>
     </div>
 
-    <div class="table-responsive" id="table-h1-single-step">
+    <div class="callout success">
+        <strong>Đánh giá Single-Split <code>L = 5, H = 1</code> trên 187 phiên Holdout Test (VND):</strong>
+        <code>ARIMA(5,1,0)</code> (theo cơ chế causal rolling <code>append(refit=False)</code>) đạt MAE thấp nhất <code>854.10 VND</code> (<code>R² = 0.927</code>), ngang ngửa <code>Linear Regression</code> (MAE = <code>855.73 VND</code>, <code>R² = 0.928</code>), trong khi <strong>LSTM</strong> đạt <code>R² = 0.926</code> và dẫn đầu toàn bảng về độ chính xác xu hướng <strong>Directional Accuracy = 48.66%</strong>.
+    </div>
+
+    <div class="image-stack">
+        <figure class="image-card">
+  <div class="image-card-img-wrap">
+    <img alt="Hình 4.1: Quỹ Đạo Dự Báo Đơn Bước H=1 (80 Phiên Test Cuối CTR.VN, L=5)" loading="lazy" src="../outputs/published/plots/h1_single_step_trajectories.png"/>
+    <div class="zoom-hint">Nhấp để phóng to</div>
+  </div>
+  <figcaption>
+    <div class="image-card-title-row">
+      <span class="image-card-title">Hình 4.1: Quỹ Đạo Dự Báo Đơn Bước H=1 (80 Phiên Test Cuối CTR.VN, L=5)</span>
+      <span class="badge badge-info">03_modeling.ipynb • H = 1</span>
+    </div>
+    <div class="image-card-takeaway">Cả 4 mô hình bám sát diễn biến giá thực tế CTR.VN trong 80 phiên kiểm thử cuối; ARIMA và Linear Regression đạt MAE ~854–856 VND, LSTM đạt DA cao nhất 48.66%.</div>
+    <div class="image-card-footer">
+      <span>outputs/published/plots/h1_single_step_trajectories.png</span>
+      <span>L = 5, H = 1 • Holdout Test</span>
+    </div>
+  </figcaption>
+</figure>
+        <figure class="image-card">
+  <div class="image-card-img-wrap">
+    <img alt="Hình 4.2: Ma Trận Scatter Plot 1×4 Thực Tế vs Dự Báo Trên Tập Test (CTR.VN, H=1)" loading="lazy" src="../outputs/published/plots/h1_scatter_actual_vs_predicted.png"/>
+    <div class="zoom-hint">Nhấp để phóng to</div>
+  </div>
+  <figcaption>
+    <div class="image-card-title-row">
+      <span class="image-card-title">Hình 4.2: Ma Trận Scatter Plot 1×4 Thực Tế vs Dự Báo Trên Tập Test (CTR.VN, H=1)</span>
+      <span class="badge badge-info">03_modeling.ipynb • R² Parity</span>
+    </div>
+    <div class="image-card-takeaway">Toàn bộ 4 mô hình đạt R² từ 0.920 (1D-CNN) đến 0.928 (Linear Regression) quanh đường lý tưởng y = x.</div>
+    <div class="image-card-footer">
+      <span>outputs/published/plots/h1_scatter_actual_vs_predicted.png</span>
+      <span>4 Core Models • L = 5</span>
+    </div>
+  </figcaption>
+</figure>
+        <figure class="image-card">
+  <div class="image-card-img-wrap">
+    <img alt="Hình 4.3: Phân Phối Phần Dư Sai Số Thực Tế (e = Actual - Predicted) Tại H=1" loading="lazy" src="../outputs/published/plots/h1_residual_distribution.png"/>
+    <div class="zoom-hint">Nhấp để phóng to</div>
+  </div>
+  <figcaption>
+    <div class="image-card-title-row">
+      <span class="image-card-title">Hình 4.3: Phân Phối Phần Dư Sai Số Thực Tế (e = Actual - Predicted) Tại H=1</span>
+      <span class="badge badge-info">03_modeling.ipynb • True Test Residuals</span>
+    </div>
+    <div class="image-card-takeaway">Phân phối phần dư của cả 4 mô hình hội tụ đối xứng quanh 0 VND, không có độ lệch hệ thống.</div>
+    <div class="image-card-footer">
+      <span>outputs/published/plots/h1_residual_distribution.png</span>
+      <span>Unit: VND • Zero-Centered</span>
+    </div>
+  </figcaption>
+</figure>
+        <figure class="image-card">
+  <div class="image-card-img-wrap">
+    <img alt="Hình 4.4: Đường Cong Học Tập (Train vs Validation HuberLoss) Tại H=1 (LSTM &amp; 1D-CNN)" loading="lazy" src="../outputs/published/plots/h1_learning_curves.png"/>
+    <div class="zoom-hint">Nhấp để phóng to</div>
+  </div>
+  <figcaption>
+    <div class="image-card-title-row">
+      <span class="image-card-title">Hình 4.4: Đường Cong Học Tập (Train vs Validation HuberLoss) Tại H=1 (LSTM &amp; 1D-CNN)</span>
+      <span class="badge badge-info">03_modeling.ipynb • Learning Curves (20 Epochs)</span>
+    </div>
+    <div class="image-card-takeaway">LSTM hội tụ sớm và ổn định (Best Val Epoch 4: 0.000210); 1D-CNN giảm dốc từ 0.020759 xuống 0.000350 (Train) / 0.000233 (Val) ở Epoch 20, không xuất hiện overfitting.</div>
+    <div class="image-card-footer">
+      <span>outputs/published/plots/h1_learning_curves.png</span>
+      <span>HuberLoss • Log-Return Space</span>
+    </div>
+  </figcaption>
+</figure>
+    </div>
+
+    <details class="table-drawer">
+        <summary>Xem bảng chỉ số Holdout Test Đơn bước <code>H = 1</code> (<code>h1_single_step_results.csv</code>)</summary>
+        <div class="table-drawer-body"><div class="table-responsive" id="table-h1-single-step">
 <table>
 <thead>
 <tr>
@@ -634,66 +719,8 @@
 </tr>
 </tbody>
 </table>
-</div>
-
-    <div class="callout success">
-        <strong>Đánh giá Single-Split <code>L = 5, H = 1</code> trên 187 phiên Holdout Test (VND):</strong>
-        <code>ARIMA(5,1,0)</code> (theo cơ chế causal rolling <code>append(refit=False)</code>) đạt MAE thấp nhất <code>854.10 VND</code> (<code>R² = 0.927</code>), ngang ngửa <code>Linear Regression</code> (MAE = <code>855.73 VND</code>, <code>R² = 0.928</code>), trong khi <strong>LSTM</strong> đạt <code>R² = 0.926</code> và dẫn đầu toàn bảng về độ chính xác xu hướng <strong>Directional Accuracy = 48.66%</strong>.
-    </div>
-
-    <div class="image-stack">
-        <figure class="image-card">
-  <div class="image-card-img-wrap">
-    <img alt="Hình 4.1: Quỹ Đạo Dự Báo Đơn Bước H=1 (80 Phiên Test Cuối CTR.VN, L=5)" loading="lazy" src="../outputs/published/plots/h1_single_step_trajectories.png"/>
-    <div class="zoom-hint">Nhấp để phóng to</div>
-  </div>
-  <figcaption>
-    <div class="image-card-title-row">
-      <span class="image-card-title">Hình 4.1: Quỹ Đạo Dự Báo Đơn Bước H=1 (80 Phiên Test Cuối CTR.VN, L=5)</span>
-      <span class="badge badge-info">03_modeling.ipynb • H = 1</span>
-    </div>
-    <div class="image-card-takeaway">Cả 4 mô hình bám sát diễn biến giá thực tế CTR.VN trong 80 phiên kiểm thử cuối; ARIMA và Linear Regression đạt MAE ~854–856 VND, LSTM đạt DA cao nhất 48.66%.</div>
-    <div class="image-card-footer">
-      <span>outputs/published/plots/h1_single_step_trajectories.png</span>
-      <span>L = 5, H = 1 • Holdout Test</span>
-    </div>
-  </figcaption>
-</figure>
-        <figure class="image-card">
-  <div class="image-card-img-wrap">
-    <img alt="Hình 4.2: Ma Trận Scatter Plot 1×4 Thực Tế vs Dự Báo Trên Tập Test (CTR.VN, H=1)" loading="lazy" src="../outputs/published/plots/h1_scatter_actual_vs_predicted.png"/>
-    <div class="zoom-hint">Nhấp để phóng to</div>
-  </div>
-  <figcaption>
-    <div class="image-card-title-row">
-      <span class="image-card-title">Hình 4.2: Ma Trận Scatter Plot 1×4 Thực Tế vs Dự Báo Trên Tập Test (CTR.VN, H=1)</span>
-      <span class="badge badge-info">03_modeling.ipynb • R² Parity</span>
-    </div>
-    <div class="image-card-takeaway">Toàn bộ 4 mô hình đạt R² từ 0.920 (1D-CNN) đến 0.928 (Linear Regression) quanh đường lý tưởng y = x.</div>
-    <div class="image-card-footer">
-      <span>outputs/published/plots/h1_scatter_actual_vs_predicted.png</span>
-      <span>4 Core Models • L = 5</span>
-    </div>
-  </figcaption>
-</figure>
-        <figure class="image-card">
-  <div class="image-card-img-wrap">
-    <img alt="Hình 4.3: Phân Phối Phần Dư Sai Số Thực Tế (e = Actual - Predicted) Tại H=1" loading="lazy" src="../outputs/published/plots/h1_residual_distribution.png"/>
-    <div class="zoom-hint">Nhấp để phóng to</div>
-  </div>
-  <figcaption>
-    <div class="image-card-title-row">
-      <span class="image-card-title">Hình 4.3: Phân Phối Phần Dư Sai Số Thực Tế (e = Actual - Predicted) Tại H=1</span>
-      <span class="badge badge-info">03_modeling.ipynb • True Test Residuals</span>
-    </div>
-    <div class="image-card-takeaway">Phân phối phần dư của cả 4 mô hình hội tụ đối xứng quanh 0 VND, không có độ lệch hệ thống.</div>
-    <div class="image-card-footer">
-      <span>outputs/published/plots/h1_residual_distribution.png</span>
-      <span>Unit: VND • Zero-Centered</span>
-    </div>
-  </figcaption>
-</figure>
-    </div>
+</div></div>
+    </details>
 </div>
 
 <div class="card" id="section-cv-comparison">
@@ -702,11 +729,75 @@
         <span class="badge badge-warning">TH1 Cold Start vs TH2 Warm Start</span>
     </div>
 
+    <div class="callout">
+        <strong>Giải thích 2 Chiến lược Huấn luyện qua từng Fold (<code>TH1 Cold Start</code> vs <code>TH2 Warm Start</code>):</strong>
+        <ul style="margin-left: 1.4rem; margin-top: 0.45rem; margin-bottom: 0.15rem;">
+            <li><strong>TH1 — Cold Start (Khởi tạo lạnh / Train mới từ đầu):</strong> Tại mỗi Fold (Fold 1, Fold 2, Fold 3 và Holdout Test), mô hình được khởi tạo lại trọng số ngẫu nhiên hoàn toàn từ đầu (<code>epochs = 20</code>, <code>lr = 0.005</code>, <code>seed = 42</code>), không sử dụng tri thức của Fold trước. Áp dụng cho cả 4 mô hình (<code>Linear Regression</code>, <code>ARIMA(5,1,0)</code>, <code>LSTM</code>, <code>1D-CNN</code>).</li>
+            <li><strong>TH2 — Warm Start (Khởi tạo ấm / Kế thừa trọng số):</strong> Ở Fold 1 mô hình học từ đầu (<code>epochs = 20</code>, <code>lr = 0.004</code>); từ Fold 2 trở đi, <strong>LSTM</strong> và <strong>1D-CNN</strong> nạp lại bộ trọng số <code>state_dict</code> của Fold liền trước rồi tinh chỉnh tiếp trên dữ liệu mới với tốc độ học nhỏ hơn (<code>warm_epochs = 12</code>, <code>warm_lr = 0.002</code>) để giữ lại đặc trưng đã học và thích nghi nhanh với biến động gần đây. <em>Linear Regression</em> (nghiệm đóng OLS) và <em>ARIMA(5,1,0)</em> (thống kê MLE) không học lặp theo trọng số nên ở TH2 được ghi nhận là <code>N/A (OLS/Stat)</code>.</li>
+        </ul>
+    </div>
+
     <h4 class="subsection-title">
         <span>5.1. Nhánh <code>main</code> — Expanding Window CV</span>
         <span class="badge badge-info">outputs/published/h1_cv_expanding_results.csv</span>
     </h4>
-    <div class="table-responsive" id="table-cv-expanding-summary">
+    <div class="image-stack">
+        <figure class="image-card">
+  <div class="image-card-img-wrap">
+    <img alt="Hình 5.1: Ma Trận Nhiệt R² Expanding Window CV (Branch main — CTR.VN, L=5, H=1)" loading="lazy" src="../outputs/published/plots/h1_cv_heatmap_summary.png"/>
+    <div class="zoom-hint">Nhấp để phóng to</div>
+  </div>
+  <figcaption>
+    <div class="image-card-title-row">
+      <span class="image-card-title">Hình 5.1: Ma Trận Nhiệt R² Expanding Window CV (Branch main — CTR.VN, L=5, H=1)</span>
+      <span class="badge badge-info">Branch main • 4×8 Layout</span>
+    </div>
+    <div class="image-card-takeaway">Trình bày R² xuyên suốt Fold 1..3 và Holdout Test ở TH1 Cold Start (trái) và TH2 Warm Start cho LSTM & 1D-CNN (phải).</div>
+    <div class="image-card-footer">
+      <span>outputs/published/plots/h1_cv_heatmap_summary.png</span>
+      <span>Expanding CV • TH1 & TH2</span>
+    </div>
+  </figcaption>
+</figure>
+        <figure class="image-card">
+  <div class="image-card-img-wrap">
+    <img alt="Hình 5.2: Đối Chiếu R² &amp; MAE Giữa TH1 Cold và TH2 Warm (Branch main)" loading="lazy" src="../outputs/published/plots/expanding_cv_th1_vs_th2_comparison.png"/>
+    <div class="zoom-hint">Nhấp để phóng to</div>
+  </div>
+  <figcaption>
+    <div class="image-card-title-row">
+      <span class="image-card-title">Hình 5.2: Đối Chiếu R² &amp; MAE Giữa TH1 Cold và TH2 Warm (Branch main)</span>
+      <span class="badge badge-info">Expanding CV • R² &amp; MAE (VND)</span>
+    </div>
+    <div class="image-card-takeaway">TH2 Warm Start cải thiện đáng kể Holdout Test cho LSTM (MAE giảm từ 1,042 VND xuống 927 VND, R² tăng lên 0.922).</div>
+    <div class="image-card-footer">
+      <span>outputs/published/plots/expanding_cv_th1_vs_th2_comparison.png</span>
+      <span>CTR.VN (L = 5, H = 1)</span>
+    </div>
+  </figcaption>
+</figure>
+        <figure class="image-card">
+  <div class="image-card-img-wrap">
+    <img alt="Hình 5.3: Quỹ Đạo Holdout Test H=1 Từ Expanding Window CV (Branch main)" loading="lazy" src="../outputs/published/plots/expanding_cv_holdout_trajectories.png"/>
+    <div class="zoom-hint">Nhấp để phóng to</div>
+  </div>
+  <figcaption>
+    <div class="image-card-title-row">
+      <span class="image-card-title">Hình 5.3: Quỹ Đạo Holdout Test H=1 Từ Expanding Window CV (Branch main)</span>
+      <span class="badge badge-info">Expanding CV • Trajectories</span>
+    </div>
+    <div class="image-card-takeaway">Quỹ đạo dự báo của cả 4 mô hình trên 80 phiên cuối Holdout Test.</div>
+    <div class="image-card-footer">
+      <span>outputs/published/plots/expanding_cv_holdout_trajectories.png</span>
+      <span>Common Pure Holdout Test</span>
+    </div>
+  </figcaption>
+</figure>
+    </div>
+    <details class="table-drawer">
+        <summary>Xem bảng tóm tắt &amp; chi tiết 24 lượt Expanding Window CV (<code>main</code>)</summary>
+        <div class="table-drawer-body">
+            <div class="table-responsive" id="table-cv-expanding-summary">
 <table>
 <thead>
 <tr>
@@ -777,9 +868,7 @@
 </tbody>
 </table>
 </div>
-    <details class="table-drawer">
-        <summary>Mở xem bảng chi tiết 24 lượt Expanding Window CV (Fold 1..3 + Holdout Test)</summary>
-        <div class="table-drawer-body"><div class="table-responsive" id="table-cv-expanding-full">
+            <div class="table-responsive" id="table-cv-expanding-full">
 <table>
 <thead>
 <tr>
@@ -1036,67 +1125,71 @@
 </tr>
 </tbody>
 </table>
-</div></div>
+</div>
+        </div>
     </details>
+
+    <h4 class="subsection-title">
+        <span>5.2. Nhánh <code>rolling</code> — Fixed Rolling Window CV (600 Phiên)</span>
+        <span class="badge badge-success">outputs/published/rolling_cv_th1_th2_results.csv</span>
+    </h4>
     <div class="image-stack">
         <figure class="image-card">
   <div class="image-card-img-wrap">
-    <img alt="Hình 5.1: Ma Trận Nhiệt R² Expanding Window CV (Branch main — CTR.VN, L=5, H=1)" loading="lazy" src="../outputs/published/plots/h1_cv_heatmap_summary.png"/>
+    <img alt="Hình 5.4: Ma Trận Nhiệt R² Fixed Rolling Window CV (Branch rolling — CTR.VN, L=5, H=1)" loading="lazy" src="../outputs/published/plots/rolling_cv_heatmap_summary.png"/>
     <div class="zoom-hint">Nhấp để phóng to</div>
   </div>
   <figcaption>
     <div class="image-card-title-row">
-      <span class="image-card-title">Hình 5.1: Ma Trận Nhiệt R² Expanding Window CV (Branch main — CTR.VN, L=5, H=1)</span>
-      <span class="badge badge-info">Branch main • 4×8 Layout</span>
+      <span class="image-card-title">Hình 5.4: Ma Trận Nhiệt R² Fixed Rolling Window CV (Branch rolling — CTR.VN, L=5, H=1)</span>
+      <span class="badge badge-info">Branch rolling • 4×8 Layout</span>
     </div>
-    <div class="image-card-takeaway">Trình bày R² xuyên suốt Fold 1..3 và Holdout Test ở TH1 Cold Start (trái) và TH2 Warm Start cho LSTM & 1D-CNN (phải).</div>
+    <div class="image-card-takeaway">Fixed Rolling Window 600 phiên giúp TH2 Warm Start trên Holdout Test đạt R² = 0.925 (LSTM) và 0.924 (1D-CNN).</div>
     <div class="image-card-footer">
-      <span>outputs/published/plots/h1_cv_heatmap_summary.png</span>
-      <span>Expanding CV • TH1 & TH2</span>
+      <span>outputs/published/plots/rolling_cv_heatmap_summary.png</span>
+      <span>Rolling CV • TH1 & TH2</span>
     </div>
   </figcaption>
 </figure>
         <figure class="image-card">
   <div class="image-card-img-wrap">
-    <img alt="Hình 5.2: Đối Chiếu R² &amp; MAE Giữa TH1 Cold và TH2 Warm (Branch main)" loading="lazy" src="../outputs/published/plots/expanding_cv_th1_vs_th2_comparison.png"/>
+    <img alt="Hình 5.5: Đối Chiếu R² &amp; MAE Giữa TH1 Cold và TH2 Warm (Branch rolling)" loading="lazy" src="../outputs/published/plots/rolling_cv_th1_vs_th2_comparison.png"/>
     <div class="zoom-hint">Nhấp để phóng to</div>
   </div>
   <figcaption>
     <div class="image-card-title-row">
-      <span class="image-card-title">Hình 5.2: Đối Chiếu R² &amp; MAE Giữa TH1 Cold và TH2 Warm (Branch main)</span>
-      <span class="badge badge-info">Expanding CV • R² &amp; MAE (VND)</span>
+      <span class="image-card-title">Hình 5.5: Đối Chiếu R² &amp; MAE Giữa TH1 Cold và TH2 Warm (Branch rolling)</span>
+      <span class="badge badge-info">Rolling CV • R² &amp; MAE (VND)</span>
     </div>
-    <div class="image-card-takeaway">TH2 Warm Start cải thiện đáng kể Holdout Test cho LSTM (MAE giảm từ 1,042 VND xuống 927 VND, R² tăng lên 0.922).</div>
+    <div class="image-card-takeaway">Chứng minh tác dụng rõ rệt của TH2 Warm Start trên Rolling Window: LSTM giảm MAE Holdout -11.5%, 1D-CNN giảm MAE Holdout -8.5%.</div>
     <div class="image-card-footer">
-      <span>outputs/published/plots/expanding_cv_th1_vs_th2_comparison.png</span>
+      <span>outputs/published/plots/rolling_cv_th1_vs_th2_comparison.png</span>
       <span>CTR.VN (L = 5, H = 1)</span>
     </div>
   </figcaption>
 </figure>
         <figure class="image-card">
   <div class="image-card-img-wrap">
-    <img alt="Hình 5.3: Quỹ Đạo Holdout Test H=1 Từ Expanding Window CV (Branch main)" loading="lazy" src="../outputs/published/plots/expanding_cv_holdout_trajectories.png"/>
+    <img alt="Hình 5.6: Quỹ Đạo Holdout Test H=1 Từ Fixed Rolling Window CV (Branch rolling)" loading="lazy" src="../outputs/published/plots/rolling_cv_holdout_trajectories.png"/>
     <div class="zoom-hint">Nhấp để phóng to</div>
   </div>
   <figcaption>
     <div class="image-card-title-row">
-      <span class="image-card-title">Hình 5.3: Quỹ Đạo Holdout Test H=1 Từ Expanding Window CV (Branch main)</span>
-      <span class="badge badge-info">Expanding CV • Trajectories</span>
+      <span class="image-card-title">Hình 5.6: Quỹ Đạo Holdout Test H=1 Từ Fixed Rolling Window CV (Branch rolling)</span>
+      <span class="badge badge-info">Rolling CV • Trajectories</span>
     </div>
-    <div class="image-card-takeaway">Quỹ đạo dự báo của cả 4 mô hình trên 80 phiên cuối Holdout Test.</div>
+    <div class="image-card-takeaway">Bám sát đường giá thực tế CTR.VN trong giai đoạn giảm cuối năm 2026.</div>
     <div class="image-card-footer">
-      <span>outputs/published/plots/expanding_cv_holdout_trajectories.png</span>
+      <span>outputs/published/plots/rolling_cv_holdout_trajectories.png</span>
       <span>Common Pure Holdout Test</span>
     </div>
   </figcaption>
 </figure>
     </div>
-
-    <h4 class="subsection-title">
-        <span>5.2. Nhánh <code>rolling</code> — Fixed Rolling Window CV (600 Phiên)</span>
-        <span class="badge badge-success">outputs/published/rolling_cv_th1_th2_results.csv</span>
-    </h4>
-    <div class="table-responsive" id="table-cv-rolling-summary">
+    <details class="table-drawer">
+        <summary>Xem bảng tóm tắt &amp; chi tiết 24 lượt Fixed Rolling Window CV (<code>rolling</code>)</summary>
+        <div class="table-drawer-body">
+            <div class="table-responsive" id="table-cv-rolling-summary">
 <table>
 <thead>
 <tr>
@@ -1167,9 +1260,7 @@
 </tbody>
 </table>
 </div>
-    <details class="table-drawer">
-        <summary>Mở xem bảng chi tiết 24 lượt Fixed Rolling Window CV (Fold 1..3 + Holdout Test)</summary>
-        <div class="table-drawer-body"><div class="table-responsive" id="table-cv-rolling-full">
+            <div class="table-responsive" id="table-cv-rolling-full">
 <table>
 <thead>
 <tr>
@@ -1426,67 +1517,20 @@
 </tr>
 </tbody>
 </table>
-</div></div>
+</div>
+        </div>
     </details>
-    <div class="image-stack">
-        <figure class="image-card">
-  <div class="image-card-img-wrap">
-    <img alt="Hình 5.4: Ma Trận Nhiệt R² Fixed Rolling Window CV (Branch rolling — CTR.VN, L=5, H=1)" loading="lazy" src="../outputs/published/plots/rolling_cv_heatmap_summary.png"/>
-    <div class="zoom-hint">Nhấp để phóng to</div>
-  </div>
-  <figcaption>
-    <div class="image-card-title-row">
-      <span class="image-card-title">Hình 5.4: Ma Trận Nhiệt R² Fixed Rolling Window CV (Branch rolling — CTR.VN, L=5, H=1)</span>
-      <span class="badge badge-info">Branch rolling • 4×8 Layout</span>
-    </div>
-    <div class="image-card-takeaway">Fixed Rolling Window 600 phiên giúp TH2 Warm Start trên Holdout Test đạt R² = 0.925 (LSTM) và 0.924 (1D-CNN).</div>
-    <div class="image-card-footer">
-      <span>outputs/published/plots/rolling_cv_heatmap_summary.png</span>
-      <span>Rolling CV • TH1 & TH2</span>
-    </div>
-  </figcaption>
-</figure>
-        <figure class="image-card">
-  <div class="image-card-img-wrap">
-    <img alt="Hình 5.5: Đối Chiếu R² &amp; MAE Giữa TH1 Cold và TH2 Warm (Branch rolling)" loading="lazy" src="../outputs/published/plots/rolling_cv_th1_vs_th2_comparison.png"/>
-    <div class="zoom-hint">Nhấp để phóng to</div>
-  </div>
-  <figcaption>
-    <div class="image-card-title-row">
-      <span class="image-card-title">Hình 5.5: Đối Chiếu R² &amp; MAE Giữa TH1 Cold và TH2 Warm (Branch rolling)</span>
-      <span class="badge badge-info">Rolling CV • R² &amp; MAE (VND)</span>
-    </div>
-    <div class="image-card-takeaway">Chứng minh tác dụng rõ rệt của TH2 Warm Start trên Rolling Window: LSTM giảm MAE Holdout -11.5%, 1D-CNN giảm MAE Holdout -8.5%.</div>
-    <div class="image-card-footer">
-      <span>outputs/published/plots/rolling_cv_th1_vs_th2_comparison.png</span>
-      <span>CTR.VN (L = 5, H = 1)</span>
-    </div>
-  </figcaption>
-</figure>
-        <figure class="image-card">
-  <div class="image-card-img-wrap">
-    <img alt="Hình 5.6: Quỹ Đạo Holdout Test H=1 Từ Fixed Rolling Window CV (Branch rolling)" loading="lazy" src="../outputs/published/plots/rolling_cv_holdout_trajectories.png"/>
-    <div class="zoom-hint">Nhấp để phóng to</div>
-  </div>
-  <figcaption>
-    <div class="image-card-title-row">
-      <span class="image-card-title">Hình 5.6: Quỹ Đạo Holdout Test H=1 Từ Fixed Rolling Window CV (Branch rolling)</span>
-      <span class="badge badge-info">Rolling CV • Trajectories</span>
-    </div>
-    <div class="image-card-takeaway">Bám sát đường giá thực tế CTR.VN trong giai đoạn giảm cuối năm 2026.</div>
-    <div class="image-card-footer">
-      <span>outputs/published/plots/rolling_cv_holdout_trajectories.png</span>
-      <span>Common Pure Holdout Test</span>
-    </div>
-  </figcaption>
-</figure>
-    </div>
 
     <h4 class="subsection-title">
         <span>5.3. Đối Chiếu Expanding (<code>main</code>) vs Fixed Rolling (<code>rolling</code>)</span>
         <span class="badge badge-primary">Mean Metrics Across 4 Stages</span>
     </h4>
-    <div class="table-responsive" id="table-branch-comparison">
+    <div class="callout">
+        <strong>Tác động của TH2 Warm Start trên <code>CTR.VN</code>:</strong> Chuyển giao trọng số giữa các Fold giúp mạng học sâu thích nghi tốt trên Holdout Test — cụ thể ở nhánh <code>rolling</code>, <strong>LSTM (TH2 Warm)</strong> giảm Holdout MAE từ <code>1,003.28 VND</code> xuống <code>887.94 VND</code> (<strong>-11.5%</strong>, <code>R² = 0.925</code>) và <strong>1D-CNN (TH2 Warm)</strong> giảm Holdout MAE từ <code>987.34 VND</code> xuống <code>903.70 VND</code> (<code>R² = 0.924</code>).
+    </div>
+    <details class="table-drawer">
+        <summary>Xem bảng đối chiếu trung bình Expanding (<code>main</code>) vs Rolling (<code>rolling</code>)</summary>
+        <div class="table-drawer-body"><div class="table-responsive" id="table-branch-comparison">
 <table>
 <thead>
 <tr>
@@ -1577,20 +1621,147 @@
 </tr>
 </tbody>
 </table>
-</div>
-
-    <div class="callout">
-        <strong>Tác động của TH2 Warm Start trên <code>CTR.VN</code>:</strong> Chuyển giao trọng số giữa các Fold giúp mạng học sâu thích nghi tốt trên Holdout Test — cụ thể ở nhánh <code>rolling</code>, <strong>LSTM (TH2 Warm)</strong> giảm Holdout MAE từ <code>1,003.28 VND</code> xuống <code>887.94 VND</code> (<strong>-11.5%</strong>, <code>R² = 0.925</code>) và <strong>1D-CNN (TH2 Warm)</strong> giảm Holdout MAE từ <code>987.34 VND</code> xuống <code>903.70 VND</code> (<code>R² = 0.924</code>).
-    </div>
+</div></div>
+    </details>
 </div>
 
 <div class="card" id="section-multistep">
     <div class="card-header">
         <h3 class="card-title">6. Mở Rộng Dự Báo Đa Bước <code>H = 5</code> &amp; <code>H = 7</code> (<code>04_multi_step_extension.ipynb</code>)</h3>
-        <span class="badge badge-success">CTR.VN · L = 5 · Step-by-Step h = 1..7</span>
+        <span class="badge badge-success">CTR.VN · L = 5 · H=5 &amp; H=7 · Direct vs Recursive · Val Audit</span>
     </div>
 
-    <div class="table-responsive" id="table-multistep-h5-h7">
+    <h4 class="subsection-title">
+        <span>6.1. Thực Nghiệm Đa Bước <code>H = 5</code> &amp; <code>H = 7</code> + Heatmaps CV (<code>Expanding</code> &amp; <code>Rolling</code>)</span>
+        <span class="badge badge-warning">multistep_h5_h7_results.csv</span>
+    </h4>
+    <div class="callout warning">
+        <strong>Phát hiện nổi bật ở đa bước <code>H = 5</code> &amp; <code>H = 7</code> (<code>L = 5</code>):</strong>
+        Ở <strong>H = 5</strong>, <code>ARIMA(5,1,0)</code> và <code>LSTM Direct</code> bám sát nhau (<code>R² = 0.753–0.755</code>); khi kéo dài sang <strong>H = 7</strong>, mô hình học sâu <strong>LSTM Direct vươn lên số 1 toàn diện</strong> về RMSE (<code>2,393.25 VND</code>), MAE (<code>1,707.14 VND</code>), MAPE (<code>2.34%</code>) và \(R^2\) (<code>0.665</code>).
+    </div>
+    <div class="image-stack">
+        <figure class="image-card">
+  <div class="image-card-img-wrap">
+    <img alt="Hình 6.1: Quỹ Đạo Dự Báo Đa Bước H=5 (Trái) vs H=7 (Phải) Trên CTR.VN (L=5)" loading="lazy" src="../outputs/published/plots/multistep_h5_vs_h7_trajectories.png"/>
+    <div class="zoom-hint">Nhấp để phóng to</div>
+  </div>
+  <figcaption>
+    <div class="image-card-title-row">
+      <span class="image-card-title">Hình 6.1: Quỹ Đạo Dự Báo Đa Bước H=5 (Trái) vs H=7 (Phải) Trên CTR.VN (L=5)</span>
+      <span class="badge badge-info">04_multi_step_extension.ipynb • H=5 vs H=7</span>
+    </div>
+    <div class="image-card-takeaway">So sánh quỹ đạo 100 phiên Holdout cuối tại điểm đích t+5 và t+7 cho cả 4 mô hình.</div>
+    <div class="image-card-footer">
+      <span>outputs/published/plots/multistep_h5_vs_h7_trajectories.png</span>
+      <span>Lookback L = 5 • CTR.VN</span>
+    </div>
+  </figcaption>
+</figure>
+        <figure class="image-card">
+  <div class="image-card-img-wrap">
+    <img alt="Hình 6.2: Suy Giảm Hệ Số R² Khi Kéo Dài Chân Trời H=5 Sang H=7 (CTR.VN, L=5)" loading="lazy" src="../outputs/published/plots/multistep_r2_h5_vs_h7_comparison.png"/>
+    <div class="zoom-hint">Nhấp để phóng to</div>
+  </div>
+  <figcaption>
+    <div class="image-card-title-row">
+      <span class="image-card-title">Hình 6.2: Suy Giảm Hệ Số R² Khi Kéo Dài Chân Trời H=5 Sang H=7 (CTR.VN, L=5)</span>
+      <span class="badge badge-info">04_multi_step_extension.ipynb • R² Decay</span>
+    </div>
+    <div class="image-card-takeaway">Tại H=7, LSTM đạt R² cao nhất toàn bảng (0.665), vượt qua ARIMA(5,1,0) (0.660) và Linear Regression (0.655).</div>
+    <div class="image-card-footer">
+      <span>outputs/published/plots/multistep_r2_h5_vs_h7_comparison.png</span>
+      <span>Direct vs Recursive • L = 5</span>
+    </div>
+  </figcaption>
+</figure>
+        <figure class="image-card">
+  <div class="image-card-img-wrap">
+    <img alt="Hình 6.3: Lan Truyền Sai Số MAE Theo Từng Bước h = 1 -&gt; 7 (CTR.VN, L=5)" loading="lazy" src="../outputs/published/plots/multistep_error_progression_by_step.png"/>
+    <div class="zoom-hint">Nhấp để phóng to</div>
+  </div>
+  <figcaption>
+    <div class="image-card-title-row">
+      <span class="image-card-title">Hình 6.3: Lan Truyền Sai Số MAE Theo Từng Bước h = 1 -&gt; 7 (CTR.VN, L=5)</span>
+      <span class="badge badge-info">04_multi_step_extension.ipynb • Step Progression</span>
+    </div>
+    <div class="image-card-takeaway">Từ bước h=5 đến h=7, LSTM giữ đường tăng sai số thấp nhất toàn bộ 4 mô hình (MAE tại h=7 đạt 2,305.49 VND).</div>
+    <div class="image-card-footer">
+      <span>outputs/published/plots/multistep_error_progression_by_step.png</span>
+      <span>Steps h = 1 to 7</span>
+    </div>
+  </figcaption>
+</figure>
+        <figure class="image-card">
+  <div class="image-card-img-wrap">
+    <img alt="Hình 6.4: Ma Trận Phân Tán Đa Bước H=5 &amp; H=7 Trên CTR.VN (L=5)" loading="lazy" src="../outputs/published/plots/multistep_scatter_actual_vs_predicted.png"/>
+    <div class="zoom-hint">Nhấp để phóng to</div>
+  </div>
+  <figcaption>
+    <div class="image-card-title-row">
+      <span class="image-card-title">Hình 6.4: Ma Trận Phân Tán Đa Bước H=5 &amp; H=7 Trên CTR.VN (L=5)</span>
+      <span class="badge badge-info">04_multi_step_extension.ipynb • 2×4 Matrix</span>
+    </div>
+    <div class="image-card-takeaway">Thể hiện tương quan giữa giá thực tế và dự báo tại H=5 (hàng trên, R²=0.743–0.755) và H=7 (hàng dưới, R²=0.652–0.665).</div>
+    <div class="image-card-footer">
+      <span>outputs/published/plots/multistep_scatter_actual_vs_predicted.png</span>
+      <span>H=5 & H=7 × 4 Core Models</span>
+    </div>
+  </figcaption>
+</figure>
+        <figure class="image-card">
+  <div class="image-card-img-wrap">
+    <img alt="Hình 6.5: Đường Cong Học Tập Đa Bước H=5 &amp; H=7 (LSTM &amp; 1D-CNN, 20 Epochs)" loading="lazy" src="../outputs/published/plots/multistep_learning_curves.png"/>
+    <div class="zoom-hint">Nhấp để phóng to</div>
+  </div>
+  <figcaption>
+    <div class="image-card-title-row">
+      <span class="image-card-title">Hình 6.5: Đường Cong Học Tập Đa Bước H=5 &amp; H=7 (LSTM &amp; 1D-CNN, 20 Epochs)</span>
+      <span class="badge badge-info">04_multi_step_extension.ipynb • Learning Curves</span>
+    </div>
+    <div class="image-card-takeaway">Theo dõi Train vs Validation HuberLoss trên không gian Log-Return: H=5 đạt Best Val 0.000665 (LSTM, Ep 19) và 0.000681 (1D-CNN, Ep 20); H=7 đạt 0.000895 (LSTM, Ep 4) và 0.000909 (1D-CNN, Ep 16).</div>
+    <div class="image-card-footer">
+      <span>outputs/published/plots/multistep_learning_curves.png</span>
+      <span>outputs/published/learning_curves_history.csv</span>
+    </div>
+  </figcaption>
+</figure><figure class="image-card">
+  <div class="image-card-img-wrap">
+    <img alt="Hình 6.6: Performance Heatmap R² Đa Bước H=5 (Expanding CV &amp; Rolling CV, TH1 vs TH2)" loading="lazy" src="../outputs/published/plots/h5_cv_heatmap_summary.png"/>
+    <div class="zoom-hint">Nhấp để phóng to</div>
+  </div>
+  <figcaption>
+    <div class="image-card-title-row">
+      <span class="image-card-title">Hình 6.6: Performance Heatmap R² Đa Bước H=5 (Expanding CV &amp; Rolling CV, TH1 vs TH2)</span>
+      <span class="badge badge-info">04_multi_step_extension.ipynb • H=5 CV Heatmap</span>
+    </div>
+    <div class="image-card-takeaway">Đối chiếu R² qua 3 Fold và Holdout Test trên cả hai nhánh Expanding (main) và Rolling (600 phiên) cho chân trời H=5.</div>
+    <div class="image-card-footer">
+      <span>outputs/published/plots/h5_cv_heatmap_summary.png</span>
+      <span>outputs/published/multistep_h5_cv_th1_th2_results.csv</span>
+    </div>
+  </figcaption>
+</figure><figure class="image-card">
+  <div class="image-card-img-wrap">
+    <img alt="Hình 6.7: Performance Heatmap R² Đa Bước H=7 (Expanding CV &amp; Rolling CV, TH1 vs TH2)" loading="lazy" src="../outputs/published/plots/h7_cv_heatmap_summary.png"/>
+    <div class="zoom-hint">Nhấp để phóng to</div>
+  </div>
+  <figcaption>
+    <div class="image-card-title-row">
+      <span class="image-card-title">Hình 6.7: Performance Heatmap R² Đa Bước H=7 (Expanding CV &amp; Rolling CV, TH1 vs TH2)</span>
+      <span class="badge badge-info">04_multi_step_extension.ipynb • H=7 CV Heatmap</span>
+    </div>
+    <div class="image-card-takeaway">Đối chiếu R² qua 3 Fold và Holdout Test trên cả hai nhánh Expanding (main) và Rolling (600 phiên) cho chân trời H=7.</div>
+    <div class="image-card-footer">
+      <span>outputs/published/plots/h7_cv_heatmap_summary.png</span>
+      <span>outputs/published/multistep_h7_cv_th1_th2_results.csv</span>
+    </div>
+  </figcaption>
+</figure>
+    </div>
+    <details class="table-drawer">
+        <summary>Xem bảng kết quả tổng hợp <code>H=5, H=7</code> &amp; sai số từng bước <code>h = 1..7</code></summary>
+        <div class="table-drawer-body">
+            <div class="table-responsive" id="table-multistep-h5-h7">
 <table>
 <thead>
 <tr>
@@ -1697,12 +1868,7 @@
 </tbody>
 </table>
 </div>
-
-    <h4 class="subsection-title">
-        <span>Bảng 6.2: Tiến Trình Lan Truyền Sai Số MAE Theo Từng Bước (h = 1 &rarr; 7, L = 5)</span>
-        <span class="badge badge-warning">outputs/published/multistep_step_by_step_metrics.csv</span>
-    </h4>
-    <div class="table-responsive" id="table-multistep-steps">
+            <div class="table-responsive" id="table-multistep-steps">
 <table>
 <thead>
 <tr>
@@ -1774,12 +1940,42 @@
 </tbody>
 </table>
 </div>
+        </div>
+    </details>
 
     <h4 class="subsection-title">
-        <span>Bảng 6.3: Đối Chiếu Chiến Lược Đa Bước Direct Multi-Output vs. Recursive Cuốn Chiếu ("4 cũ + 1 mới")</span>
-        <span class="badge badge-info">outputs/published/multistep_direct_vs_recursive.csv</span>
+        <span>6.2. Đối Chiếu Chiến Lược Đa Bước: Direct Multi-Output vs. Recursive ("4 cũ + 1 mới")</span>
+        <span class="badge badge-info">multistep_direct_vs_recursive.csv</span>
     </h4>
-    <div class="table-responsive" id="table-direct-vs-recursive">
+    <div class="callout">
+        <strong>Giải thích cơ chế (<code>Direct</code> vs <code>Recursive</code> trên <code>L = 5</code>):</strong>
+        <ul style="margin-left: 1.4rem; margin-top: 0.45rem; margin-bottom: 0.15rem;">
+            <li><strong>Tại <code>H = 5</code>:</strong> <code>LSTM Recursive ("4 cũ + 1 mới")</code> đạt MAE thấp nhất (<code>1,527.14 VND</code>) và Directional Accuracy cao vượt trội (<code>57.16%</code> vs <code>ARIMA 45.14%</code>, <code>Linear 40.87%</code>).</li>
+            <li><strong>Tại <code>H = 7</code>:</strong> Do đầu vào 5 phiên chỉ tạo <code>L - 1 = 4</code> bước <code>log_return</code>, khi lặp cuốn chiếu 7 vòng sai số tích lũy mạnh khiến <code>1D-CNN Recursive</code> tụt xuống \(R^2 = 0.408\); ngược lại <strong>LSTM Direct</strong> tránh được cộng dồn sai số và dẫn đầu toàn bảng (\(R^2 = 0.665\)).</li>
+        </ul>
+    </div>
+    <div class="image-stack">
+        <figure class="image-card">
+  <div class="image-card-img-wrap">
+    <img alt="Hình 6.3b: Đối Chiếu Direct Multi-Output vs. Recursive Cuốn Chiếu (&#x27;4 cũ + 1 mới&#x27;) Trên CTR.VN (L=5)" loading="lazy" src="../outputs/published/plots/multistep_direct_vs_recursive_comparison.png"/>
+    <div class="zoom-hint">Nhấp để phóng to</div>
+  </div>
+  <figcaption>
+    <div class="image-card-title-row">
+      <span class="image-card-title">Hình 6.3b: Đối Chiếu Direct Multi-Output vs. Recursive Cuốn Chiếu (&#x27;4 cũ + 1 mới&#x27;) Trên CTR.VN (L=5)</span>
+      <span class="badge badge-info">04_multi_step_extension.ipynb • Direct vs Recursive</span>
+    </div>
+    <div class="image-card-takeaway">Đối chiếu MAE tổng thể tại H=5, H=7 và lan truyền sai số h=1..7: LSTM Recursive đạt DA 57.16% ở H=5, nhưng ở H=7 thì Direct thắng về độ ổn định (tránh lỗi bùng nổ tích lũy +45.8% trên 1D-CNN Recursive).</div>
+    <div class="image-card-footer">
+      <span>outputs/published/plots/multistep_direct_vs_recursive_comparison.png</span>
+      <span>Direct vs Iterative H=1xH</span>
+    </div>
+  </figcaption>
+</figure>
+    </div>
+    <details class="table-drawer">
+        <summary>Xem bảng đối chiếu chi tiết Direct vs. Recursive (<code>multistep_direct_vs_recursive.csv</code>)</summary>
+        <div class="table-drawer-body"><div class="table-responsive" id="table-direct-vs-recursive">
 <table>
 <thead>
 <tr>
@@ -1951,109 +2147,53 @@
 </tr>
 </tbody>
 </table>
-</div>
+</div></div>
+    </details>
 
-    <div class="callout warning">
-        <strong>Phát hiện nổi bật ở đa bước <code>H = 5</code> &amp; <code>H = 7</code> (<code>L = 5</code>):</strong><br/>
-        Ở chân trời <strong>H = 5</strong>, <code>ARIMA(5,1,0)</code> dẫn đầu Direct/Native Recursive về RMSE (<code>1,531.34 VND MAE</code>, <code>R² = 0.755</code>), trong khi <strong>LSTM Recursive ("4 cũ + 1 mới")</strong> đạt MAE thấp nhất (<code>1,527.14 VND</code>) và Directional Accuracy vượt trội (<code>57.16%</code>). Nhưng khi kéo dài sang <strong>H = 7</strong>, mô hình học sâu <strong>LSTM Direct vươn lên số 1 toàn diện</strong> về cả RMSE (<code>2,393.25 VND</code>), MAE (<code>1,707.14 VND</code>), MAPE (<code>2.34%</code>) và \(R^2\) (<code>0.665</code>); trái lại <code>1D-CNN Recursive</code> bị khuếch đại sai số tích lũy mạnh (+45.8% MAE lên <code>2,532.85 VND</code>, \(R^2\) giảm còn <code>0.408</code>).
-    </div>
-
-    <div class="callout">
-        <strong>Giải thích cơ chế: Vì sao với <code>L = 5</code> trên <code>CTR.VN</code>, <code>LSTM</code> vượt <code>ARIMA/Linear</code> ở <code>H=5 (Recursive MAE/DA)</code> &amp; <code>H=7 (Direct)</code> nhưng <code>Recursive H=7</code> lại tích lũy sai số?</strong>
-        <ul style="margin-left: 1.4rem; margin-top: 0.45rem; margin-bottom: 0.15rem;">
-            <li><strong>Ưu thế phi tuyến của Deep Learning vẫn được khẳng định:</strong> Ở chân trời <code>H=5</code> (Recursive), <code>LSTM</code> dẫn đầu cả <code>MAE</code> (<code>1,527.14 VND</code>) lẫn <code>DA</code> (<code>57.16%</code>, vượt xa <code>ARIMA 45.14%</code> và <code>Linear 40.87%</code>). Khi chuyển sang <code>H=7</code> (Direct), <code>LSTM</code> đứng số 1 toàn diện trên cả 4 chỉ số sai số và \(R^2 = 0.665\).</li>
-            <li><strong>Nguyên nhân <code>Recursive H=7</code> kém <code>ARIMA/Linear</code> về RMSE trên <code>L = 5</code>:</strong> Với 5 phiên đầu vào, chuỗi <code>log_return</code> đưa vào mạng chỉ dài <code>L - 1 = 4</code> bước — khá chật cho kiến trúc <code>Conv1d(kernel=3) + MaxPool1d(2)</code> của <code>1D-CNN</code>. Khi lặp cuốn chiếu 7 vòng trên dữ liệu tự đoán, nhiễu bước trước cộng dồn qua từng vòng (khiến <code>1D-CNN</code> tụt \(R^2\) xuống <code>0.408</code>, còn <code>LSTM Recursive</code> tuy giữ được hướng đi cao nhất <code>DA = 57.93%</code> nhưng <code>MAE</code> tăng lên <code>1,789.63 VND</code>). Trái lại, <code>ARIMA(5,1,0)</code> khi cuốn chiếu nhanh chóng tiến về đường dự báo đi ngang thận trọng nên ít bị <code>RMSE</code> phạt nặng trước các phiên giật biên độ \(\pm 7\%\) trên HOSE.</li>
-            <li><strong>Kết luận thiết kế thực nghiệm:</strong> Với cửa sổ ngắn <code>L = 5</code> trên cổ phiếu biến động cao như <code>CTR.VN</code>, chiến lược <strong>Direct Multi-Output</strong> giúp <code>LSTM</code> phát huy tối đa sức mạnh dự báo dài hạn (<code>H=7</code>), trong khi <strong>Recursive</strong> chỉ phù hợp tới khoảng <code>H=5</code> hoặc cần cửa sổ nhìn lại dài hơn (<code>L = 20–30</code>).</li>
-        </ul>
-    </div>
-
+    <h4 class="subsection-title">
+        <span>6.3. Kế hoạch &amp; Kết quả Kiểm chứng Siêu tham số trên Validation (<code>866..1051</code> — Sạch Leakage)</span>
+        <span class="badge badge-primary">Hyperparameter Audit on Val</span>
+    </h4>
+    <p>Hệ thống dò sạch trên tập <strong>Validation (<code>866..1051</code>)</strong> (<code>hidden_dim/channels ∈ {16, 32, 64}</code>, <code>lr ∈ {0.001, 0.002, 0.005}</code>, <code>weight_decay ∈ {0, 1e-4}</code>, <code>epochs ∈ {20, 35}</code> + <code>AdamW</code> + <code>CosineAnnealingLR</code> + <code>HuberLoss</code>): cấu hình mặc định (<code>hidden=32, lr=0.005, 20 epochs</code>) trùng khớp cấu hình tối ưu trên Val của <code>LSTM</code> và đạt trần thông tin của cửa sổ ngắn <code>L = 5</code>.</p>
     <div class="image-stack">
         <figure class="image-card">
   <div class="image-card-img-wrap">
-    <img alt="Hình 6.1: Quỹ Đạo Dự Báo Đa Bước H=5 (Trái) vs H=7 (Phải) Trên CTR.VN (L=5)" loading="lazy" src="../outputs/published/plots/multistep_h5_vs_h7_trajectories.png"/>
+    <img alt="Hình 6.8: Kiểm Chứng Siêu Tham Số Trên Tập Validation (866..1051) — H=5 &amp; H=7" loading="lazy" src="../outputs/published/plots/ctr_val_hyperparam_audit.png"/>
     <div class="zoom-hint">Nhấp để phóng to</div>
   </div>
   <figcaption>
     <div class="image-card-title-row">
-      <span class="image-card-title">Hình 6.1: Quỹ Đạo Dự Báo Đa Bước H=5 (Trái) vs H=7 (Phải) Trên CTR.VN (L=5)</span>
-      <span class="badge badge-info">04_multi_step_extension.ipynb • H=5 vs H=7</span>
+      <span class="image-card-title">Hình 6.8: Kiểm Chứng Siêu Tham Số Trên Tập Validation (866..1051) — H=5 &amp; H=7</span>
+      <span class="badge badge-info">Validation Hyperparameter Audit • Sạch Leakage</span>
     </div>
-    <div class="image-card-takeaway">So sánh quỹ đạo 100 phiên Holdout cuối tại điểm đích t+5 và t+7 cho cả 4 mô hình.</div>
+    <div class="image-card-takeaway">So sánh Val R² và Val MAE (VND) của cấu hình tối ưu trên Validation: LSTM (hidden=32, lr=0.005, 20 epochs) đạt gần sát mốc ARIMA(5,1,0) và trùng với cấu hình mặc định của hệ thống.</div>
     <div class="image-card-footer">
-      <span>outputs/published/plots/multistep_h5_vs_h7_trajectories.png</span>
-      <span>Lookback L = 5 • CTR.VN</span>
-    </div>
-  </figcaption>
-</figure>
-        <figure class="image-card">
-  <div class="image-card-img-wrap">
-    <img alt="Hình 6.2: Suy Giảm Hệ Số R² Khi Kéo Dài Chân Trời H=5 Sang H=7 (CTR.VN, L=5)" loading="lazy" src="../outputs/published/plots/multistep_r2_h5_vs_h7_comparison.png"/>
-    <div class="zoom-hint">Nhấp để phóng to</div>
-  </div>
-  <figcaption>
-    <div class="image-card-title-row">
-      <span class="image-card-title">Hình 6.2: Suy Giảm Hệ Số R² Khi Kéo Dài Chân Trời H=5 Sang H=7 (CTR.VN, L=5)</span>
-      <span class="badge badge-info">04_multi_step_extension.ipynb • R² Decay</span>
-    </div>
-    <div class="image-card-takeaway">Tại H=7, LSTM đạt R² cao nhất toàn bảng (0.665), vượt qua ARIMA(5,1,0) (0.660) và Linear Regression (0.655).</div>
-    <div class="image-card-footer">
-      <span>outputs/published/plots/multistep_r2_h5_vs_h7_comparison.png</span>
-      <span>Direct vs Recursive • L = 5</span>
-    </div>
-  </figcaption>
-</figure>
-        <figure class="image-card">
-  <div class="image-card-img-wrap">
-    <img alt="Hình 6.3: Lan Truyền Sai Số MAE Theo Từng Bước h = 1 -&gt; 7 (CTR.VN, L=5)" loading="lazy" src="../outputs/published/plots/multistep_error_progression_by_step.png"/>
-    <div class="zoom-hint">Nhấp để phóng to</div>
-  </div>
-  <figcaption>
-    <div class="image-card-title-row">
-      <span class="image-card-title">Hình 6.3: Lan Truyền Sai Số MAE Theo Từng Bước h = 1 -&gt; 7 (CTR.VN, L=5)</span>
-      <span class="badge badge-info">04_multi_step_extension.ipynb • Step Progression</span>
-    </div>
-    <div class="image-card-takeaway">Từ bước h=5 đến h=7, LSTM giữ đường tăng sai số thấp nhất toàn bộ 4 mô hình (MAE tại h=7 đạt 2,305.49 VND).</div>
-    <div class="image-card-footer">
-      <span>outputs/published/plots/multistep_error_progression_by_step.png</span>
-      <span>Steps h = 1 to 7</span>
-    </div>
-  </figcaption>
-</figure>
-        <figure class="image-card">
-  <div class="image-card-img-wrap">
-    <img alt="Hình 6.3b: Đối Chiếu Direct Multi-Output vs. Recursive Cuốn Chiếu (&#x27;4 cũ + 1 mới&#x27;) Trên CTR.VN (L=5)" loading="lazy" src="../outputs/published/plots/multistep_direct_vs_recursive_comparison.png"/>
-    <div class="zoom-hint">Nhấp để phóng to</div>
-  </div>
-  <figcaption>
-    <div class="image-card-title-row">
-      <span class="image-card-title">Hình 6.3b: Đối Chiếu Direct Multi-Output vs. Recursive Cuốn Chiếu (&#x27;4 cũ + 1 mới&#x27;) Trên CTR.VN (L=5)</span>
-      <span class="badge badge-info">04_multi_step_extension.ipynb • Direct vs Recursive</span>
-    </div>
-    <div class="image-card-takeaway">Đối chiếu MAE tổng thể tại H=5, H=7 và lan truyền sai số h=1..7: LSTM Recursive đạt DA 57.16% ở H=5, nhưng ở H=7 thì Direct thắng về độ ổn định (tránh lỗi bùng nổ tích lũy +45.8% trên 1D-CNN Recursive).</div>
-    <div class="image-card-footer">
-      <span>outputs/published/plots/multistep_direct_vs_recursive_comparison.png</span>
-      <span>Direct vs Iterative H=1xH</span>
-    </div>
-  </figcaption>
-</figure>
-        <figure class="image-card">
-  <div class="image-card-img-wrap">
-    <img alt="Hình 6.4: Ma Trận Phân Tán Đa Bước H=5 &amp; H=7 Trên CTR.VN (L=5)" loading="lazy" src="../outputs/published/plots/multistep_scatter_actual_vs_predicted.png"/>
-    <div class="zoom-hint">Nhấp để phóng to</div>
-  </div>
-  <figcaption>
-    <div class="image-card-title-row">
-      <span class="image-card-title">Hình 6.4: Ma Trận Phân Tán Đa Bước H=5 &amp; H=7 Trên CTR.VN (L=5)</span>
-      <span class="badge badge-info">04_multi_step_extension.ipynb • 2×4 Matrix</span>
-    </div>
-    <div class="image-card-takeaway">Thể hiện tương quan giữa giá thực tế và dự báo tại H=5 (hàng trên, R²=0.743–0.755) và H=7 (hàng dưới, R²=0.652–0.665).</div>
-    <div class="image-card-footer">
-      <span>outputs/published/plots/multistep_scatter_actual_vs_predicted.png</span>
-      <span>H=5 & H=7 × 4 Core Models</span>
+      <span>outputs/published/plots/ctr_val_hyperparam_audit.png</span>
+      <span>Val R² & MAE (866..1051)</span>
     </div>
   </figcaption>
 </figure>
     </div>
+    <details class="table-drawer">
+        <summary>Xem bảng cấu hình tối ưu &amp; chỉ số đo thực tế trên Validation (<code>866..1051</code>)</summary>
+        <div class="table-drawer-body">
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr><th>Chân Trời</th><th>Mô Hình</th><th>Cấu Hình Tối Ưu trên Validation</th><th>Val R²</th><th>Val MAE (VND)</th><th>Kết Luận</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>H=5</td><td>ARIMA(5,1,0)</td><td><code>order=(5,1,0)</code></td><td>0.6770</td><td>1,978.9</td><td>Mốc tuyến tính chuẩn trên Val</td></tr>
+                        <tr><td>H=5</td><td>LSTM</td><td><code>hidden=32, lr=0.005, wd=0.0, epochs=20</code></td><td>0.6727</td><td>2,006.6</td><td>Trùng cấu hình mặc định đang dùng</td></tr>
+                        <tr><td>H=5</td><td>1D-CNN</td><td><code>channels=32, lr=0.005, wd=1e-4, epochs=35</code></td><td>0.6719</td><td>2,025.7</td><td>Xấp xỉ mức hội tụ tại 20 epochs</td></tr>
+                        <tr><td>H=7</td><td>ARIMA(5,1,0)</td><td><code>order=(5,1,0)</code></td><td>0.5640</td><td>2,296.1</td><td>Mốc tuyến tính chuẩn trên Val</td></tr>
+                        <tr><td>H=7</td><td>LSTM</td><td><code>hidden=32, lr=0.005, wd=1e-4, epochs=20</code></td><td>0.5583</td><td>2,327.0</td><td>Trùng cấu hình mặc định đang dùng</td></tr>
+                        <tr><td>H=7</td><td>1D-CNN</td><td><code>channels=16, lr=0.005, wd=1e-4, epochs=35</code></td><td>0.5417</td><td>2,385.9</td><td>Chạm trần thông tin của cửa sổ L=5</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </details>
 </div>
 
 <div class="card" id="section-resources">
@@ -2064,11 +2204,36 @@
 
     <p>Phép đo thực nghiệm được chạy độc lập trên đúng 4 mô hình và 3 chân trời \(H \in \{1, 5, 7\}\) qua <code>scripts/run_benchmark_resources.py</code> sau khi làm nóng (warm-up) BLAS/OpenMP/PyTorch nhằm loại bỏ sai số khởi tạo lần đầu. Môi trường phần cứng thực đo: <code>Windows-11-10.0.26300-SP0 | 20 luồng CPU (PyTorch 2.14.0+cpu, threads=14) | RAM 15.63 GB | RSS 545.46 MB | CUDA: False</code>.</p>
 
-    <h4 class="subsection-title">
-        <span>Bảng 7.1: Bảng Tổng Hợp Tham Số, Dung Lượng Đĩa, Thời Gian Huấn Luyện, Độ Trễ 1 Lần Suy Luận (\(B=1\)) &amp; RAM Python</span>
-        <span class="badge badge-warning">outputs/published/model_benchmark_resources.csv</span>
-    </h4>
-    <div class="table-responsive" id="table-benchmark-resources">
+    <div class="callout success">
+        <strong>Đánh giá hiệu năng tính toán &amp; khả năng triển khai thực tế:</strong><br/>
+        &bull; <strong>Độ trễ 1 lần lan truyền / suy luận đơn lẻ (\(B=1, L=5\)):</strong> <code>Linear Regression</code> đạt tốc độ cực đại (<code>0.055–0.075 ms/mẫu</code>), tiếp theo là <strong>1D-CNN</strong> (<code>0.120–0.197 ms</code>, nhanh hơn ARIMA ~13–22 lần) và <strong>LSTM</strong> (<code>0.198–0.319 ms</code>, thông lượng <code>2,900–4,641 mẫu/giây</code>). Trái lại, <code>ARIMA(5,1,0)</code> tiêu tốn <code>2.236–2.651 ms</code> cho mỗi truy vấn đơn do phải chạy bộ lọc Kalman <code>apply(120p, refit=False)</code>.<br/>
+        &bull; <strong>Chi phí toàn tập Test &amp; Lưu trữ Checkpoint:</strong> Ba mô hình học máy/học sâu xử lý song song toàn bộ tập Holdout Test (~181–187 mẫu) chỉ trong <code>0.20–3.87 ms</code> với dung lượng file siêu gọn (<code>0.63–55.90 KB</code>). Ngược lại, tệp <code>.pkl</code> của <code>ARIMA(5,1,0)</code> nặng <strong><code>5,644.77 KB</code> (~5.51 MB)</strong> vì lưu ma trận hiệp phương sai trạng thái Kalman và cần <code>~1.20 s</code> để cập nhật tuần tự <code>append(refit=False)</code>.<br/>
+        &bull; <strong>Tổng kết kiến trúc:</strong> Với <strong>13,159 tham số</strong> (<code>55.90 KB</code> đĩa), <strong>LSTM</strong> tại <code>H=7</code> vừa dẫn đầu tuyệt đối độ chính xác (<code>R² = 0.665</code>), vừa chỉ mất <code>0.255 ms</code> cho 1 lần suy luận CPU, cực kỳ lý tưởng cho phục vụ tương tác thời gian thực trên Streamlit.
+    </div>
+
+    <div class="image-stack">
+        <figure class="image-card">
+  <div class="image-card-img-wrap">
+    <img alt="Hình 7.1: Benchmark Thời Gian Tính Toán, Độ Trễ 1 Lần Dự Báo &amp; Tiêu Thụ Tài Nguyên 4 Mô Hình (CTR.VN, L=5)" loading="lazy" src="../outputs/published/plots/ctr_runtime_resource_benchmark.png"/>
+    <div class="zoom-hint">Nhấp để phóng to</div>
+  </div>
+  <figcaption>
+    <div class="image-card-title-row">
+      <span class="image-card-title">Hình 7.1: Benchmark Thời Gian Tính Toán, Độ Trễ 1 Lần Dự Báo &amp; Tiêu Thụ Tài Nguyên 4 Mô Hình (CTR.VN, L=5)</span>
+      <span class="badge badge-info">Time &amp; Resource Benchmark</span>
+    </div>
+    <div class="image-card-takeaway">Đối chiếu 4 mặt bằng tài nguyên trên CPU thực tế: (A) Độ trễ 1 lần tính toán P50 (ms), (B) Thời gian huấn luyện (giây), (C) Dung lượng file checkpoint lưu trữ trên đĩa (KB) và (D) Đỉnh cấp phát bộ nhớ Python khi suy luận (KB).</div>
+    <div class="image-card-footer">
+      <span>outputs/published/plots/ctr_runtime_resource_benchmark.png</span>
+      <span>4 Core Models × H in {1, 5, 7}</span>
+    </div>
+  </figcaption>
+</figure>
+    </div>
+
+    <details class="table-drawer">
+        <summary>Xem bảng chi tiết Tham số, Dung lượng Đĩa, Thời gian Train, Độ trễ &amp; RAM (<code>model_benchmark_resources.csv</code>)</summary>
+        <div class="table-drawer-body"><div class="table-responsive" id="table-benchmark-resources">
 <table>
 <thead>
 <tr>
@@ -2283,34 +2448,8 @@
 </tr>
 </tbody>
 </table>
-</div>
-
-    <div class="callout success">
-        <strong>Đánh giá hiệu năng tính toán &amp; khả năng triển khai thực tế:</strong><br/>
-        &bull; <strong>Độ trễ 1 lần lan truyền / suy luận đơn lẻ (\(B=1, L=5\)):</strong> <code>Linear Regression</code> đạt tốc độ cực đại (<code>0.055–0.075 ms/mẫu</code>), tiếp theo là <strong>1D-CNN</strong> (<code>0.120–0.197 ms</code>, nhanh hơn ARIMA ~13–22 lần) và <strong>LSTM</strong> (<code>0.198–0.319 ms</code>, thông lượng <code>2,900–4,641 mẫu/giây</code>). Trái lại, <code>ARIMA(5,1,0)</code> tiêu tốn <code>2.236–2.651 ms</code> cho mỗi truy vấn đơn do phải chạy bộ lọc Kalman <code>apply(120p, refit=False)</code>.<br/>
-        &bull; <strong>Chi phí toàn tập Test &amp; Lưu trữ Checkpoint:</strong> Ba mô hình học máy/học sâu xử lý song song toàn bộ tập Holdout Test (~181–187 mẫu) chỉ trong <code>0.20–3.87 ms</code> với dung lượng file siêu gọn (<code>0.63–55.90 KB</code>). Ngược lại, tệp <code>.pkl</code> của <code>ARIMA(5,1,0)</code> nặng <strong><code>5,644.77 KB</code> (~5.51 MB)</strong> vì lưu ma trận hiệp phương sai trạng thái Kalman và cần <code>~1.20 s</code> để cập nhật tuần tự <code>append(refit=False)</code>.<br/>
-        &bull; <strong>Tổng kết kiến trúc:</strong> Với <strong>13,159 tham số</strong> (<code>55.90 KB</code> đĩa), <strong>LSTM</strong> tại <code>H=7</code> vừa dẫn đầu tuyệt đối độ chính xác (<code>R² = 0.665</code>), vừa chỉ mất <code>0.255 ms</code> cho 1 lần suy luận CPU, cực kỳ lý tưởng cho phục vụ tương tác thời gian thực trên Streamlit.
-    </div>
-
-    <div class="image-stack">
-        <figure class="image-card">
-  <div class="image-card-img-wrap">
-    <img alt="Hình 7.1: Benchmark Thời Gian Tính Toán, Độ Trễ 1 Lần Dự Báo &amp; Tiêu Thụ Tài Nguyên 4 Mô Hình (CTR.VN, L=5)" loading="lazy" src="../outputs/published/plots/ctr_runtime_resource_benchmark.png"/>
-    <div class="zoom-hint">Nhấp để phóng to</div>
-  </div>
-  <figcaption>
-    <div class="image-card-title-row">
-      <span class="image-card-title">Hình 7.1: Benchmark Thời Gian Tính Toán, Độ Trễ 1 Lần Dự Báo &amp; Tiêu Thụ Tài Nguyên 4 Mô Hình (CTR.VN, L=5)</span>
-      <span class="badge badge-info">Time &amp; Resource Benchmark</span>
-    </div>
-    <div class="image-card-takeaway">Đối chiếu 4 mặt bằng tài nguyên trên CPU thực tế: (A) Độ trễ 1 lần tính toán P50 (ms), (B) Thời gian huấn luyện (giây), (C) Dung lượng file checkpoint lưu trữ trên đĩa (KB) và (D) Đỉnh cấp phát bộ nhớ Python khi suy luận (KB).</div>
-    <div class="image-card-footer">
-      <span>outputs/published/plots/ctr_runtime_resource_benchmark.png</span>
-      <span>4 Core Models × H in {1, 5, 7}</span>
-    </div>
-  </figcaption>
-</figure>
-    </div>
+</div></div>
+    </details>
 </div>
 
 <div class="card" id="section-streamlit">

@@ -13,16 +13,17 @@ data:
   start_date: null
   end_date: null
 rolling_eda:
-  snapshot_id: NVDA_5y_ec66d34826ae
+  snapshot_id: CTR.VN_5y
   folds:
-    fold-1: ["2022-01-01", "2024-12-31"]
-    fold-2: ["2023-01-01", "2025-12-31"]
-    fold-3a: ["2024-01-01", "2026-11-19"]
-    fold-3b: ["2024-01-01", "2026-08-31"]
+    fold-1: ["2022-02-23", "2024-07-18"]
+    fold-2: ["2022-02-23", "2025-02-26"]
+    fold-3: ["2022-02-23", "2025-10-01"]
 training:
   batch_size: 32
-  epochs: 50
-  learning_rate: 0.001
+  epochs: 20
+  learning_rate: 0.005
+  warm_epochs: 12
+  warm_learning_rate: 0.002
   early_stopping_patience: 10
   random_seed: 42
   device: auto
@@ -30,15 +31,17 @@ training:
   max_grad_norm: 1.0
 models:
   lstm:
-    hidden_dim: 64
+    input_dim: 1
+    hidden_dim: 32
     num_layers: 2
-    dropout: 0.2
+    dropout: 0.1
   cnn:
+    input_dim: 1
     filters:
-    - 64
+    - 32
     - 32
     kernel_size: 3
-    dropout: 0.2
+    dropout: 0.1
   arima:
     order:
     - 5

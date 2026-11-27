@@ -10,7 +10,7 @@ Thiết kế kiến trúc và kỹ thuật triển khai hệ thống `StockVisio
 **Layered batch & interactive architecture (Clean Architecture)** phân tách rõ các tầng trách nhiệm:
 - `L0 Foundation` (`src/utils/`, `config/default_config.yaml`): Cấu hình, seed cố định (`seed=42`), logging, atomic I/O, provenance, exception hierarchy.
 - `L1 Data` (`src/datasets/`): Thu thập snapshot `CTR.VN` (`collection.py`), kiểm tra schema (`validation.py`), phân tách chronological strict split (`splitting.py`), EDA (`eda.py`), trích xuất **4 đặc trưng dừng $I(0)$ rút gọn** (`features.py`: `log_return`, `intraday_spread`, `volume_ratio`, `trend_dist_ma20`), scaling train-only (`scaling.py`), đóng gói cửa sổ trượt $L=5$ (`windows.py`).
-- `L2 Modeling & Training` (`src/models/`, `src/training/`): Cài đặt chuẩn 4 lớp mô hình (**Linear Regression**, **ARIMA(5,1,0)**, **LSTM**, **1D-CNN**), vòng lặp huấn luyện PyTorch, early stopping, sanity overfit, Optuna tuning, lưu/nạp checkpoint `.pt`.
+- `L2 Modeling & Training` (`src/models/`, `src/training/`): Cài đặt chuẩn 4 lớp mô hình (**Linear Regression**, **ARIMA(5,1,0)**, **LSTM**, **1D-CNN**); vòng lặp huấn luyện `CTR.VN` chạy cố định `20 epochs` (`lr=0.005`, `Adam`, `HuberLoss`) cho Cold Start và `20 → 12 epochs` (`lr=0.004 → 0.002`) cho Warm Start, kèm lưu/nạp checkpoint `.pt/.pkl/.json` (thư viện `trainer.py` & `tuning.py` hỗ trợ mở rộng Early Stopping và Optuna).
 - `L3 Inference` (`src/predict/`): Điều phối dự báo đơn bước ($H=1$) & đa bước ($H=5, 7$), backtest rolling-origin và dự báo tương lai trên lịch giao dịch.
 - `L4 Evaluation` (`src/evaluation/`): Tính toán RMSE (VND), MAE (VND), MAPE (%), $R^2$, Directional Accuracy (%) và sinh hệ thống biểu đồ 300 DPI.
 - `L5 Presentation & Interactive UI`:
@@ -45,8 +45,10 @@ Stock-Forecasting/
 │       ├── plots/                      # Biểu đồ thực nghiệm không chồng chữ
 │       └── *.csv                       # Bảng số liệu đo đạc thực tế 100%
 ├── report/
-│   ├── index.html                      # Báo cáo kỹ thuật tổng hợp HTML
-│   └── walkthrough.html                # Bản sao đồng bộ báo cáo nghiệm thu
+│   ├── index.html                      # Báo cáo kỹ thuật tổng hợp HTML (ưu tiên biểu đồ, bảng collapse)
+│   ├── walkthrough.html                # Bản sao đồng bộ báo cáo nghiệm thu
+│   ├── presentation_5min.html          # Slide thuyết trình 5 phút (CTR.VN, DEFINE & DESIGN)
+│   └── presentation_5min.pdf           # Bản PDF xuất trực tiếp từ Slide 5 phút
 ├── scripts/                            # Scripts thực nghiệm, build notebook & build HTML
 ├── src/                                # Core package Clean Architecture
 └── tests/                              # Bộ kiểm thử PyTest tự động
@@ -83,12 +85,22 @@ Các đặc trưng dư thừa từ phiên bản trước (`intraday_body`, `rsi_
   - Chọn chiến lược dữ liệu/nhánh CV: `Single-Split 70/15/15`, `Expanding Window CV (main - TH1/TH2)`, `Rolling Window CV (rolling - TH1/TH2)`.
   - Chọn chân trời dự báo $H \in \{1, 5, 7\}$ và chọn một hoặc nhiều mô hình trong bộ 4 mô hình.
 - **3 Tab chức năng chính**:
-  1. **Backtest Holdout Test**: Thanh trượt chọn ngày origin trong tập Test `CTR.VN`, hiển thị 5 phiên lookback, quỹ đạo dự báo $H$ ngày kế tiếp so với giá thực tế và sai số tuyệt đối VND từng phiên.
-  2. **Dự báo Phiên Tới (Live Forecast)**: Tự động nạp 5 phiên đóng cửa mới nhất từ `data/raw/CTR.VN.csv`, nút cập nhật giá mới từ Yahoo Finance (`yfinance`), cho phép chỉnh sửa thủ công 5 giá đầu vào để kiểm thử giả lập (What-If) và hiển thị bảng/đồ thị dự báo $H$ phiên tới bằng checkpoints thật.
-  3. **Tổng hợp Hiệu năng & EDA**: Hiển thị bảng đối chiếu metrics thực đo từ `outputs/published/*.csv` và các biểu đồ EDA/CV chuẩn hóa.
+  1. **Dự báo Phiên Tới (Live Forecast & Candlestick)**: Tự động nạp 5 phiên đóng cửa mới nhất từ `data/raw/CTR.VN.csv`, nút cập nhật dữ liệu mới từ Yahoo Finance (`yfinance`), hiển thị biểu đồ nến Nhật Plotly (Candlestick + MA20/MA50 + Rangeslider), cho phép chỉnh sửa thủ công 5 giá đầu vào để kiểm thử giả lập (What-If) và hiển thị bảng/đồ thị dự báo $H$ phiên tới bằng checkpoints thật.
+  2. **Backtest Holdout Test**: Thanh trượt chọn ngày origin trong tập Test `CTR.VN`, hiển thị 5 phiên lookback, quỹ đạo dự báo $H$ ngày kế tiếp so với giá thực tế và sai số tuyệt đối VND từng phiên.
+  3. **Tổng hợp Hiệu năng, Benchmark & Learning Curves**: Hiển thị bảng đối chiếu metrics thực đo (`Expanding` vs `Rolling`, `TH1` vs `TH2`), so sánh **Direct vs Recursive ("4 cũ + 1 mới")**, **CPU Resource Benchmark** (train/inference latency, RAM, model size), biểu đồ **Learning Curves (Train vs Val Loss)** và các biểu đồ EDA chuẩn hóa.
 
 ---
 
-## 5. Ranh giới Chống Rò rỉ Dữ liệu & Kiểm thử
+## 5. Thực nghiệm Bổ sung & Chẩn đoán Hệ thống
+- **Đối chứng 3 Case Đầu vào** (`scripts/run_input_ablation.py` $\to$ `outputs/published/input_ablation_results.csv`): Thực nghiệm so sánh trực tiếp `1F log_return` vs `4F I(0)` vs `1F Close gốc C (MinMaxScaler)` cho `LSTM` và `1D-CNN` tại $H \in \{1, 5, 7\}$ (`ctr_input_ablation_comparison.png`), kết hợp Ma trận tương quan chung 9×9 (`ctr_ohlcv_correlation_heatmap.png`).
+- **Heatmaps Đa bước `H=5, 7` (Expanding & Rolling CV)** (`scripts/generate_multistep_heatmaps.py` $\to$ `multistep_h5_cv_th1_th2_results.csv`, `multistep_h7_cv_th1_th2_results.csv`): Bổ sung Performance Heatmap $R^2$ theo Fold (`Fold 1..3` + `Holdout Test`) và `TH1/TH2` cho đủ cả $H=1, 5, 7$.
+- **Kiểm chứng Siêu tham số trên Validation (`866..1051`)**: Khảo sát lưới sạch leakage trên tập Validation (`ctr_val_hyperparam_audit.png`) xác nhận cấu hình mặc định `hidden=32, lr=0.005, 20 epochs` khớp cấu hình tối ưu trên Val.
+- **So sánh Direct vs Recursive ("4 cũ + 1 mới")** (`scripts/run_recursive_vs_direct.py` $\to$ `outputs/published/multistep_direct_vs_recursive.csv`): Đối chiếu dự báo trực tiếp (Direct $H=5,7$) với dự báo cuốn chiếu từng bước (Recursive dùng mô hình $H=1$ trên cửa sổ trượt 4 giá cũ + 1 giá mới dự báo).
+- **CPU Resource Benchmark** (`scripts/run_benchmark_resources.py` $\to$ `outputs/published/model_benchmark_resources.csv`): Đo lường thời gian huấn luyện, độ trễ suy luận (ms/sample), dung lượng checkpoint và bộ nhớ RAM thực tế trên CPU.
+- **Learning Curves (Train vs Validation Loss)** (`scripts/generate_learning_curves.py` $\to$ `outputs/published/learning_curves_history.csv`): Ghi nhận lịch sử Huber Loss qua từng epoch cho `LSTM` và `1D-CNN` ở cả $H=1$ (`h1_learning_curves.png`) và đa bước $H=5, 7$ (`multistep_learning_curves.png`).
+
+---
+
+## 6. Ranh giới Chống Rò rỉ Dữ liệu & Kiểm thử
 - Mọi kiểm định dừng ADF/KPSS, tính thống kê và fit mô hình đều khóa ranh giới trước tập Holdout Test (`n_dev = 1051`, Holdout Test `187` phiên `CTR.VN`).
 - Kiểm chứng tính toàn vẹn thông qua bộ kiểm thử `pytest tests/ -q` gồm đầy đủ unit test cho config (`CTR.VN`, `L=5`), 4-feature causal extraction, tensor shape contract, anti-leakage windowing và metrics.

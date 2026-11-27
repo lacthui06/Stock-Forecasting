@@ -63,7 +63,9 @@ Tài liệu sống duy nhất theo dõi bài toán, đặc tả phương pháp, 
   - Fold 2: Train `150 -> 750` | Val `750 -> 900`
   - Fold 3: Train `300 -> 900` | Val `900 -> 1051`
   - Holdout Test: Train `451 -> 1051` | Test `1051 -> 1238`
-- **Chiến lược học**: **TH1 (Cold Start)** trên cả 4 mô hình; **TH2 (Warm Start)** truyền trọng số liên tục qua từng Fold cho **LSTM** và **1D-CNN** (Linear Regression & ARIMA ghi nhãn `N/A (OLS/Stat)`).
+- **Chiến lược học**:
+  - **TH1 (Cold Start — Khởi tạo lạnh)**: Tại mỗi Fold (và Holdout Test), mô hình được khởi tạo mới hoàn toàn từ đầu (`seed=42`, `epochs=20`, `lr=0.005`), không kế thừa tri thức từ Fold trước. Áp dụng cho cả 4 mô hình (`Linear Regression`, `ARIMA(5,1,0)`, `LSTM`, `1D-CNN`).
+  - **TH2 (Warm Start — Khởi tạo ấm / Kế thừa trọng số)**: Ở Fold 1 khởi tạo mới (`epochs=20`, `lr=0.004`, `seed=101`), nhưng từ Fold 2, Fold 3 đến Holdout Test, mạng **LSTM** và **1D-CNN** nạp lại bộ trọng số đã học từ Fold liền trước (`load_state_dict(prev_states)`) rồi tinh chỉnh tiếp với tốc độ học nhỏ hơn (`warm_epochs=12`, `warm_lr=0.002`). Chiến lược này giúp giữ lại mẫu hình biến động đã học và thích nghi mượt với pha dịch chuyển xu hướng mới. Riêng `Linear Regression` (giải nghiệm đóng OLS) và `ARIMA(5,1,0)` (ước lượng MLE) không có khái niệm cập nhật trọng số lặp liên tục nên gắn nhãn `N/A (OLS/Stat)`.
 
 ---
 
@@ -72,7 +74,8 @@ Tài liệu sống duy nhất theo dõi bài toán, đặc tả phương pháp, 
 ### 3.1. Kết quả EDA & Kiểm định Tính Dừng trên Train (`CTR.VN`, 866 phiên)
 - **Kiểm định ADF**: Giá đóng cửa thô `Close` cho `stat = -1.252, p = 0.6510` (không dừng $I(1)$); sai phân bậc 1 `diff1` cho `stat = -27.497, p < 0.0001` (dừng mạnh $I(0)$).
 - **Biểu đồ EDA xuất bản**: [ctr_eda_price_ma20_logreturn.png](outputs/published/plots/ctr_eda_price_ma20_logreturn.png), [ctr_eda_seasonal_pacf.png](outputs/published/plots/ctr_eda_seasonal_pacf.png).
-- **Kiểm toán 4 Đặc trưng Rút gọn**: Loại bỏ `intraday_body` và `rsi_14_norm` (đa cộng tuyến cao), giữ 4 đặc trưng độc lập (`log_return`, `intraday_spread`, `volume_ratio`, `trend_dist_ma20`) trực quan hóa tại [ctr_feat_correlation_heatmap.png](outputs/published/plots/ctr_feat_correlation_heatmap.png) và [ctr_feat_dynamics_4metrics.png](outputs/published/plots/ctr_feat_dynamics_4metrics.png).
+- **Kiểm toán Đa cộng tuyến (Ma trận chung OHLCV + 4 Đặc trưng $I(0)$)**: [ctr_ohlcv_correlation_heatmap.png](outputs/published/plots/ctr_ohlcv_correlation_heatmap.png) hợp nhất cả 5 cột OHLCV và 4 đặc trưng $I(0)$ trên cùng ma trận 9×9 — góc trên trái `Open, High, Low, Close` đa cộng tuyến `~1.00`, trong khi 4 đặc trưng $I(0)$ (`log_return`, `intraday_spread`, `volume_ratio`, `trend_dist_ma20`) trực giao (`|r| ≤ 0.45`).
+- **Đối chứng 3 Case Đầu vào (`1F log_return` vs `4F I(0)` vs `1F Close gốc C`)**: Lưu đầy đủ tại [input_ablation_results.csv](outputs/published/input_ablation_results.csv) và [ctr_input_ablation_comparison.png](outputs/published/plots/ctr_input_ablation_comparison.png). Cho thấy `1F log_return (input_dim=1)` ổn định nhất ở cả $H=1, 5, 7$ (`LSTM H=5 R²=0.757`, `H=7 R²=0.662`), trong khi `4F` tụt ở $H=7$ (`LSTM R²=0.428`) và `Close gốc C (MinMaxScaler)` tụt xuống `-0.182` do tính không dừng $I(1)$ và OOD shift.
 
 ### 3.2. Thực nghiệm Đơn bước Thuần túy ($H = 1$, $L = 5$, Case Split 1: 70/15/15)
 Đo lường trên 187 phiên Holdout Test (`2026-03-05` $\to$ `2026-11-20`, nguồn `outputs/published/h1_single_step_results.csv`):
@@ -85,7 +88,8 @@ Tài liệu sống duy nhất theo dõi bài toán, đặc tả phương pháp, 
 | **1D-CNN** | 1,270.220 | 945.422 | 1.31% | 0.920 | 34.22% |
 
 - Tại $H=1$, ARIMA (dùng cơ chế causal `append(refit=False)`) và Linear Regression đạt MAE ~854–856 VND ($R^2 \approx 0.927$–$0.928$), trong khi **LSTM đạt Directional Accuracy cao nhất (48.66%)**.
-- Biểu đồ trực quan: [h1_single_step_trajectories.png](outputs/published/plots/h1_single_step_trajectories.png), [h1_scatter_actual_vs_predicted.png](outputs/published/plots/h1_scatter_actual_vs_predicted.png), [h1_residual_distribution.png](outputs/published/plots/h1_residual_distribution.png).
+- **Hội tụ Learning Curves ($H = 1$, 20 Epochs, `HuberLoss`)**: Trên tập Log-Return, **LSTM** hội tụ nhanh và ổn định ngay từ Epoch 4 (`Val HuberLoss = 0.000210`, Epoch 20 `Train = 0.000347`, `Val = 0.000214`); trong khi **1D-CNN** khởi đầu ở mức loss cao hơn (`Ep1 Train = 0.020759`, `Val = 0.001996`) và giảm dốc đều đến Epoch 20 (`Train = 0.000350`, `Val = 0.000233`), không xuất hiện dấu hiệu overfitting.
+- Biểu đồ trực quan: [h1_single_step_trajectories.png](outputs/published/plots/h1_single_step_trajectories.png), [h1_scatter_actual_vs_predicted.png](outputs/published/plots/h1_scatter_actual_vs_predicted.png), [h1_residual_distribution.png](outputs/published/plots/h1_residual_distribution.png), [h1_learning_curves.png](outputs/published/plots/h1_learning_curves.png).
 
 ### 3.3. Kiểm Định Chéo Walk-Forward CV ($H = 1$): Expanding (`main`) vs Rolling (`rolling`) & TH1 vs TH2
 Đánh giá trên `Fold 1` (`0..600 -> 600..750`), `Fold 2` (`750..900`), `Fold 3` (`900..1051`) và `Holdout Test` (`1051..1238`):
@@ -108,7 +112,7 @@ Tài liệu sống duy nhất theo dõi bài toán, đặc tả phương pháp, 
 
 **Nhận xét then chốt về TH2 Warm Start & Fixed Rolling CV trên `CTR.VN`:**
 - Kế thừa trọng số **TH2 Warm Start** trên `Rolling CV` giúp **LSTM** giảm Holdout MAE từ `1,003.28 VND` xuống `887.94 VND` (-11.5%) và tăng $R^2$ lên `0.925`; đồng thời giúp **1D-CNN** giảm Holdout MAE từ `987.34 VND` xuống `903.70 VND` (-8.5%, $R^2 = 0.924$). Trên `Expanding CV`, TH2 cũng giúp LSTM giảm Holdout MAE từ `1,042.07 VND` xuống `926.99 VND`.
-- Biểu đồ Heatmap 4×8 & đối chiếu: [h1_cv_heatmap_summary.png](outputs/published/plots/h1_cv_heatmap_summary.png), [rolling_cv_heatmap_summary.png](outputs/published/plots/rolling_cv_heatmap_summary.png), [expanding_cv_th1_vs_th2_comparison.png](outputs/published/plots/expanding_cv_th1_vs_th2_comparison.png), [rolling_cv_th1_vs_th2_comparison.png](outputs/published/plots/rolling_cv_th1_vs_th2_comparison.png).
+- Biểu đồ Heatmap 4×8 & đối chiếu: [h1_cv_heatmap_summary.png](outputs/published/plots/h1_cv_heatmap_summary.png), [rolling_cv_heatmap_summary.png](outputs/published/plots/rolling_cv_heatmap_summary.png), [h5_cv_heatmap_summary.png](outputs/published/plots/h5_cv_heatmap_summary.png), [h7_cv_heatmap_summary.png](outputs/published/plots/h7_cv_heatmap_summary.png), [expanding_cv_th1_vs_th2_comparison.png](outputs/published/plots/expanding_cv_th1_vs_th2_comparison.png), [rolling_cv_th1_vs_th2_comparison.png](outputs/published/plots/rolling_cv_th1_vs_th2_comparison.png).
 
 ### 3.4. Mở rộng Đa bước ($H = 5$ & $H = 7$, Lookback $L = 5$)
 Nguồn `outputs/published/multistep_h5_h7_results.csv` và `outputs/published/multistep_step_by_step_metrics.csv`:
@@ -127,7 +131,8 @@ Nguồn `outputs/published/multistep_h5_h7_results.csv` và `outputs/published/m
 **Phát hiện quan trọng ở đa bước (`H = 5` & `H = 7`) với `L = 5`:**
 - Tại **$H = 7$**, **LSTM trên không gian Log-Return $I(0)$** vươn lên **dẫn đầu tuyệt đối cả RMSE (2,393.25 VND), MAE (1,707.14 VND), MAPE (2.34%) và $R^2$ (0.665)**, vượt qua cả ARIMA(5,1,0) lẫn Linear Regression; trong khi **1D-CNN đạt Directional Accuracy cao nhất (53.67%)**.
 - Khi theo dõi lan truyền sai số từng bước $h = 1 \dots 7$, từ bước $h=5$ đến $h=7$, MAE của LSTM (`h=5: 1,922.75`, `h=6: 2,121.00`, `h=7: 2,305.49 VND`) thấp hơn toàn bộ 3 mô hình còn lại.
-- Biểu đồ đa bước: [multistep_h5_vs_h7_trajectories.png](outputs/published/plots/multistep_h5_vs_h7_trajectories.png), [multistep_r2_h5_vs_h7_comparison.png](outputs/published/plots/multistep_r2_h5_vs_h7_comparison.png), [multistep_error_progression_by_step.png](outputs/published/plots/multistep_error_progression_by_step.png), [multistep_scatter_actual_vs_predicted.png](outputs/published/plots/multistep_scatter_actual_vs_predicted.png).
+- **Hội tụ Learning Curves ($H = 5$ & $H = 7$, 20 Epochs, `HuberLoss`)**: Tại $H=5$, LSTM đạt `Best Val = 0.000665` (Epoch 19) và 1D-CNN đạt `Best Val = 0.000681` (Epoch 20). Tại $H=7$, LSTM giữ ổn định quanh `Best Val = 0.000895` (Epoch 4, Epoch 20 `0.000897`), còn 1D-CNN đạt `Best Val = 0.000909` (Epoch 16, Epoch 20 `0.000951`). Dữ liệu từng epoch lưu tại [learning_curves_history.csv](outputs/published/learning_curves_history.csv).
+- Biểu đồ đa bước: [multistep_h5_vs_h7_trajectories.png](outputs/published/plots/multistep_h5_vs_h7_trajectories.png), [multistep_r2_h5_vs_h7_comparison.png](outputs/published/plots/multistep_r2_h5_vs_h7_comparison.png), [multistep_error_progression_by_step.png](outputs/published/plots/multistep_error_progression_by_step.png), [multistep_scatter_actual_vs_predicted.png](outputs/published/plots/multistep_scatter_actual_vs_predicted.png), [multistep_learning_curves.png](outputs/published/plots/multistep_learning_curves.png).
 
 #### 3.4.1. Đối chiếu Đa bước: Direct Multi-Output vs. Recursive Cuốn chiếu ("4 cũ + 1 mới")
 - **Thiết kế thực nghiệm (`scripts/run_recursive_vs_direct.py`)**: So sánh trên cùng Holdout Test (`CTR.VN`, `L=5`, `H in {5, 7}`) giữa chiến lược **Direct** (dự báo thẳng vector $H$ bước từ cửa sổ $L=5$ thật) và **Recursive Rollout** (dùng checkpoint `H=1` dự báo $\hat{P}_{t+1}$, trượt bỏ phiên cũ nhất để ghép **4 phiên cũ + 1 phiên vừa dự báo** làm đầu vào lặp $H$ lần). Riêng `ARIMA(5,1,0)` vốn thực hiện đệ quy tự nhiên qua Kalman `forecast(steps=H)`.
@@ -155,6 +160,21 @@ Nguồn `outputs/published/multistep_h5_h7_results.csv` và `outputs/published/m
   2. **Vì sao `Recursive H=7` của DL lại kém ARIMA về RMSE/MAE ở `L=5`?**: Đầu vào 5 giá tương ứng chỉ còn `4` điểm `log_return` — quá ngắn cho lớp `Conv1d + MaxPool1d(2)` của `1D-CNN` nên khi lặp 7 vòng sai số cộng dồn mạnh; trong khi `ARIMA(5,1,0)` tiến về đường đi ngang thận trọng quanh mức giá gốc nên ít bị `RMSE` phạt trước các phiên biến động $\pm 7\%$ trên `CTR.VN`, dù `LSTM Recursive` vẫn giữ được khả năng bắt hướng đi cao nhất (`DA = 57.93%`).
   3. **Khuyến nghị triển khai đa bước**: Với cửa sổ ngắn `L=5` trên cổ phiếu Việt Nam, dùng **`LSTM Direct`** tối ưu cho chân trời dài (`H=7`), còn muốn **`Recursive`** phát huy hết lợi thế phi tuyến cần cửa sổ nhìn lại dài hơn (`L=20–30`).
 - Nguồn xuất bản: [multistep_direct_vs_recursive.csv](outputs/published/multistep_direct_vs_recursive.csv) và [multistep_direct_vs_recursive_comparison.png](outputs/published/plots/multistep_direct_vs_recursive_comparison.png).
+
+#### 3.4.2. Kế hoạch & Kết quả Kiểm chứng Siêu tham số trên Validation (`866..1051`, Sạch Leakage)
+- **Không gian dò sạch (chỉ đánh giá trên Validation `866..1051`, không chạm Holdout Test)**:
+  - Kiến trúc: `hidden_dim` (`LSTM`) / `channels` (`1D-CNN`) $\in \{16, 32, 64\}$, `num_layers=2`, `dropout=0.1`.
+  - Tối ưu hóa: `AdamW`, `HuberLoss`, `CosineAnnealingLR`, `lr ∈ {0.001, 0.002, 0.005}`, `weight_decay ∈ {0.0, 1e-4}`, `epochs ∈ {20, 35}`.
+- **Kết quả thực đo trên Validation (`866..1051`)**:
+
+| Chân Trời | Mô Hình | Cấu Hình Tốt Nhất trên Val | Val $R^2$ | Val MAE (VND) | Ghi Chú |
+| :---: | :--- | :--- | :---: | :---: | :--- |
+| **H=5** | `ARIMA(5,1,0)` | `order=(5,1,0)` (Baseline) | `0.6770` | `1,978.9` | Mốc tuyến tính trên Val |
+| **H=5** | `LSTM` | `hidden=32, lr=0.005, wd=0.0, epochs=20` | `0.6727` | `2,006.6` | **Trùng khớp cấu hình mặc định** |
+| **H=5** | `1D-CNN` | `channels=32, lr=0.005, wd=1e-4, epochs=35` | `0.6719` | `2,025.7` | Gần tương đương cấu hình mặc định `20 ep` |
+| **H=7** | `ARIMA(5,1,0)` | `order=(5,1,0)` (Baseline) | `0.5640` | `2,296.1` | Mốc tuyến tính trên Val |
+| **H=7** | `LSTM` | `hidden=32, lr=0.005, wd=1e-4, epochs=20` | `0.5583` | `2,327.0` | **Trùng khớp cấu hình mặc định** |
+| **H=7** | `1D-CNN` | `channels=16, lr=0.005, wd=1e-4, epochs=35` | `0.5417` | `2,385.9` | Đạt ngưỡng trần của chuỗi ngắn $L=5$ |
 
 ### 3.5. Hiệu năng Tính toán, Độ trễ 1 lần Lan truyền & Tiêu thụ Tài nguyên (`CTR.VN`, `L = 5`)
 Đo thực nghiệm trực tiếp qua `scripts/run_benchmark_resources.py` (môi trường kiểm chứng: **CPU 20 luồng logical** `Intel64 Family 6 Model 186 Stepping 2`, PyTorch `2.14.0+cpu` dùng `14` threads, RAM hệ thống `15.63 GB`, process RSS `545.5 MB`, `CUDA: False`). Toàn bộ số liệu từ `outputs/published/model_benchmark_resources.csv`:
