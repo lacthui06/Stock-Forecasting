@@ -58,8 +58,8 @@ Sản phẩm cung cấp pipeline module hóa trong `src/`, 4 Jupyter Notebooks c
    - Theo phân rã chuỗi mùa vụ tài chính (period = 5 phiên/tuần) và đồ thị PACF, hàm tự tương quan riêng phần cắt cụt ngay sau Lag 1–2.
    - Cửa sổ $L = 5$ ngày giao dịch (trọn vẹn 1 tuần giao dịch Thứ 2 $\to$ Thứ 6) giúp nắm bắt xung lượng ngắn hạn mới nhất và tránh nạp nhiễu quá khứ đã được thị trường chiết khấu, giảm overfitting cho cả LSTM và 1D-CNN.
 4. **Biến đổi mục tiêu chống Out-of-Distribution Shift & Thiết kế `input_dim=1` cho Deep Learning**:
-   - Bộ 4 đặc trưng $I(0)$ trên dùng cho bước EDA, kiểm định tính dừng/trực giao (`02_feature_engineering.ipynb`) và chẩn đoán trên UI.
-   - Khi huấn luyện chính thức 4 mô hình đối đầu, cả 4 mô hình chỉ nhận chuỗi đơn biến từ `Close` để đảm bảo so sánh công bằng: `LSTM` và `1D-CNN` nhận chuỗi $4$ bước tỷ suất sinh lời log liên tiếp từ $L=5$ giá đóng cửa với tensor **`(Batch, 4, 1)` (`input_dim=1`)**, dự báo $\hat{r}_{t+h}$, sau đó khôi phục giá VND theo công thức nhân quả: $\hat{P}_{t+h} = P_t \cdot \exp(\hat{r}_{t+h})$.
+   - Bộ 4 đặc trưng $I(0)$ trên dùng cho bước EDA, kiểm định đa cộng tuyến (Heatmap chung 9×9 với OHLCV) và làm nhánh đối chứng đa biến (`4F`, `input_dim=4`).
+   - Thực nghiệm đối chứng 3 Case Đầu vào (`scripts/run_input_ablation.py` trên Holdout Test) gồm **`1F: log_return` (`input_dim=1`)**, **`4F: 4 Đặc trưng I(0)` (`input_dim=4`)** và **`1F: Close gốc C` (`MinMaxScaler`)** xác nhận `1F log_return` ổn định và cao nhất ở đa bước (`LSTM H=5 R²=0.757`, `H=7 R²=0.662`). Do đó pipeline chính thức dùng chuỗi $4$ bước `log_return` từ $L=5$ giá đóng cửa với tensor **`(Batch, 4, 1)` (`input_dim=1`)**, dự báo $\hat{r}_{t+h}$, rồi khôi phục giá VND theo công thức nhân quả: $\hat{P}_{t+h} = P_t \cdot \exp(\hat{r}_{t+h})$.
 
 ### C. Input Configuration (`config/default_config.yaml`)
 | Tham số | Kiểu / Đơn vị | Giá trị Confirmed |
@@ -91,14 +91,15 @@ Hệ thống thực nghiệm đồng bộ 3 Case Split across 2 Git branches:
 - **Outputs CSV & Checkpoints**: Lưu đầy đủ trong `outputs/published/` và `outputs/published/models/` (gồm checkpoint `.pt` thực tế + `registry.json` cho `Linear Regression`, `ARIMA(5,1,0)`, `LSTM`, `1D-CNN` ở $H \in \{1, 5, 7\}$).
 - **4 Notebooks chuyên biệt**: `01_eda.ipynb`, `02_feature_engineering.ipynb`, `03_modeling.ipynb` ($H=1$), `04_multi_step_extension.ipynb` ($H=5, 7$).
 - **Thực nghiệm Bổ sung & Chẩn đoán (Extensions)**:
+  - **Đối chứng 3 Case Đầu vào**: `1F log_return` vs `4F I(0)` vs `1F Close gốc C` (`input_ablation_results.csv`, `ctr_input_ablation_comparison.png`).
   - **So sánh Direct vs. Recursive ("4 cũ + 1 mới")**: Đối chiếu chiến lược đa bước trực tiếp ($H=5, 7$) với đệ quy dùng mô hình $H=1$ (`multistep_direct_vs_recursive.csv`).
   - **CPU Resource Benchmark**: Đo thời gian huấn luyện, độ trễ suy luận (ms/sample), dung lượng model và bộ nhớ RAM trên CPU (`model_benchmark_resources.csv`).
-  - **Learning Curves (Train vs. Validation Loss)**: Theo dõi đường cong hội tụ Huber Loss qua các epoch cho `LSTM` và `1D-CNN` ở cả $H=1$ và $H=5, 7$ (`learning_curves_history.csv`).
+  - **Learning Curves & Heatmaps Đa bước `H=5, 7`**: Theo dõi Huber Loss qua 20 epochs (`learning_curves_history.csv`), Performance Heatmap $R^2$ theo Fold & `TH1/TH2` cho đủ $H \in \{1, 5, 7\}$ (`h1/h5/h7_cv_heatmap_summary.png`) và Kiểm chứng Siêu tham số trên Validation `866..1051` (`ctr_val_hyperparam_audit.png`).
 - **Ứng dụng Web Streamlit (`app.py`)**:
   - Tab 1: **Live Forecast & Biểu đồ Nến Nhật ($L=5 \to H \in \{1,5,7\}$)** — nạp 5 phiên mới nhất từ `data/raw/CTR.VN.csv`, tùy chọn cập nhật dữ liệu mới từ `yfinance`, hiển thị Candlestick + MA20/MA50 + Rangeslider, hoặc chỉnh sửa 5 mức giá đóng cửa đầu vào để suy luận thời gian thực từ checkpoint thật.
   - Tab 2: **Backtest trên Holdout Test** — chọn mô hình, chân trời ($H=1,5,7$), chiến lược/nhánh CV, kéo chọn origin kiểm thử để xem trực tiếp cửa sổ lookback $L=5$ ngày + đường giá Actual vs Predicted và chỉ số sai số VND.
   - Tab 3: **Benchmark, Learning Curves & Phân Tích Dữ Liệu** — bảng metric định lượng, so sánh Expanding vs Rolling CV, Direct vs Recursive, CPU Resource Benchmark, Learning Curves và biểu đồ EDA xuất bản.
-- **Báo cáo HTML (`report/index.html`, `report/walkthrough.html`)**: Tổng hợp trọn vẹn số liệu thực đo và biểu đồ sạch, 0 emoji, 0 mô hình cũ.
+- **Báo cáo HTML & Slide Thuyết trình (`report/`)**: Báo cáo kỹ thuật tương tác (`report/index.html`, `report/walkthrough.html` ưu tiên biểu đồ trước & thu gọn bảng chi tiết) và bộ Slide 5 phút (`report/presentation_5min.html`, `report/presentation_5min.pdf`).
 
 ---
 

@@ -74,7 +74,8 @@ Tài liệu sống duy nhất theo dõi bài toán, đặc tả phương pháp, 
 ### 3.1. Kết quả EDA & Kiểm định Tính Dừng trên Train (`CTR.VN`, 866 phiên)
 - **Kiểm định ADF**: Giá đóng cửa thô `Close` cho `stat = -1.252, p = 0.6510` (không dừng $I(1)$); sai phân bậc 1 `diff1` cho `stat = -27.497, p < 0.0001` (dừng mạnh $I(0)$).
 - **Biểu đồ EDA xuất bản**: [ctr_eda_price_ma20_logreturn.png](outputs/published/plots/ctr_eda_price_ma20_logreturn.png), [ctr_eda_seasonal_pacf.png](outputs/published/plots/ctr_eda_seasonal_pacf.png).
-- **Kiểm toán 4 Đặc trưng Rút gọn**: Loại bỏ `intraday_body` và `rsi_14_norm` (đa cộng tuyến cao), giữ 4 đặc trưng độc lập (`log_return`, `intraday_spread`, `volume_ratio`, `trend_dist_ma20`) trực quan hóa tại [ctr_feat_correlation_heatmap.png](outputs/published/plots/ctr_feat_correlation_heatmap.png) và [ctr_feat_dynamics_4metrics.png](outputs/published/plots/ctr_feat_dynamics_4metrics.png).
+- **Kiểm toán Đa cộng tuyến (Ma trận chung OHLCV + 4 Đặc trưng $I(0)$)**: [ctr_ohlcv_correlation_heatmap.png](outputs/published/plots/ctr_ohlcv_correlation_heatmap.png) hợp nhất cả 5 cột OHLCV và 4 đặc trưng $I(0)$ trên cùng ma trận 9×9 — góc trên trái `Open, High, Low, Close` đa cộng tuyến `~1.00`, trong khi 4 đặc trưng $I(0)$ (`log_return`, `intraday_spread`, `volume_ratio`, `trend_dist_ma20`) trực giao (`|r| ≤ 0.45`).
+- **Đối chứng 3 Case Đầu vào (`1F log_return` vs `4F I(0)` vs `1F Close gốc C`)**: Lưu đầy đủ tại [input_ablation_results.csv](outputs/published/input_ablation_results.csv) và [ctr_input_ablation_comparison.png](outputs/published/plots/ctr_input_ablation_comparison.png). Cho thấy `1F log_return (input_dim=1)` ổn định nhất ở cả $H=1, 5, 7$ (`LSTM H=5 R²=0.757`, `H=7 R²=0.662`), trong khi `4F` tụt ở $H=7$ (`LSTM R²=0.428`) và `Close gốc C (MinMaxScaler)` tụt xuống `-0.182` do tính không dừng $I(1)$ và OOD shift.
 
 ### 3.2. Thực nghiệm Đơn bước Thuần túy ($H = 1$, $L = 5$, Case Split 1: 70/15/15)
 Đo lường trên 187 phiên Holdout Test (`2026-03-05` $\to$ `2026-11-20`, nguồn `outputs/published/h1_single_step_results.csv`):
@@ -111,7 +112,7 @@ Tài liệu sống duy nhất theo dõi bài toán, đặc tả phương pháp, 
 
 **Nhận xét then chốt về TH2 Warm Start & Fixed Rolling CV trên `CTR.VN`:**
 - Kế thừa trọng số **TH2 Warm Start** trên `Rolling CV` giúp **LSTM** giảm Holdout MAE từ `1,003.28 VND` xuống `887.94 VND` (-11.5%) và tăng $R^2$ lên `0.925`; đồng thời giúp **1D-CNN** giảm Holdout MAE từ `987.34 VND` xuống `903.70 VND` (-8.5%, $R^2 = 0.924$). Trên `Expanding CV`, TH2 cũng giúp LSTM giảm Holdout MAE từ `1,042.07 VND` xuống `926.99 VND`.
-- Biểu đồ Heatmap 4×8 & đối chiếu: [h1_cv_heatmap_summary.png](outputs/published/plots/h1_cv_heatmap_summary.png), [rolling_cv_heatmap_summary.png](outputs/published/plots/rolling_cv_heatmap_summary.png), [expanding_cv_th1_vs_th2_comparison.png](outputs/published/plots/expanding_cv_th1_vs_th2_comparison.png), [rolling_cv_th1_vs_th2_comparison.png](outputs/published/plots/rolling_cv_th1_vs_th2_comparison.png).
+- Biểu đồ Heatmap 4×8 & đối chiếu: [h1_cv_heatmap_summary.png](outputs/published/plots/h1_cv_heatmap_summary.png), [rolling_cv_heatmap_summary.png](outputs/published/plots/rolling_cv_heatmap_summary.png), [h5_cv_heatmap_summary.png](outputs/published/plots/h5_cv_heatmap_summary.png), [h7_cv_heatmap_summary.png](outputs/published/plots/h7_cv_heatmap_summary.png), [expanding_cv_th1_vs_th2_comparison.png](outputs/published/plots/expanding_cv_th1_vs_th2_comparison.png), [rolling_cv_th1_vs_th2_comparison.png](outputs/published/plots/rolling_cv_th1_vs_th2_comparison.png).
 
 ### 3.4. Mở rộng Đa bước ($H = 5$ & $H = 7$, Lookback $L = 5$)
 Nguồn `outputs/published/multistep_h5_h7_results.csv` và `outputs/published/multistep_step_by_step_metrics.csv`:
@@ -159,6 +160,21 @@ Nguồn `outputs/published/multistep_h5_h7_results.csv` và `outputs/published/m
   2. **Vì sao `Recursive H=7` của DL lại kém ARIMA về RMSE/MAE ở `L=5`?**: Đầu vào 5 giá tương ứng chỉ còn `4` điểm `log_return` — quá ngắn cho lớp `Conv1d + MaxPool1d(2)` của `1D-CNN` nên khi lặp 7 vòng sai số cộng dồn mạnh; trong khi `ARIMA(5,1,0)` tiến về đường đi ngang thận trọng quanh mức giá gốc nên ít bị `RMSE` phạt trước các phiên biến động $\pm 7\%$ trên `CTR.VN`, dù `LSTM Recursive` vẫn giữ được khả năng bắt hướng đi cao nhất (`DA = 57.93%`).
   3. **Khuyến nghị triển khai đa bước**: Với cửa sổ ngắn `L=5` trên cổ phiếu Việt Nam, dùng **`LSTM Direct`** tối ưu cho chân trời dài (`H=7`), còn muốn **`Recursive`** phát huy hết lợi thế phi tuyến cần cửa sổ nhìn lại dài hơn (`L=20–30`).
 - Nguồn xuất bản: [multistep_direct_vs_recursive.csv](outputs/published/multistep_direct_vs_recursive.csv) và [multistep_direct_vs_recursive_comparison.png](outputs/published/plots/multistep_direct_vs_recursive_comparison.png).
+
+#### 3.4.2. Kế hoạch & Kết quả Kiểm chứng Siêu tham số trên Validation (`866..1051`, Sạch Leakage)
+- **Không gian dò sạch (chỉ đánh giá trên Validation `866..1051`, không chạm Holdout Test)**:
+  - Kiến trúc: `hidden_dim` (`LSTM`) / `channels` (`1D-CNN`) $\in \{16, 32, 64\}$, `num_layers=2`, `dropout=0.1`.
+  - Tối ưu hóa: `AdamW`, `HuberLoss`, `CosineAnnealingLR`, `lr ∈ {0.001, 0.002, 0.005}`, `weight_decay ∈ {0.0, 1e-4}`, `epochs ∈ {20, 35}`.
+- **Kết quả thực đo trên Validation (`866..1051`)**:
+
+| Chân Trời | Mô Hình | Cấu Hình Tốt Nhất trên Val | Val $R^2$ | Val MAE (VND) | Ghi Chú |
+| :---: | :--- | :--- | :---: | :---: | :--- |
+| **H=5** | `ARIMA(5,1,0)` | `order=(5,1,0)` (Baseline) | `0.6770` | `1,978.9` | Mốc tuyến tính trên Val |
+| **H=5** | `LSTM` | `hidden=32, lr=0.005, wd=0.0, epochs=20` | `0.6727` | `2,006.6` | **Trùng khớp cấu hình mặc định** |
+| **H=5** | `1D-CNN` | `channels=32, lr=0.005, wd=1e-4, epochs=35` | `0.6719` | `2,025.7` | Gần tương đương cấu hình mặc định `20 ep` |
+| **H=7** | `ARIMA(5,1,0)` | `order=(5,1,0)` (Baseline) | `0.5640` | `2,296.1` | Mốc tuyến tính trên Val |
+| **H=7** | `LSTM` | `hidden=32, lr=0.005, wd=1e-4, epochs=20` | `0.5583` | `2,327.0` | **Trùng khớp cấu hình mặc định** |
+| **H=7** | `1D-CNN` | `channels=16, lr=0.005, wd=1e-4, epochs=35` | `0.5417` | `2,385.9` | Đạt ngưỡng trần của chuỗi ngắn $L=5$ |
 
 ### 3.5. Hiệu năng Tính toán, Độ trễ 1 lần Lan truyền & Tiêu thụ Tài nguyên (`CTR.VN`, `L = 5`)
 Đo thực nghiệm trực tiếp qua `scripts/run_benchmark_resources.py` (môi trường kiểm chứng: **CPU 20 luồng logical** `Intel64 Family 6 Model 186 Stepping 2`, PyTorch `2.14.0+cpu` dùng `14` threads, RAM hệ thống `15.63 GB`, process RSS `545.5 MB`, `CUDA: False`). Toàn bộ số liệu từ `outputs/published/model_benchmark_resources.csv`:

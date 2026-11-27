@@ -1,0 +1,19 @@
+Horizon,Case Đầu Vào,Mô Hình,RMSE,MAE,MAPE (%),R2,DA (%)
+H=1,1F: log_return (input_dim=1),LSTM,1230.696,892.852,1.22,0.925,48.66
+H=1,1F: log_return (input_dim=1),1D-CNN,1360.007,1052.456,1.45,0.908,37.43
+H=1,4F: 4 Đặc trưng I(0) (input_dim=4),LSTM,1200.762,860.295,1.18,0.928,47.59
+H=1,4F: 4 Đặc trưng I(0) (input_dim=4),1D-CNN,1287.577,940.494,1.29,0.918,42.78
+H=1,1F: Close gốc C (MinMaxScaler),LSTM,1943.847,1377.785,1.88,0.812,48.13
+H=1,1F: Close gốc C (MinMaxScaler),1D-CNN,2139.291,1782.961,2.42,0.772,40.64
+H=5,1F: log_return (input_dim=1),LSTM,2088.332,1504.644,2.07,0.757,50.38
+H=5,1F: log_return (input_dim=1),1D-CNN,2207.799,1668.643,2.3,0.729,38.14
+H=5,4F: 4 Đặc trưng I(0) (input_dim=4),LSTM,2498.238,1854.253,2.55,0.653,43.93
+H=5,4F: 4 Đặc trưng I(0) (input_dim=4),1D-CNN,2205.103,1653.767,2.28,0.729,43.83
+H=5,1F: Close gốc C (MinMaxScaler),LSTM,3481.453,2935.227,4.08,0.325,36.61
+H=5,1F: Close gốc C (MinMaxScaler),1D-CNN,2221.677,1636.751,2.27,0.725,49.73
+H=7,1F: log_return (input_dim=1),LSTM,2401.982,1729.465,2.38,0.662,51.3
+H=7,1F: log_return (input_dim=1),1D-CNN,2430.687,1712.436,2.34,0.654,56.91
+H=7,4F: 4 Đặc trưng I(0) (input_dim=4),LSTM,3127.932,2343.487,3.23,0.428,37.02
+H=7,4F: 4 Đặc trưng I(0) (input_dim=4),1D-CNN,2603.773,1815.153,2.48,0.603,52.57
+H=7,1F: Close gốc C (MinMaxScaler),LSTM,4495.476,3927.48,5.44,-0.182,37.41
+H=7,1F: Close gốc C (MinMaxScaler),1D-CNN,2797.425,2098.841,2.85,0.542,54.62
