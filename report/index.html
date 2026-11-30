@@ -638,15 +638,15 @@
 </figure>
         <figure class="image-card">
   <div class="image-card-img-wrap">
-    <img alt="Hình 4.4: Đường Cong Học Tập (Train vs Validation HuberLoss) Tại H=1 (LSTM &amp; 1D-CNN)" loading="lazy" src="../outputs/published/plots/h1_learning_curves.png"/>
+    <img alt="Hình 4.4: Đường Cong Học Tập H=1 — Expanding CV (main) vs Fixed Rolling CV (rolling) · Fold 3" loading="lazy" src="../outputs/published/plots/h1_learning_curves.png"/>
     <div class="zoom-hint">Nhấp để phóng to</div>
   </div>
   <figcaption>
     <div class="image-card-title-row">
-      <span class="image-card-title">Hình 4.4: Đường Cong Học Tập (Train vs Validation HuberLoss) Tại H=1 (LSTM &amp; 1D-CNN)</span>
-      <span class="badge badge-info">03_modeling.ipynb • Learning Curves (20 Epochs)</span>
+      <span class="image-card-title">Hình 4.4: Đường Cong Học Tập H=1 — Expanding CV (main) vs Fixed Rolling CV (rolling) · Fold 3</span>
+      <span class="badge badge-info">Expanding &amp; Rolling CV • Learning Curves (20 Epochs)</span>
     </div>
-    <div class="image-card-takeaway">LSTM hội tụ sớm và ổn định (Best Val Epoch 4: 0.000210); 1D-CNN giảm dốc từ 0.020759 xuống 0.000350 (Train) / 0.000233 (Val) ở Epoch 20, không xuất hiện overfitting.</div>
+    <div class="image-card-takeaway">Đối chiếu trên cùng Val 900..1051: Expanding (0..900) đạt Best Val 0.000226 (LSTM, Ep16) và 0.000220 (1D-CNN, Ep17); Rolling (300..900) đạt Best Val 0.000227 (LSTM, Ep13) và 0.000232 (1D-CNN, Ep18), không có dấu hiệu overfitting.</div>
     <div class="image-card-footer">
       <span>outputs/published/plots/h1_learning_curves.png</span>
       <span>HuberLoss • Log-Return Space</span>
@@ -1710,15 +1710,15 @@
 </figure>
         <figure class="image-card">
   <div class="image-card-img-wrap">
-    <img alt="Hình 6.5: Đường Cong Học Tập Đa Bước H=5 &amp; H=7 (LSTM &amp; 1D-CNN, 20 Epochs)" loading="lazy" src="../outputs/published/plots/multistep_learning_curves.png"/>
+    <img alt="Hình 6.5: Đường Cong Học Tập Đa Bước H=5 &amp; H=7 — Expanding CV vs Fixed Rolling CV (Fold 3)" loading="lazy" src="../outputs/published/plots/multistep_learning_curves.png"/>
     <div class="zoom-hint">Nhấp để phóng to</div>
   </div>
   <figcaption>
     <div class="image-card-title-row">
-      <span class="image-card-title">Hình 6.5: Đường Cong Học Tập Đa Bước H=5 &amp; H=7 (LSTM &amp; 1D-CNN, 20 Epochs)</span>
-      <span class="badge badge-info">04_multi_step_extension.ipynb • Learning Curves</span>
+      <span class="image-card-title">Hình 6.5: Đường Cong Học Tập Đa Bước H=5 &amp; H=7 — Expanding CV vs Fixed Rolling CV (Fold 3)</span>
+      <span class="badge badge-info">Expanding &amp; Rolling CV • Learning Curves (20 Epochs)</span>
     </div>
-    <div class="image-card-takeaway">Theo dõi Train vs Validation HuberLoss trên không gian Log-Return: H=5 đạt Best Val 0.000665 (LSTM, Ep 19) và 0.000681 (1D-CNN, Ep 20); H=7 đạt 0.000895 (LSTM, Ep 4) và 0.000909 (1D-CNN, Ep 16).</div>
+    <div class="image-card-takeaway">Trên cùng Val 900..1051: H=5 đạt Best Val 0.000726 (LSTM Exp/Roll) và 0.000731 / 0.000749 (1D-CNN Exp/Roll); H=7 đạt Best Val 0.000988 (LSTM Exp/Roll) và 0.001013 / 0.001005 (1D-CNN Exp/Roll).</div>
     <div class="image-card-footer">
       <span>outputs/published/plots/multistep_learning_curves.png</span>
       <span>outputs/published/learning_curves_history.csv</span>

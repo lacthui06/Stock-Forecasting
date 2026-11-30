@@ -85,16 +85,83 @@ st.markdown(
 )
 
 
+REQ_OHLCV_COLS = ["Open", "High", "Low", "Close", "Volume"]
+
+
+def _to_vn_naive_index(index: Any) -> pd.DatetimeIndex:
+    """Convert DatetimeIndex-like object to timezone-naive Asia/Ho_Chi_Minh timestamps."""
+    idx = pd.to_datetime(index)
+    if idx.tz is not None:
+        idx = idx.tz_convert("Asia/Ho_Chi_Minh").tz_localize(None)
+    return idx
+
+
 def _normalize_price_df(df: pd.DataFrame) -> pd.DataFrame:
     out = df.copy()
-    idx = pd.to_datetime(out.index)
-    if idx.tz is not None:
-        idx = idx.tz_localize(None)
-    out.index = idx.normalize()
+    if isinstance(out.columns, pd.MultiIndex):
+        out.columns = out.columns.get_level_values(0)
+    out.index = _to_vn_naive_index(out.index).normalize()
     out.index.name = "Date"
     out = out[~out.index.duplicated(keep="last")].sort_index()
-    req = ["Open", "High", "Low", "Close", "Volume"]
-    return out.dropna(subset=req)
+    return out.dropna(subset=REQ_OHLCV_COLS)
+
+
+def aggregate_intraday_to_daily(intraday_df: Optional[pd.DataFrame]) -> pd.DataFrame:
+    """Aggregate intraday OHLCV bars (e.g. 1h) into daily sessions filtered by positive Close and Volume."""
+    if intraday_df is None or intraday_df.empty:
+        return pd.DataFrame(columns=REQ_OHLCV_COLS)
+
+    work = intraday_df.copy()
+    if isinstance(work.columns, pd.MultiIndex):
+        work.columns = work.columns.get_level_values(0)
+    if any(col not in work.columns for col in REQ_OHLCV_COLS):
+        return pd.DataFrame(columns=REQ_OHLCV_COLS)
+
+    work = work[REQ_OHLCV_COLS].dropna(subset=REQ_OHLCV_COLS).copy()
+    if work.empty:
+        return pd.DataFrame(columns=REQ_OHLCV_COLS)
+
+    work.index = _to_vn_naive_index(work.index)
+    work = work.sort_index()
+    work = work[work["Close"] > 0]
+    if work.empty:
+        return pd.DataFrame(columns=REQ_OHLCV_COLS)
+
+    daily = work.groupby(work.index.normalize()).agg(
+        {"Open": "first", "High": "max", "Low": "min", "Close": "last", "Volume": "sum"}
+    )
+    daily.index.name = "Date"
+    return daily[(daily["Close"] > 0) & (daily["Volume"] > 0)].sort_index()
+
+
+def reconcile_live_daily_bars(
+    daily_df: Optional[pd.DataFrame],
+    intraday_df: Optional[pd.DataFrame] = None,
+) -> Tuple[pd.DataFrame, List[pd.Timestamp]]:
+    """Keep valid daily bars (Volume > 0) and recover lagged/missing trading days from intraday data."""
+    if daily_df is None or daily_df.empty:
+        valid_daily = pd.DataFrame(columns=REQ_OHLCV_COLS)
+    else:
+        norm_daily = _normalize_price_df(daily_df)
+        valid_daily = norm_daily[(norm_daily["Close"] > 0) & (norm_daily["Volume"] > 0)].copy()
+
+    intraday_daily = aggregate_intraday_to_daily(intraday_df)
+    if intraday_daily.empty:
+        return valid_daily, []
+
+    extra_days = intraday_daily.loc[~intraday_daily.index.isin(valid_daily.index), REQ_OHLCV_COLS]
+    if extra_days.empty:
+        return valid_daily, []
+
+    recovered_dates = list(extra_days.index)
+    if valid_daily.empty:
+        combined = extra_days.sort_index()
+    else:
+        # Align columns when appending synthesized daily OHLCV rows onto full daily frame
+        aligned_extra = extra_days.reindex(columns=valid_daily.columns)
+        combined = pd.concat([valid_daily, aligned_extra]).sort_index()
+        combined = combined[~combined.index.duplicated(keep="last")]
+    return combined, recovered_dates
 
 
 @st.cache_data(show_spinner=False)
@@ -109,17 +176,36 @@ def load_ctr_data() -> pd.DataFrame:
 
 @st.cache_data(ttl=900, show_spinner=False)
 def load_live_ctr_data() -> Tuple[pd.DataFrame, str, Optional[str]]:
-    """Fetch real-time CTR.VN sessions via Yahoo Finance API and append cleanly onto local history."""
+    """Fetch real-time CTR.VN sessions via Yahoo Finance API with 1h intraday fallback for lagged daily bars."""
     base_df = load_ctr_data()
     try:
-        fresh = yf.Ticker(TICKER).history(period="3mo", interval="1d", auto_adjust=False)
-        if fresh is not None and not fresh.empty:
-            fresh_clean = _normalize_price_df(fresh)
-            # Filter out Yahoo Finance zero-volume / flat artifact bars on incoming live updates
-            fresh_clean = fresh_clean[(fresh_clean["Close"] > 0) & (fresh_clean["Volume"] > 0)]
+        ticker_obj = yf.Ticker(TICKER)
+        fresh_daily = ticker_obj.history(period="3mo", interval="1d", auto_adjust=False)
+        if fresh_daily is not None and not fresh_daily.empty:
+            daily_norm = _normalize_price_df(fresh_daily)
+            valid_daily = daily_norm[(daily_norm["Close"] > 0) & (daily_norm["Volume"] > 0)]
+            latest_vn_date = pd.Timestamp.now(tz="Asia/Ho_Chi_Minh").tz_localize(None).normalize()
+            needs_intraday_fallback = (
+                valid_daily.empty
+                or valid_daily.index[-1] < latest_vn_date
+                or bool((daily_norm[daily_norm.index >= base_df.index[-1]]["Volume"] <= 0).any())
+            )
+            fresh_intraday = None
+            if needs_intraday_fallback:
+                try:
+                    fresh_intraday = ticker_obj.history(period="1mo", interval="1h", auto_adjust=False)
+                except Exception:
+                    fresh_intraday = None
+
+            fresh_clean, recovered_dates = reconcile_live_daily_bars(fresh_daily, fresh_intraday)
             if not fresh_clean.empty:
-                merged = pd.concat([base_df, fresh_clean[fresh_clean.index >= base_df.index[-1]]])
+                recent_slice = fresh_clean[fresh_clean.index >= base_df.index[-1]]
+                recovered_recent = [d for d in recovered_dates if d >= base_df.index[-1]]
+                merged = pd.concat([base_df, recent_slice])
                 merged = merged[~merged.index.duplicated(keep="last")].sort_index()
+                if recovered_recent:
+                    rec_str = ", ".join(d.strftime("%Y-%m-%d") for d in recovered_recent)
+                    return merged, f"Yahoo Finance Live API ({TICKER} · bổ sung nến 1h: {rec_str})", None
                 return merged, f"Yahoo Finance Live API ({TICKER})", None
         return base_df, "Offline Snapshot (API trả về rỗng)", "Yahoo Finance API hiện chưa trả về dữ liệu mới."
     except Exception as exc:
@@ -788,7 +874,7 @@ def main() -> None:
     # ==========================================================
     with tab_live:
         st.markdown(
-            f'<div class="info-box">Tự động kéo dữ liệu mới nhất từ <strong>Yahoo Finance Live API ({TICKER})</strong> (cache 15 phút, tự lọc nhiễu Volume=0), khóa 5 phiên đóng cửa thực tế gần nhất (Lookback L=5) để dự báo {horizon} phiên tới theo cơ chế <strong>{mode_tag}</strong>, kèm khám phá Nến Nhật 5 năm.</div>',
+            f'<div class="info-box">Tự động kéo dữ liệu mới nhất từ <strong>Yahoo Finance Live API ({TICKER})</strong> (cache 15 phút, tự lọc ngày nghỉ Volume=0 và bổ sung nến 1h nếu feed ngày trễ), khóa 5 phiên đóng cửa thực tế gần nhất (Lookback L=5) để dự báo {horizon} phiên tới theo cơ chế <strong>{mode_tag}</strong>, kèm khám phá Nến Nhật 5 năm.</div>',
             unsafe_allow_html=True,
         )
 
@@ -1077,7 +1163,7 @@ def main() -> None:
     with tab_bench:
         st.subheader("Bảng Số Liệu Thực Đo Trên CTR.VN (Lookback L = 5)")
         df_h1 = load_published_csv("h1_single_step_results.csv")
-        df_exp = load_published_csv("expanding_cv_th1_th2_results.csv")
+        df_exp = load_published_csv("h1_cv_expanding_results.csv")
         df_roll = load_published_csv("rolling_cv_th1_th2_results.csv")
         df_ms = load_published_csv("multistep_h5_h7_results.csv")
         df_rec_cmp = load_published_csv("multistep_direct_vs_recursive.csv")
@@ -1131,14 +1217,14 @@ def main() -> None:
             "H=1 Single-Split: Quỹ đạo Holdout Test": PUB_DIR / "plots" / "h1_single_step_trajectories.png",
             "H=1 Single-Split: Scatter Plot Thực tế vs Dự báo": PUB_DIR / "plots" / "h1_scatter_actual_vs_predicted.png",
             "H=1 Single-Split: Phân phối Phần dư Sai số": PUB_DIR / "plots" / "h1_residual_distribution.png",
-            "H=1 Single-Split: Đường cong Học tập (Learning Curves)": PUB_DIR / "plots" / "h1_learning_curves.png",
+            "H=1 (Expanding vs Rolling CV · Fold 3): Đường cong Học tập (Learning Curves)": PUB_DIR / "plots" / "h1_learning_curves.png",
             "CV Branch main: Heatmap Expanding Window (TH1 & TH2)": PUB_DIR / "plots" / "h1_cv_heatmap_summary.png",
             "CV Branch rolling: Heatmap Fixed Rolling Window (TH1 & TH2)": PUB_DIR / "plots" / "rolling_cv_heatmap_summary.png",
             "Đa bước H=5 & H=7: Quỹ đạo so sánh": PUB_DIR / "plots" / "multistep_h5_vs_h7_trajectories.png",
             "Đa bước H=5 & H=7: Suy giảm R2 theo chân trời": PUB_DIR / "plots" / "multistep_r2_h5_vs_h7_comparison.png",
             "Đa bước H=5 & H=7: Lan truyền sai số h=1..7": PUB_DIR / "plots" / "multistep_error_progression_by_step.png",
             "Đa bước: Đối chiếu Direct vs Recursive (4 cũ + 1 mới)": PUB_DIR / "plots" / "multistep_direct_vs_recursive_comparison.png",
-            "Đa bước H=5 & H=7: Đường cong Học tập (Learning Curves)": PUB_DIR / "plots" / "multistep_learning_curves.png",
+            "Đa bước H=5 & H=7 (Expanding vs Rolling CV · Fold 3): Đường cong Học tập (Learning Curves)": PUB_DIR / "plots" / "multistep_learning_curves.png",
             "Benchmark Hiệu Năng Tính Toán & Tiêu Thụ Tài Nguyên (4 Mô Hình)": PUB_DIR / "plots" / "ctr_runtime_resource_benchmark.png",
         }
         chosen_plot = st.selectbox("Chọn biểu đồ cần xem chi tiết:", options=list(plot_catalog.keys()))

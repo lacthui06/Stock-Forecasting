@@ -29,7 +29,7 @@ Module quản lý môi trường tính toán, vòng lặp huấn luyện PyTorch
    - **`TH1` (Khởi tạo lạnh)**: Reset lại toàn bộ trọng số ở mỗi Fold (`epochs=20, lr=0.005, seed=42`).
    - **`TH2` (Khởi tạo ấm)**: Fold 1 train `20 epochs (lr=0.004, seed=101)`; từ Fold 2 $\to$ Fold 3 $\to$ Holdout Test nạp lại `state_dict` liền trước và fine-tune `12 epochs (lr=0.002)`.
 3. **Giám sát Hội tụ & Kiểm chứng Siêu tham số**:
-   - `scripts/generate_learning_curves.py` đo `Train` & `Val HuberLoss` trên `Single-Split` (`866 / 185`) để xác nhận không overfit trong `20 epochs`.
+   - `scripts/generate_learning_curves.py` đo `Train` & `Val HuberLoss` trên `Fold 3` của cả hai nhánh **Expanding CV (`0..900`)** và **Rolling CV (`300..900`)** (cùng `Val 900..1051`) để xác nhận không overfit trong `20 epochs`.
    - Lưới kiểm chứng Validation Audit (`ctr_val_hyperparam_audit.png`) trên `Val (866..1051)` xác nhận cấu hình mặc định `hidden_dim=32, lr=0.005, epochs=20` đạt tối ưu trên chuỗi ngắn `L = 5`.
 
 ### 3.2. Đầu Vào, Đầu Ra & Bản Đồ File (`src/training/`)
@@ -48,5 +48,5 @@ Module quản lý môi trường tính toán, vòng lặp huấn luyện PyTorch
 
 ## 4. Thảo Luận & Quyết Định Kỹ Thuật
 
-- **Vì sao ở bước Holdout Test của `Expanding`/`Rolling CV` không dùng `Early Stopping` trên `Val`?** Vì sau Fold 3, hai nhánh CV đã gộp `Train + Val (0..1051)` để tận dụng dữ liệu mới nhất trước khi dự báo Holdout Test `[1051..1238]`. Nếu dùng Holdout Test để canh Early Stopping sẽ vi phạm **Data Leakage**. Thay vào đó, cố định `20 epochs` đã được kiểm chứng không overfit thông qua Learning Curves trên `Single-Split`.
+- **Vì sao ở bước Holdout Test của `Expanding`/`Rolling CV` không dùng `Early Stopping` trên `Val`?** Vì sau Fold 3, hai nhánh CV đã gộp `Train + Val (0..1051)` để tận dụng dữ liệu mới nhất trước khi dự báo Holdout Test `[1051..1238]`. Nếu dùng Holdout Test để canh Early Stopping sẽ vi phạm **Data Leakage**. Thay vào đó, cố định `20 epochs` đã được kiểm chứng không overfit thông qua Learning Curves trên `Fold 3` của chính hai nhánh `Expanding CV` & `Rolling CV`.
 - **Vì sao dùng cấu hình gọn `32` thay vì auto-search lớn (`64/128`)?** Với `866` mẫu train và cửa sổ `L = 5 → 4 bước log_return`, mô hình kích thước lớn dễ học nhiễu; dò trên Validation chứng minh `hidden=32, lr=0.005, 20 epochs` đạt `Val R² = 0.6727 (H=5)` và `0.5583 (H=7)` ngang với `ARIMA(5,1,0)`.

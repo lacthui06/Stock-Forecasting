@@ -14,7 +14,7 @@ Tài liệu thiết kế kiến trúc và kỹ thuật triển khai hệ thống
 ### 1.2. Các lớp và trách nhiệm
 | Lớp | Package / Đường dẫn | Trách nhiệm chính | Phụ thuộc được phép | Phân cấp |
 |---|---|---|---|---|
-| **L5 Presentation** | `app.py`, `notebooks/`, `report/` | Ứng dụng Web Streamlit 3 Tab, 4 Notebooks, Báo cáo HTML & Slide PDF 5 phút | `L1–L4`, `outputs/published/` | Core + Ext |
+| **L5 Presentation** | `app.py`, `notebooks/`, `report/` | Ứng dụng Web Streamlit 3 Tab, 4 Notebooks, Báo cáo HTML/PDF & Slide PDF 5 phút | `L1–L4`, `outputs/published/` | Core + Ext |
 | **L4 Evaluation** | `src/evaluation/` | Tính 5 metrics VND (`metrics.py`), căn chỉnh ngày (`alignment.py`), xuất biểu đồ 200–300 DPI (`plots.py`) | `L0`, CSV/array dự báo (cấm import `L2`) | Core + Ext |
 | **L3 Inference** | `src/predict/` | Dự báo đơn bước `H=1`, Direct `H=5,7` & Recursive "4 cũ + 1 mới" (`forecaster.py`), backtest rolling-origin (`backtest.py`) | `L0–L2` | Core + Ext |
 | **L2 Modeling & Training** | `src/models/`, `src/training/` | 4 mô hình (`Linear Regression`, `ARIMA(5,1,0)`, `LSTMForecaster`, `CNN1DForecaster`); train `CTR.VN` (`20 epochs`, `Adam`, `HuberLoss`) & lưu checkpoint `.pt/.pkl/.json` | `L0–L1` | Core + Ext |
@@ -94,7 +94,7 @@ Stock-Forecasting/
 │       └── *.csv                       # Toàn bộ bảng số liệu đo đạc thực tế 100%
 ├── report/
 │   ├── index.html                      # Báo cáo kỹ thuật tổng hợp HTML (ưu tiên biểu đồ, bảng collapse)
-│   ├── walkthrough.html                # Bản sao đồng bộ báo cáo nghiệm thu
+│   ├── final_submission/                # Báo cáo PDF, nguồn LaTeX và công cụ biên dịch
 │   ├── presentation_5min.html          # Slide thuyết trình 5 phút (CTR.VN, DEFINE & DESIGN)
 │   └── presentation_5min.pdf           # Bản PDF xuất trực tiếp từ Slide 5 phút
 ├── scripts/                            # Toàn bộ scripts thực nghiệm, ablation, benchmark & build HTML

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Script xây dựng toàn bộ báo cáo HTML nghiệm thu kỹ thuật (report/index.html và report/walkthrough.html).
+Script xây dựng báo cáo HTML nghiệm thu kỹ thuật (report/index.html).
 Phản ánh trung thực 100% cấu hình hiện hành của dự án:
 - Cổ phiếu duy nhất: CTR.VN (Viettel Construction - Sàn HOSE, VND, ±7%/phiên, 1,238 phiên)
 - Lookback Window cố định: L = 5 phiên (1 tuần giao dịch trọn vẹn)
@@ -1000,9 +1000,9 @@ def main():
         ),
         "__IMG_H1_LC__": generate_image_card(
             "../outputs/published/plots/h1_learning_curves.png",
-            "Hình 4.4: Đường Cong Học Tập (Train vs Validation HuberLoss) Tại H=1 (LSTM & 1D-CNN)",
-            "03_modeling.ipynb • Learning Curves (20 Epochs)",
-            "LSTM hội tụ sớm và ổn định (Best Val Epoch 4: 0.000210); 1D-CNN giảm dốc từ 0.020759 xuống 0.000350 (Train) / 0.000233 (Val) ở Epoch 20, không xuất hiện overfitting.",
+            "Hình 4.4: Đường Cong Học Tập H=1 — Expanding CV (main) vs Fixed Rolling CV (rolling) · Fold 3",
+            "Expanding & Rolling CV • Learning Curves (20 Epochs)",
+            "Đối chiếu trên cùng Val 900..1051: Expanding (0..900) đạt Best Val 0.000226 (LSTM, Ep16) và 0.000220 (1D-CNN, Ep17); Rolling (300..900) đạt Best Val 0.000227 (LSTM, Ep13) và 0.000232 (1D-CNN, Ep18), không có dấu hiệu overfitting.",
             "outputs/published/plots/h1_learning_curves.png",
             "HuberLoss • Log-Return Space",
         ),
@@ -1088,9 +1088,9 @@ def main():
         ),
         "__IMG_MS_LC__": generate_image_card(
             "../outputs/published/plots/multistep_learning_curves.png",
-            "Hình 6.5: Đường Cong Học Tập Đa Bước H=5 & H=7 (LSTM & 1D-CNN, 20 Epochs)",
-            "04_multi_step_extension.ipynb • Learning Curves",
-            "Theo dõi Train vs Validation HuberLoss trên không gian Log-Return: H=5 đạt Best Val 0.000665 (LSTM, Ep 19) và 0.000681 (1D-CNN, Ep 20); H=7 đạt 0.000895 (LSTM, Ep 4) và 0.000909 (1D-CNN, Ep 16).",
+            "Hình 6.5: Đường Cong Học Tập Đa Bước H=5 & H=7 — Expanding CV vs Fixed Rolling CV (Fold 3)",
+            "Expanding & Rolling CV • Learning Curves (20 Epochs)",
+            "Trên cùng Val 900..1051: H=5 đạt Best Val 0.000726 (LSTM Exp/Roll) và 0.000731 / 0.000749 (1D-CNN Exp/Roll); H=7 đạt Best Val 0.000988 (LSTM Exp/Roll) và 0.001013 / 0.001005 (1D-CNN Exp/Roll).",
             "outputs/published/plots/multistep_learning_curves.png",
             "outputs/published/learning_curves_history.csv",
         ) + generate_image_card(
@@ -1116,10 +1116,7 @@ def main():
 
     with open("report/index.html", "w", encoding="utf-8") as f:
         f.write(html_content)
-    with open("report/walkthrough.html", "w", encoding="utf-8") as f:
-        f.write(html_content)
-
-    print("[OK] Successfully built report/index.html and report/walkthrough.html for CTR.VN (L=5)!")
+    print("[OK] Successfully built report/index.html for CTR.VN (L=5)!")
 
 
 if __name__ == "__main__":

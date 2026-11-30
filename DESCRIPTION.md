@@ -26,7 +26,7 @@
    - Bộ 4 Jupyter Notebooks chuyên biệt (`01_eda.ipynb`, `02_feature_engineering.ipynb`, `03_modeling.ipynb`, `04_multi_step_extension.ipynb`).
    - Trọng số mô hình đã huấn luyện thực tế tại `outputs/published/models/`.
    - Ứng dụng web tương tác **Streamlit (`app.py`)** phục vụ Backtest Holdout Test và Live Forecast 5 phiên gần nhất.
-   - Báo cáo kỹ thuật tổng hợp HTML (`report/index.html`, `report/walkthrough.html`) và tài liệu sống (`walkthrough.md`).
+   - Báo cáo kỹ thuật tổng hợp HTML (`report/index.html`) và tài liệu sống (`walkthrough.md`).
 9. Đánh giá:
    - **Chỉ số định lượng**: RMSE (VND), MAE (VND), MAPE (%), $R^2$ Score.
    - **Chỉ số xu hướng**: Directional Accuracy — DA (%).

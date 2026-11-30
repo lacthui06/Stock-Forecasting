@@ -55,6 +55,15 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
+def reuse_identical_artifact(path: Path, canonical_path: Path) -> Path:
+    """Reuse an identical fitted ARIMA object across horizons without losing registry entries."""
+    if path != canonical_path and canonical_path.is_file():
+        if sha256_file(path) == sha256_file(canonical_path):
+            path.unlink()
+            return canonical_path
+    return path
+
+
 def make_w(series: np.ndarray, lookback: int, horizon: int):
     X, Y = [], []
     for i in range(len(series) - lookback - horizon + 1):
@@ -110,6 +119,11 @@ def save_multistep_bundle(strategy_key: str, horizon: int, lr_mod, tr_m: float, 
 
     ar_path = out_dir / f"{strategy_key}_h{horizon}_arima.pkl"
     arima_mod.results.save(str(ar_path))
+    if horizon == 7:
+        ar_path = reuse_identical_artifact(
+            ar_path,
+            out_dir / f"{strategy_key}_h5_arima.pkl",
+        )
     bundle["ARIMA(5,1,0)"] = {
         "path": str(ar_path.as_posix()),
         "order": list(arima_mod.order),

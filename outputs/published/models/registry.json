@@ -68,11 +68,11 @@
   },
   "expanding_th2_h1": {
     "Linear Regression": {
-      "path": "outputs/published/models/expanding_th2_h1_linear_regression.json",
+      "path": "outputs/published/models/expanding_th1_h1_linear_regression.json",
       "sha256": "c95edde80941b52b485010ea5ed7037c37941832af9623f43ac03c2c123851c5"
     },
     "ARIMA(5,1,0)": {
-      "path": "outputs/published/models/expanding_th2_h1_arima.pkl",
+      "path": "outputs/published/models/expanding_th1_h1_arima.pkl",
       "order": [
         5,
         1,
@@ -134,11 +134,11 @@
   },
   "rolling_th2_h1": {
     "Linear Regression": {
-      "path": "outputs/published/models/rolling_th2_h1_linear_regression.json",
+      "path": "outputs/published/models/rolling_th1_h1_linear_regression.json",
       "sha256": "d688a090fe868bdc5021a5ca1f232d1fa1b523bb30eaaa564214aa78da38fead"
     },
     "ARIMA(5,1,0)": {
-      "path": "outputs/published/models/rolling_th2_h1_arima.pkl",
+      "path": "outputs/published/models/rolling_th1_h1_arima.pkl",
       "order": [
         5,
         1,
@@ -263,7 +263,7 @@
       "sha256": "d12c81ecfbab37f7a8f18b0021fd0203896e1caaeaad7af8cb107414e4cb52ab"
     },
     "ARIMA(5,1,0)": {
-      "path": "outputs/published/models/single_split_h7_arima.pkl",
+      "path": "outputs/published/models/single_split_h5_arima.pkl",
       "order": [
         5,
         1,
@@ -297,7 +297,7 @@
       "sha256": "0a923754fc9d08029e06bef74a487bcadedfa3ecde6da7d17c4d297a9eafc1f7"
     },
     "ARIMA(5,1,0)": {
-      "path": "outputs/published/models/expanding_th1_h7_arima.pkl",
+      "path": "outputs/published/models/expanding_th1_h5_arima.pkl",
       "order": [
         5,
         1,
@@ -326,7 +326,7 @@
       "sha256": "eafa6f651a0f5aad6c49a94354efb89ecf69143e5aa978bb5e6c93bae71bf994"
     },
     "ARIMA(5,1,0)": {
-      "path": "outputs/published/models/rolling_th1_h7_arima.pkl",
+      "path": "outputs/published/models/rolling_th1_h5_arima.pkl",
       "order": [
         5,
         1,

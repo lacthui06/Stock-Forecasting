@@ -1,0 +1,135 @@
+\newcommand{\wfFigure}[3]{%
+\begin{figure}[H]
+\centering
+#1
+\caption{#2}
+\label{#3}
+\end{figure}
+}
+
+\newcommand{\wfSplitTimeline}{%
+\subsubsection{Single split theo thời gian}
+\wfFigure{\includegraphics[width=0.94\textwidth,height=0.54\textheight,keepaspectratio]{eda_split_timeline.png}}{Phân chia 1.238 phiên theo thời gian cho single split.}{fig:workflow-split-timeline}
+\noindent\textbf{Diễn giải.} Train có 866 phiên, Validation 185 phiên và Holdout Test 187 phiên nối tiếp theo ngày. Holdout nằm ở đoạn cuối để mô phỏng dự báo tương lai; các cửa sổ đầu tiên của Test có thể dùng lịch sử trước ranh giới làm đầu vào, nhưng nhãn vẫn thuộc giai đoạn Test.\par
+\clearpage
+}
+
+\newcommand{\wfEdaFigures}{%
+\subsubsection{Tính dừng, phân phối và phụ thuộc theo thời gian}
+\wfFigure{\includegraphics[width=0.94\textwidth,height=0.55\textheight,keepaspectratio]{eda_train_series_and_diff.png}}{Giá đóng cửa và sai phân bậc nhất trên tập Train.}{fig:workflow-eda-diff}
+\noindent\textbf{Diễn giải.} Giá đóng cửa có xu hướng theo chế độ thị trường, còn sai phân tập trung quanh mức 0 hơn. ADF trên Close cho $p=0{,}651$ chưa bác bỏ nghiệm đơn vị; sai phân bậc nhất cho $p<0{,}001$. Đây là bằng chứng ủng hộ khảo sát chuỗi biến đổi, không phải bảo đảm mọi mô hình trên sai phân sẽ tốt hơn.\par
+\clearpage
+\wfFigure{\includegraphics[width=0.88\textwidth,height=0.55\textheight,keepaspectratio]{eda_distribution.png}}{Phân phối giá đóng cửa và biến động theo ngày trên Train.}{fig:workflow-eda-distribution}
+\noindent\textbf{Diễn giải.} Mức giá trải qua nhiều vùng giá khác nhau, nên phân phối gộp không nên được đọc như một phân phối chuẩn quanh một mức cố định. Biến động ngày tập trung gần 0 nhưng có đuôi; vì vậy MAE, RMSE và phân tích phần dư bổ sung thông tin mà một biểu đồ giá đơn thuần không cho thấy.\par
+\clearpage
+\wfFigure{\includegraphics[width=0.94\textwidth,height=0.55\textheight,keepaspectratio]{eda_acf_pacf.png}}{ACF và PACF của chuỗi biến động trên Train.}{fig:workflow-eda-acf-pacf}
+\noindent\textbf{Diễn giải.} Tự tương quan tập trung nhiều hơn ở các độ trễ ngắn. PACF giúp khảo sát mức phụ thuộc cục bộ, nhưng không chứng minh cửa sổ $L=5$ là tối ưu; $L=5$ được giữ cố định để đáp ứng thiết kế và so sánh công bằng giữa các mô hình.\par
+\clearpage
+\wfFigure{\includegraphics[width=0.90\textwidth,height=0.55\textheight,keepaspectratio]{eda_lag_scatter.png}}{Quan hệ giữa giá và các độ trễ trên Train.}{fig:workflow-eda-lag-scatter}
+\noindent\textbf{Diễn giải.} Các điểm ở độ trễ của mức giá bám sát nhau một phần vì giá có xu hướng và tính liên tục. Đồ thị này mô tả cấu trúc chuỗi, không tự chứng minh rằng dùng mức giá trễ sẽ dự báo tốt hơn log-return.\par
+\clearpage
+\wfFigure{\includegraphics[width=0.94\textwidth,height=0.55\textheight,keepaspectratio]{eda_price_volume_ma.png}}{Giá, đường trung bình động và khối lượng giao dịch.}{fig:workflow-eda-price-volume}
+\noindent\textbf{Diễn giải.} MA20 làm rõ xu hướng ngắn hạn, còn khối lượng thay đổi theo từng giai đoạn. Đây là quan sát mô tả phục vụ thiết kế đặc trưng; biểu đồ không xác lập quan hệ nhân quả giữa khối lượng và giá.\par
+\clearpage
+\wfFigure{\includegraphics[width=0.94\textwidth,height=0.55\textheight,keepaspectratio]{eda_rolling_volatility.png}}{Biến động lăn theo các cửa sổ 20 và 60 phiên.}{fig:workflow-eda-volatility}
+\noindent\textbf{Diễn giải.} Độ biến động không giữ một mức cố định trong toàn bộ snapshot mà có các giai đoạn tăng giảm. Điều này giúp giải thích vì sao một điểm số gộp trên Holdout cần được đọc cùng đồ thị theo thời gian và kết quả qua từng fold.\par
+\clearpage
+\wfFigure{\includegraphics[width=0.90\textwidth,height=0.55\textheight,keepaspectratio]{eda_calendar_effects.png}}{Phân phối biến động theo thứ trong tuần và tháng trong năm.}{fig:workflow-eda-calendar}
+\noindent\textbf{Diễn giải.} Các nhóm cho thấy độ phân tán khác nhau, nhưng 866 phiên trên một mã chưa đủ để kết luận có hiệu ứng lịch ổn định. Báo cáo dùng hình này như một bước khám phá, không biến khác biệt quan sát được thành quy luật dự báo.\par
+\clearpage
+\wfFigure{\includegraphics[width=0.94\textwidth,height=0.55\textheight,keepaspectratio]{eda_decomposition.png}}{Phân rã chuỗi thành xu hướng, mùa vụ và phần dư.}{fig:workflow-eda-decomposition}
+\noindent\textbf{Diễn giải.} Thành phần mùa vụ phụ thuộc chu kỳ phân rã được đặt trước, ở đây là năm phiên giao dịch. Kết quả giúp nhìn cấu trúc giả định của chuỗi; nó không xác nhận mùa vụ sẽ lặp lại ngoài mẫu.\par
+\clearpage
+}
+
+\newcommand{\wfFeatureFigures}{%
+\subsubsection{Rút gọn đặc trưng và kiểm tra đầu vào}
+\wfFigure{\includegraphics[width=0.92\textwidth,height=0.56\textheight,keepaspectratio]{ctr_feat_correlation_heatmap.png}}{Tương quan trước và sau khi rút gọn bộ đặc trưng.}{fig:workflow-feature-correlation}
+\noindent\textbf{Diễn giải.} Các biến OHLC cùng mô tả mức giá nên có tương quan rất cao. Ở bộ ứng viên rộng hơn, một số cặp như log-return/intraday-body và RSI/trend-distance cũng tương quan mạnh; bước rút gọn giữ lại bốn biến ít trùng thông tin hơn, nhưng không làm chúng độc lập tuyệt đối.\par
+\clearpage
+\wfFigure{\includegraphics[width=0.94\textwidth,height=0.58\textheight,keepaspectratio]{ctr_feat_dynamics_4metrics.png}}{Diễn biến theo thời gian của bốn đặc trưng được giữ lại.}{fig:workflow-feature-dynamics}
+\noindent\textbf{Diễn giải.} Log-return, biên độ trong ngày, tỷ lệ khối lượng và khoảng cách tới MA20 có thang đo và nhịp biến động khác nhau. Bộ đặc trưng được chuẩn hóa bằng scaler fit trên Train; phần hình cho thấy dữ liệu nào được giữ lại, không phải mức độ quan trọng mà mạng đã học.\par
+\clearpage
+}
+
+\newcommand{\wfWindowFigure}{%
+\subsubsection{Cửa sổ đầu vào và đầu ra}
+\wfFigure{\includegraphics[width=0.94\textwidth,height=0.56\textheight,keepaspectratio]{eda_sliding_window_diagram.png}}{Ánh xạ cửa sổ $L=5$ sang các chân trời $H=1$, $H=5$ và $H=7$.}{fig:workflow-window}
+\noindent\textbf{Diễn giải.} Năm mức giá lịch sử tạo bốn log-return liên tiếp cho nhánh học sâu, có tensor đầu vào $(B,4,1)$; mô hình trả về một hoặc nhiều bước tùy $H$. Cùng một cửa sổ được giữ cố định trong các thí nghiệm để tách ảnh hưởng của chân trời khỏi ảnh hưởng của lookback.\par
+\clearpage
+}
+
+\newcommand{\wfCvDesignFigures}{%
+\subsubsection{Hai giao thức walk-forward}
+\wfFigure{\includegraphics[width=0.94\textwidth,height=0.56\textheight,keepaspectratio]{expanding_folds_timeline.png}}{Các fold của Expanding Window CV.}{fig:workflow-expanding-timeline}
+\noindent\textbf{Diễn giải.} Train tăng từ các khoảng 0--600 đến 0--900; mỗi Validation tiếp theo kiểm tra một giai đoạn mới hơn. Holdout được giữ sau vùng phát triển và không tham gia tạo các fold.\par
+\clearpage
+\wfFigure{\includegraphics[width=0.94\textwidth,height=0.56\textheight,keepaspectratio]{rolling_folds_ziczac_timeline.png}}{Các fold của Fixed Rolling Window CV với cửa sổ Train 600 phiên.}{fig:workflow-rolling-timeline}
+\noindent\textbf{Diễn giải.} Rolling giữ độ dài Train ở 600 phiên và dịch cửa sổ về phía trước, nên dữ liệu xa hơn bị loại khỏi fit. So sánh với Expanding kiểm tra liệu thông tin cũ có còn hữu ích khi chuỗi đổi chế độ hay không.\par
+\clearpage
+}
+
+\newcommand{\wfHOneDiagnosticFigures}{%
+\subsubsection{Đọc sai số H=1 bên cạnh điểm số}
+\wfFigure{\includegraphics[width=0.94\textwidth,height=0.56\textheight,keepaspectratio]{h1_scatter_actual_vs_predicted.png}}{Giá dự báo và giá thực tế trên Holdout tại H=1.}{fig:workflow-h1-scatter}
+\noindent\textbf{Diễn giải.} Các điểm nằm gần đường chéo, phù hợp với $R^2$ cao trên mức giá. Mức giá có tính liên tục nên hình này cần đọc cùng Directional Accuracy; kết quả không cho phép suy ra mô hình dự báo đúng chiều trong phần lớn phiên.\par
+\clearpage
+\wfFigure{\includegraphics[width=0.94\textwidth,height=0.56\textheight,keepaspectratio]{h1_residual_distribution.png}}{Phân phối phần dư $e=y-\hat{y}$ tại H=1.}{fig:workflow-h1-residual}
+\noindent\textbf{Diễn giải.} Phần dư tập trung quanh 0 nhưng vẫn có các quan sát ở hai đuôi. Hình này bổ sung góc nhìn về độ lệch và các lỗi lớn; nó không thay thế MAE/RMSE hay kiểm định trên giai đoạn khác.\par
+\clearpage
+}
+
+\newcommand{\wfExpandingFigures}{%
+\subsubsection{Kết quả Expanding: TH1 và TH2}
+\wfFigure{\includegraphics[width=0.94\textwidth,height=0.56\textheight,keepaspectratio]{expanding_cv_th1_vs_th2_comparison.png}}{So sánh TH1 Cold Start và TH2 Warm Start trên Expanding CV.}{fig:workflow-expanding-strategy}
+\noindent\textbf{Diễn giải.} Trên Holdout, TH2 giảm MAE LSTM từ 1.042 xuống 927 VND, nhưng MAE CNN tăng nhẹ từ 894 lên 916 VND so với TH1. Warm start vì vậy không cải thiện đồng đều mọi mô hình và metric.\par
+\clearpage
+\wfFigure{\includegraphics[width=0.94\textwidth,height=0.56\textheight,keepaspectratio]{expanding_cv_holdout_trajectories.png}}{Quỹ đạo dự báo 80 phiên cuối của Expanding CV trên Holdout.}{fig:workflow-expanding-trajectory}
+\noindent\textbf{Diễn giải.} Đường dự báo cần được đọc ở các đoạn đổi hướng và biên độ biến động, không chỉ ở mức bám xu hướng chung. Các sai khác cục bộ giải thích vì sao điểm số trên toàn Holdout có thể gần nhau dù đường nhìn tổng thể khá sát.\par
+\clearpage
+}
+
+\newcommand{\wfRollingFigures}{%
+\subsubsection{Kết quả Rolling: độ nhạy với cửa sổ và khởi tạo}
+\wfFigure{\includegraphics[width=0.94\textwidth,height=0.56\textheight,keepaspectratio]{rolling_cv_heatmap_summary.png}}{Ma trận kết quả Rolling CV theo fold, mô hình và chiến lược.}{fig:workflow-rolling-heatmap}
+\noindent\textbf{Diễn giải.} TH2 trên Holdout đạt $R^2=0{,}925$ với LSTM và 0,924 với CNN, nhưng mức thay đổi giữa các fold cho thấy một điểm Holdout không mô tả hết độ ổn định theo thời gian.\par
+\clearpage
+\wfFigure{\includegraphics[width=0.94\textwidth,height=0.56\textheight,keepaspectratio]{rolling_cv_th1_vs_th2_comparison.png}}{So sánh TH1 Cold Start và TH2 Warm Start trên Rolling CV.}{fig:workflow-rolling-strategy}
+\noindent\textbf{Diễn giải.} So với TH1, TH2 giảm MAE Holdout của LSTM khoảng 11,5\% và CNN khoảng 8,5\%. Directional Accuracy không tăng tương ứng, nên kết luận về warm start phụ thuộc mục tiêu đánh giá.\par
+\clearpage
+\wfFigure{\includegraphics[width=0.94\textwidth,height=0.56\textheight,keepaspectratio]{rolling_cv_holdout_trajectories.png}}{Quỹ đạo dự báo 80 phiên cuối của Rolling CV trên Holdout.}{fig:workflow-rolling-trajectory}
+\noindent\textbf{Diễn giải.} Đồ thị thể hiện sai khác quanh các đoạn giảm và đảo chiều ở cuối Holdout. Rolling có thể thích nghi hơn với dữ liệu gần đây, nhưng không loại bỏ được độ trễ tại các điểm đổi hướng nhanh.\par
+\clearpage
+}
+
+\newcommand{\wfMultistepFigures}{%
+\subsubsection{Độ khó tăng theo chân trời}
+\wfFigure{\includegraphics[width=0.94\textwidth,height=0.56\textheight,keepaspectratio]{multistep_r2_h5_vs_h7_comparison.png}}{So sánh $R^2$ giữa H=5 và H=7 trên Holdout.}{fig:workflow-horizon-r2}
+\noindent\textbf{Diễn giải.} $R^2$ giảm khi tăng chân trời. Ở H=7, LSTM đạt 0,665, cao hơn ARIMA 0,660 và Linear Regression 0,655; khoảng cách nhỏ, vì vậy đây là lợi thế vừa phải trên snapshot hiện tại chứ chưa chứng minh ưu thế ổn định ngoài mẫu.\par
+\clearpage
+\wfFigure{\includegraphics[width=0.94\textwidth,height=0.56\textheight,keepaspectratio]{multistep_error_progression_by_step.png}}{MAE tại từng vị trí dự báo từ $h=1$ đến $h=7$.}{fig:workflow-step-error}
+\noindent\textbf{Diễn giải.} MAE tăng theo vị trí dự báo; ở các bước cuối, LSTM có đường tăng thấp hơn các mô hình còn lại trong kết quả này. Lưu ý MAE ở bước $h=7$ (2.305 VND với LSTM) là riêng điểm cuối, khác MAE H=7 gộp trên toàn bộ bảy đầu ra trong bảng chính (1.707 VND).\par
+\clearpage
+\wfFigure{\includegraphics[width=0.94\textwidth,height=0.56\textheight,keepaspectratio]{multistep_scatter_actual_vs_predicted.png}}{Scatter giá thực tế và dự báo tại H=5, H=7.}{fig:workflow-multistep-scatter}
+\noindent\textbf{Diễn giải.} Độ phân tán quanh đường chéo rộng hơn ở H=7. Đọc hình cùng với điểm số tổng hợp và đồ thị theo từng bước giúp phân biệt lỗi trung bình trên cả vector với sai số ở bước cuối.\par
+\clearpage
+\wfFigure{\includegraphics[width=0.94\textwidth,height=0.56\textheight,keepaspectratio]{h5_cv_heatmap_summary.png}}{Kết quả H=5 qua các fold của Expanding và Rolling CV.}{fig:workflow-h5-cv}
+\noindent\textbf{Diễn giải.} Hình tách các fold, giao thức và TH1/TH2 để tránh chọn một cấu hình chỉ từ Holdout. Khác biệt giữa các giai đoạn nhắc rằng thứ hạng mô hình phụ thuộc vùng thời gian được kiểm tra.\par
+\clearpage
+\wfFigure{\includegraphics[width=0.94\textwidth,height=0.56\textheight,keepaspectratio]{h7_cv_heatmap_summary.png}}{Kết quả H=7 qua các fold của Expanding và Rolling CV.}{fig:workflow-h7-cv}
+\noindent\textbf{Diễn giải.} Ở chân trời dài hơn, kết quả giữa các fold biến động rõ hơn. LSTM có kết quả Holdout tốt theo sai số giá, nhưng vẫn cần xem kết quả từng fold trước khi khái quát hóa.\par
+\clearpage
+}
+
+\newcommand{\wfTuningFigure}{%
+\subsubsection{Đối chiếu cấu hình trên Validation}
+\wfFigure{\includegraphics[width=0.94\textwidth,height=0.56\textheight,keepaspectratio]{ctr_val_hyperparam_audit.png}}{Đối chiếu cấu hình LSTM/CNN tốt nhất trên Validation với baseline ARIMA.}{fig:workflow-validation-audit}
+\noindent\textbf{Diễn giải.} H=5, cấu hình LSTM được chọn gần mốc ARIMA trên Validation; H=7, khoảng cách vẫn nhỏ. Vì hình dùng Validation, nó phù hợp để mô tả khâu chọn cấu hình; điểm Holdout ở phần sau mới dùng cho báo cáo hiệu năng cuối.\par
+\clearpage
+}
+
+\newcommand{\wfInputAblation}{%
+\wfFigure{\includegraphics[width=0.94\textwidth,height=0.58\textheight,keepaspectratio]{ctr_input_ablation_comparison.png}}{Đối chứng hậu kiểm ba cách biểu diễn đầu vào trên Holdout.}{fig:workflow-input-ablation}
+\noindent\textbf{Đọc kết quả có điều kiện.} Ở H=1, 4F nhỉnh hơn nhẹ so với 1F log-return; tại H=5 và H=7, 1F ổn định hơn, còn Close gốc giảm xuống $R^2=-0{,}182$ ở H=7. Đây là phân tích hậu kiểm: script fit trên Train rồi chấm trực tiếp Holdout, không dùng Validation để chọn đầu vào. Vì thế hình không phải bằng chứng chọn feature độc lập; các bảng kết quả chính trong báo cáo dùng 1F log-return.\par
+\clearpage
+}

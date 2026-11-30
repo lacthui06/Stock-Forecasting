@@ -89,9 +89,9 @@ Hệ thống cung cấp mã nguồn module hóa (`src/`), 4 Jupyter Notebooks ch
 5. **Modeling, Evaluation & Serving**: Huấn luyện đối đầu 4 mô hình, khôi phục giá VND, tính 5 metrics, lưu checkpoints thật vào `outputs/published/models/registry.json` và phục vụ trên `app.py`.
 
 ## 4.3. Dataset Splitting (3 Case Split × 2 Chiến lược)
-1. **Case Split 1 (Single-Split Chronological 70/15/15)**: Train `0..866`, Val `866..1051` (dùng đo Learning Curves & Validation Hyperparameter Audit), Holdout Test `1051..1238`.
-2. **Case Split 2 (Expanding Window Walk-Forward CV — Branch `main`)**: Development set `n_dev = 1051` chia 3 Fold lũy tiến (`0->600` val `600:750`, `0->750` val `750:900`, `0->900` val `900:1051`) và Holdout Test `0->1051` đánh giá trên `[1051:1238]`.
-3. **Case Split 3 (Fixed Rolling Window Walk-Forward CV — Branch `rolling`)**: Cửa sổ Train trượt cố định `600` phiên (`0->600` val `600:750`, `150->750` val `750:900`, `300->900` val `900:1051`, Holdout Test `451->1051` đánh giá trên `[1051:1238]`).
+1. **Case Split 1 (Single-Split Chronological 70/15/15)**: Train `0..866`, Val `866..1051` (dùng đo Validation Hyperparameter Audit), Holdout Test `1051..1238`.
+2. **Case Split 2 (Expanding Window Walk-Forward CV — Branch `main`)**: Development set `n_dev = 1051` chia 3 Fold lũy tiến (`0->600` val `600:750`, `0->750` val `750:900`, `0->900` val `900:1051` — cũng là mốc đo Learning Curves nhánh `main`) và Holdout Test `0->1051` đánh giá trên `[1051:1238]`.
+3. **Case Split 3 (Fixed Rolling Window Walk-Forward CV — Branch `rolling`)**: Cửa sổ Train trượt cố định `600` phiên (`0->600` val `600:750`, `150->750` val `750:900`, `300->900` val `900:1051` — cũng là mốc đo Learning Curves nhánh `rolling`, Holdout Test `451->1051` đánh giá trên `[1051:1238]`).
 4. **2 Chiến lược Học**:
    - **TH1 (Cold Start)**: Khởi tạo lại trọng số từ đầu tại mỗi Fold (`epochs=20, lr=0.005, seed=42`). Áp dụng cho cả 4 mô hình.
    - **TH2 (Warm Start)**: Fold 1 khởi tạo mới (`epochs=20, lr=0.004, seed=101`), từ Fold 2 $\to$ Holdout Test kế thừa `state_dict` trước đó và fine-tune (`warm_epochs=12, warm_lr=0.002`) cho `LSTM` & `1D-CNN`; `Linear Regression` & `ARIMA(5,1,0)` gắn `N/A (OLS/Stat)`.
@@ -103,7 +103,7 @@ Hệ thống cung cấp mã nguồn module hóa (`src/`), 4 Jupyter Notebooks ch
   - **Tab 1 — Live Forecast & Candlestick**: Nạp 5 phiên mới nhất từ `CTR.VN.csv`, tùy chọn đồng bộ Live API Yahoo Finance, biểu đồ nến Nhật Plotly (`Candlestick + MA20/MA50 + Rangeslider`), giả lập What-If và suy luận thời gian thực.
   - **Tab 2 — Backtest Holdout Test**: Chọn mô hình, chân trời (`H=1, 5, 7`), nhánh CV (`Single`, `Expanding`, `Rolling`, `TH1/TH2`), kéo chọn origin kiểm thử trên `187` phiên Test.
   - **Tab 3 — Benchmark, Learning Curves & EDA**: Toàn bộ bảng metrics đối chiếu và biểu đồ phân tích xuất bản.
-- **Final Deliverables**: 4 Notebooks (`notebooks/01..04_*.ipynb`), Báo cáo kỹ thuật HTML (`report/index.html`, `report/walkthrough.html`), Slide & PDF 5 phút (`report/presentation_5min.html`, `report/presentation_5min.pdf`), và bộ `pytest` (`tests/`).
+- **Final Deliverables**: 4 Notebooks (`notebooks/01..04_*.ipynb`), Báo cáo kỹ thuật HTML (`report/index.html`), Báo cáo PDF theo mẫu (`report/final_submission/report.pdf`), Slide 5 phút (`report/presentation_5min.html`, `report/presentation_5min.pdf`), và bộ `pytest` (`tests/`).
 
 ## 4.5. Output Visualization
 Hệ thống xuất bản đầy đủ biểu đồ sạch 200–300 DPI tại `outputs/published/eda/` và `outputs/published/plots/`:
@@ -114,7 +114,7 @@ Hệ thống xuất bản đầy đủ biểu đồ sạch 200–300 DPI tại `
 ## 4.6. Storage Convention
 - Dữ liệu gốc bất biến: `data/raw/CTR.VN.csv`.
 - Artifacts nghiệm thu công bố chính thức cho HTML/Streamlit: `outputs/published/` và `outputs/published/models/`.
-- Báo cáo & Slide: `report/index.html`, `report/walkthrough.html`, `report/presentation_5min.html`, `report/presentation_5min.pdf`.
+- Báo cáo & Slide: `report/index.html`, `report/final_submission/report.pdf`, `report/presentation_5min.html`, `report/presentation_5min.pdf`.
 
 ---
 

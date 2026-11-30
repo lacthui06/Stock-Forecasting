@@ -154,3 +154,61 @@ def test_recursive_rollout_helpers_and_bundle():
     df_cmp = pd.read_csv(cmp_csv)
     assert len(df_cmp) == 14
     assert set(df_cmp["Horizon"].unique()) == {"H=5", "H=7"}
+
+
+def test_reconcile_live_daily_bars_recovers_lagged_trading_day_and_filters_holiday():
+    daily_idx = pd.to_datetime(
+        ["2026-11-24 00:00:00+07:00", "2026-11-25 00:00:00+07:00", "2026-11-26 00:00:00+07:00", "2026-11-27 00:00:00+07:00"]
+    )
+    daily_df = pd.DataFrame(
+        {
+            "Open": [60500.0, 60700.0, 57500.0, 56900.0],
+            "High": [60500.0, 60800.0, 58400.0, 56900.0],
+            "Low": [60500.0, 58600.0, 56900.0, 56900.0],
+            "Close": [60500.0, 58600.0, 56900.0, 56900.0],
+            "Volume": [0, 208700, 262400, 0],
+        },
+        index=daily_idx,
+    )
+
+    # 2026-11-24 is a real holiday (no intraday rows).
+    # 2026-11-25 already has valid 1d bar (must win over 1h volume sum).
+    # 2026-11-27 has lagged 1d Volume=0, but real intraday trading including a 0-volume bar.
+    intraday_idx = pd.to_datetime(
+        [
+            "2026-11-25 09:00:00+07:00",
+            "2026-11-25 14:00:00+07:00",
+            "2026-11-27 09:00:00+07:00",
+            "2026-11-27 10:00:00+07:00",
+            "2026-11-27 14:00:00+07:00",
+        ]
+    )
+    intraday_df = pd.DataFrame(
+        {
+            "Open": [60700.0, 59100.0, 56800.0, 57700.0, 57200.0],
+            "High": [60800.0, 59200.0, 58000.0, 57900.0, 58600.0],
+            "Low": [59700.0, 58600.0, 56800.0, 57300.0, 57000.0],
+            "Close": [59700.0, 58600.0, 57700.0, 57300.0, 58600.0],
+            "Volume": [0, 88588, 55400, 0, 81091],
+        },
+        index=intraday_idx,
+    )
+
+    reconciled, recovered = stock_app.reconcile_live_daily_bars(daily_df, intraday_df)
+    assert list(reconciled.index) == [
+        pd.Timestamp("2026-11-25"),
+        pd.Timestamp("2026-11-26"),
+        pd.Timestamp("2026-11-27"),
+    ]
+    assert recovered == [pd.Timestamp("2026-11-27")]
+    # Official 1d volume preserved on 2026-11-25
+    assert reconciled.loc[pd.Timestamp("2026-11-25"), "Volume"] == 208700
+    # Lagged 2026-11-27 recovered cleanly from 1h bars
+    row_27 = reconciled.loc[pd.Timestamp("2026-11-27")]
+    assert row_27["Open"] == 56800.0
+    assert row_27["High"] == 58600.0
+    assert row_27["Low"] == 56800.0
+    assert row_27["Close"] == 58600.0
+    assert row_27["Volume"] == 136491
+    # Holiday 2026-11-24 stays filtered out
+    assert pd.Timestamp("2026-11-24") not in reconciled.index

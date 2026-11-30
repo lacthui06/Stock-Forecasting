@@ -1,0 +1,492 @@
+\clearpage
+\appendix
+\section{Bảng số liệu mở rộng và danh mục artifacts}
+\subsection{Tóm tắt dữ liệu và môi trường chạy}
+\begin{table}[H]
+\centering
+\scriptsize
+\caption{Thống kê mô tả trên tập Train}\label{tab:appendix-descriptive}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llr}
+\toprule
+Thống kê & Close & Sai phân bậc nhất \\
+\midrule
+Số quan sát & 866 & 866 \\
+Trung bình (VND) & 74.905,08 & 30,49 \\
+Độ lệch chuẩn (VND) & 24.999,21 & 1.893,80 \\
+Nhỏ nhất (VND) & 30.443,95 & -- \\
+Phân vị 25\% & 53.801,81 & -- \\
+Trung vị & 68.206,89 & -- \\
+Phân vị 75\% & 102.655,35 & -- \\
+Lớn nhất (VND) & 134.021,55 & -- \\
+Skewness & 0,387 & 0,177 \\
+Kurtosis & -1,188 & 3,228 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+\begin{table}[H]
+\centering
+\scriptsize
+\caption{Kiểm định ADF trên Train}\label{tab:appendix-adf}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lllllr}
+\toprule
+Chuỗi & ADF statistic & p-value & Lag & Số quan sát & Diễn giải \\
+\midrule
+Close gốc & -1,252 & 0,6510 & 1 & 864 & Chưa bác bỏ tính không dừng \\
+Sai phân bậc nhất & -27,497 & <0,001 & 0 & 864 & Bác bỏ nghiệm đơn vị \\
+\bottomrule
+\end{tabular}}
+\end{table}
+\begin{table}[H]
+\centering
+\scriptsize
+\caption{Môi trường benchmark và phiên bản thư viện}\label{tab:appendix-env}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lr}
+\toprule
+Thành phần & Giá trị \\
+\midrule
+Hệ điều hành & Windows-11-10.0.26300-SP0 \\
+CPU & Intel64 Family 6 Model 186 Stepping 2, GenuineIntel \\
+GPU/CUDA & Không có; CPU-only \\
+Logical cores / torch threads & 20 / 14 \\
+RAM hệ thống (GB) & 15,63 \\
+Python & 3.13.15 \\
+torch & 2.14.0+cpu \\
+sklearn & 1.9.1 \\
+scipy & 1.18.1 \\
+statsmodels & 0.15.0 \\
+numpy & 2.5.3 \\
+pandas & 3.0.5 \\
+yfinance & 1.8.0 \\
+yaml & 6.0.3 \\
+matplotlib & 3.11.2 \\
+seaborn & 0.13.2 \\
+pytest & 9.1.1 \\
+optuna & 4.9.0 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+\clearpage
+\begin{landscape}
+\subsection{Ablation và kết quả H=1}
+\centering
+\scriptsize
+\captionof{table}{Toàn bộ kết quả ablation đầu vào trên Holdout}\label{tab:appendix-ablation}
+\resizebox{0.60\linewidth}{!}{%
+\begin{tabular}{lllllllr}
+\toprule
+H & Đầu vào & Mô hình & RMSE & MAE & MAPE & R² & DA \\
+\midrule
+H=1 & 1F: log\_return (input\_dim=1) & LSTM & 1.230,70 & 892,85 & 1,22 & 0,925 & 48,66\% \\
+H=1 & 1F: log\_return (input\_dim=1) & 1D-CNN & 1.360,01 & 1.052,46 & 1,45 & 0,908 & 37,43\% \\
+H=1 & 4F: 4 Đặc trưng I(0) (input\_dim=4) & LSTM & 1.200,76 & 860,29 & 1,18 & 0,928 & 47,59\% \\
+H=1 & 4F: 4 Đặc trưng I(0) (input\_dim=4) & 1D-CNN & 1.287,58 & 940,49 & 1,29 & 0,918 & 42,78\% \\
+H=1 & 1F: Close gốc C (MinMaxScaler) & LSTM & 1.943,85 & 1.377,79 & 1,88 & 0,812 & 48,13\% \\
+H=1 & 1F: Close gốc C (MinMaxScaler) & 1D-CNN & 2.139,29 & 1.782,96 & 2,42 & 0,772 & 40,64\% \\
+H=5 & 1F: log\_return (input\_dim=1) & LSTM & 2.088,33 & 1.504,64 & 2,07 & 0,757 & 50,38\% \\
+H=5 & 1F: log\_return (input\_dim=1) & 1D-CNN & 2.207,80 & 1.668,64 & 2,30 & 0,729 & 38,14\% \\
+H=5 & 4F: 4 Đặc trưng I(0) (input\_dim=4) & LSTM & 2.498,24 & 1.854,25 & 2,55 & 0,653 & 43,93\% \\
+H=5 & 4F: 4 Đặc trưng I(0) (input\_dim=4) & 1D-CNN & 2.205,10 & 1.653,77 & 2,28 & 0,729 & 43,83\% \\
+H=5 & 1F: Close gốc C (MinMaxScaler) & LSTM & 3.481,45 & 2.935,23 & 4,08 & 0,325 & 36,61\% \\
+H=5 & 1F: Close gốc C (MinMaxScaler) & 1D-CNN & 2.221,68 & 1.636,75 & 2,27 & 0,725 & 49,73\% \\
+H=7 & 1F: log\_return (input\_dim=1) & LSTM & 2.401,98 & 1.729,46 & 2,38 & 0,662 & 51,30\% \\
+H=7 & 1F: log\_return (input\_dim=1) & 1D-CNN & 2.430,69 & 1.712,44 & 2,34 & 0,654 & 56,91\% \\
+H=7 & 4F: 4 Đặc trưng I(0) (input\_dim=4) & LSTM & 3.127,93 & 2.343,49 & 3,23 & 0,428 & 37,02\% \\
+H=7 & 4F: 4 Đặc trưng I(0) (input\_dim=4) & 1D-CNN & 2.603,77 & 1.815,15 & 2,48 & 0,603 & 52,57\% \\
+H=7 & 1F: Close gốc C (MinMaxScaler) & LSTM & 4.495,48 & 3.927,48 & 5,44 & -0,182 & 37,41\% \\
+H=7 & 1F: Close gốc C (MinMaxScaler) & 1D-CNN & 2.797,43 & 2.098,84 & 2,85 & 0,542 & 54,62\% \\
+\bottomrule
+\end{tabular}}
+\end{landscape}
+\begin{table}[H]
+\centering
+\scriptsize
+\caption{H=1: toàn bộ fold và Holdout - Expanding CV}\label{tab:appendix-h1-expanding}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llllllr}
+\toprule
+Chiến lược & Fold & Mô hình & RMSE & MAE & R² & DA \\
+\midrule
+TH1: Cold Start & Fold 1 & Linear Regression & 2.553,91 & 1.750,48 & 0,890 & 47,33\% \\
+TH1: Cold Start & Fold 1 & ARIMA(5,1,0) & 2.540,82 & 1.725,83 & 0,891 & 46,67\% \\
+TH1: Cold Start & Fold 1 & LSTM & 2.542,15 & 1.729,33 & 0,891 & 45,33\% \\
+TH1: Cold Start & Fold 1 & 1D-CNN & 2.569,09 & 1.727,40 & 0,889 & 48,00\% \\
+TH2: Warm Start & Fold 1 & LSTM & 2.538,41 & 1.722,12 & 0,891 & 42,67\% \\
+TH2: Warm Start & Fold 1 & 1D-CNN & 2.537,78 & 1.708,38 & 0,891 & 50,00\% \\
+TH1: Cold Start & Fold 2 & Linear Regression & 1.998,93 & 1.371,33 & 0,977 & 32,00\% \\
+TH1: Cold Start & Fold 2 & ARIMA(5,1,0) & 2.007,01 & 1.359,47 & 0,977 & 34,00\% \\
+TH1: Cold Start & Fold 2 & LSTM & 2.037,04 & 1.422,68 & 0,976 & 31,33\% \\
+TH1: Cold Start & Fold 2 & 1D-CNN & 2.003,41 & 1.382,65 & 0,977 & 39,33\% \\
+TH2: Warm Start & Fold 2 & LSTM & 1.985,93 & 1.346,72 & 0,977 & 47,33\% \\
+TH2: Warm Start & Fold 2 & 1D-CNN & 2.048,36 & 1.408,82 & 0,976 & 45,33\% \\
+TH1: Cold Start & Fold 3 & Linear Regression & 1.703,96 & 1.149,21 & 0,874 & 43,71\% \\
+TH1: Cold Start & Fold 3 & ARIMA(5,1,0) & 1.703,06 & 1.135,63 & 0,874 & 38,41\% \\
+TH1: Cold Start & Fold 3 & LSTM & 1.724,32 & 1.170,93 & 0,871 & 43,71\% \\
+TH1: Cold Start & Fold 3 & 1D-CNN & 1.788,93 & 1.248,54 & 0,861 & 37,75\% \\
+TH2: Warm Start & Fold 3 & LSTM & 1.739,00 & 1.185,29 & 0,868 & 43,71\% \\
+TH2: Warm Start & Fold 3 & 1D-CNN & 1.717,29 & 1.172,84 & 0,872 & 44,37\% \\
+TH1: Cold Start & Holdout Test & Linear Regression & 1.204,08 & 855,31 & 0,928 & 38,50\% \\
+TH1: Cold Start & Holdout Test & ARIMA(5,1,0) & 1.212,87 & 855,72 & 0,927 & 41,71\% \\
+TH1: Cold Start & Holdout Test & LSTM & 1.345,40 & 1.042,07 & 0,910 & 37,43\% \\
+TH1: Cold Start & Holdout Test & 1D-CNN & 1.241,65 & 894,05 & 0,923 & 40,64\% \\
+TH2: Warm Start & Holdout Test & LSTM & 1.251,53 & 926,99 & 0,922 & 36,90\% \\
+TH2: Warm Start & Holdout Test & 1D-CNN & 1.241,68 & 916,31 & 0,923 & 36,90\% \\
+\bottomrule
+\end{tabular}}
+\end{table}
+\begin{table}[H]
+\centering
+\scriptsize
+\caption{H=1: toàn bộ fold và Holdout - Rolling CV}\label{tab:appendix-h1-rolling}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llllllr}
+\toprule
+Chiến lược & Fold & Mô hình & RMSE & MAE & R² & DA \\
+\midrule
+TH1: Cold Start & Fold 1 & Linear Regression & 2.553,91 & 1.750,48 & 0,890 & 47,33\% \\
+TH1: Cold Start & Fold 1 & ARIMA(5,1,0) & 2.540,82 & 1.725,83 & 0,891 & 46,67\% \\
+TH1: Cold Start & Fold 1 & LSTM & 2.537,04 & 1.715,25 & 0,891 & 46,67\% \\
+TH1: Cold Start & Fold 1 & 1D-CNN & 2.569,09 & 1.727,40 & 0,889 & 48,00\% \\
+TH2: Warm Start & Fold 1 & LSTM & 2.538,41 & 1.722,12 & 0,891 & 42,67\% \\
+TH2: Warm Start & Fold 1 & 1D-CNN & 2.537,78 & 1.708,38 & 0,891 & 50,00\% \\
+TH1: Cold Start & Fold 2 & Linear Regression & 2.001,92 & 1.373,70 & 0,977 & 30,00\% \\
+TH1: Cold Start & Fold 2 & ARIMA(5,1,0) & 2.015,06 & 1.369,75 & 0,977 & 36,00\% \\
+TH1: Cold Start & Fold 2 & LSTM & 2.005,34 & 1.425,78 & 0,977 & 47,33\% \\
+TH1: Cold Start & Fold 2 & 1D-CNN & 2.040,32 & 1.420,48 & 0,976 & 42,00\% \\
+TH2: Warm Start & Fold 2 & LSTM & 2.035,16 & 1.418,78 & 0,976 & 32,00\% \\
+TH2: Warm Start & Fold 2 & 1D-CNN & 2.011,90 & 1.399,16 & 0,977 & 39,33\% \\
+TH1: Cold Start & Fold 3 & Linear Regression & 1.700,60 & 1.148,41 & 0,874 & 40,40\% \\
+TH1: Cold Start & Fold 3 & ARIMA(5,1,0) & 1.706,37 & 1.137,83 & 0,873 & 35,76\% \\
+TH1: Cold Start & Fold 3 & LSTM & 1.718,21 & 1.153,30 & 0,871 & 43,71\% \\
+TH1: Cold Start & Fold 3 & 1D-CNN & 1.752,35 & 1.218,77 & 0,866 & 42,38\% \\
+TH2: Warm Start & Fold 3 & LSTM & 1.711,22 & 1.140,11 & 0,873 & 37,75\% \\
+TH2: Warm Start & Fold 3 & 1D-CNN & 1.766,27 & 1.188,66 & 0,864 & 42,38\% \\
+TH1: Cold Start & Holdout Test & Linear Regression & 1.235,78 & 903,82 & 0,924 & 37,43\% \\
+TH1: Cold Start & Holdout Test & ARIMA(5,1,0) & 1.214,43 & 858,00 & 0,927 & 43,32\% \\
+TH1: Cold Start & Holdout Test & LSTM & 1.314,12 & 1.003,28 & 0,914 & 37,43\% \\
+TH1: Cold Start & Holdout Test & 1D-CNN & 1.338,91 & 987,34 & 0,911 & 37,97\% \\
+TH2: Warm Start & Holdout Test & LSTM & 1.231,40 & 887,94 & 0,925 & 37,43\% \\
+TH2: Warm Start & Holdout Test & 1D-CNN & 1.238,41 & 903,70 & 0,924 & 35,29\% \\
+\bottomrule
+\end{tabular}}
+\end{table}
+\clearpage
+\begin{landscape}
+\subsection{Kiểm định chéo đa bước theo chiến lược}
+\centering
+\scriptsize
+\captionof{table}{H=5: TH1 Cold Start - Expanding CV folds and Holdout}\label{tab:appendix-h=5-th1-expanding}
+\resizebox{0.60\linewidth}{!}{%
+\begin{tabular}{llllllr}
+\toprule
+Giao thức CV & Fold & Mô hình & RMSE & MAE & R² & DA \\
+\midrule
+Expanding CV (main) & Fold 1 & Linear Regression & 4.697,83 & 3.272,60 & 0,626 & 47,12\% \\
+Expanding CV (main) & Fold 1 & ARIMA(5,1,0) & 4.620,35 & 3.185,87 & 0,639 & 54,93\% \\
+Expanding CV (main) & Fold 1 & LSTM & 4.683,48 & 3.254,56 & 0,629 & 50,41\% \\
+Expanding CV (main) & Fold 1 & 1D-CNN & 4.760,47 & 3.310,81 & 0,616 & 48,36\% \\
+Expanding CV (main) & Fold 2 & Linear Regression & 3.622,13 & 2.531,05 & 0,923 & 43,56\% \\
+Expanding CV (main) & Fold 2 & ARIMA(5,1,0) & 3.613,51 & 2.505,21 & 0,924 & 42,88\% \\
+Expanding CV (main) & Fold 2 & LSTM & 4.076,02 & 2.900,47 & 0,903 & 41,10\% \\
+Expanding CV (main) & Fold 2 & 1D-CNN & 3.698,54 & 2.627,51 & 0,920 & 43,01\% \\
+Expanding CV (main) & Fold 3 & Linear Regression & 3.034,68 & 2.048,42 & 0,608 & 53,74\% \\
+Expanding CV (main) & Fold 3 & ARIMA(5,1,0) & 3.060,02 & 2.052,72 & 0,601 & 51,97\% \\
+Expanding CV (main) & Fold 3 & LSTM & 3.104,15 & 2.079,45 & 0,590 & 50,61\% \\
+Expanding CV (main) & Fold 3 & 1D-CNN & 3.066,20 & 2.119,87 & 0,600 & 44,63\% \\
+Expanding CV (main) & Holdout Test & Linear Regression & 2.114,55 & 1.555,86 & 0,751 & 39,56\% \\
+Expanding CV (main) & Holdout Test & ARIMA(5,1,0) & 2.099,64 & 1.531,99 & 0,755 & 45,46\% \\
+Expanding CV (main) & Holdout Test & LSTM & 2.199,66 & 1.634,33 & 0,731 & 43,72\% \\
+Expanding CV (main) & Holdout Test & 1D-CNN & 2.089,03 & 1.517,93 & 0,757 & 51,58\% \\
+\bottomrule
+\end{tabular}}
+\end{landscape}
+\begin{landscape}
+\centering
+\scriptsize
+\captionof{table}{H=5: TH1 Cold Start - Rolling CV folds and Holdout}\label{tab:appendix-h=5-th1-rolling}
+\resizebox{0.60\linewidth}{!}{%
+\begin{tabular}{llllllr}
+\toprule
+Giao thức CV & Fold & Mô hình & RMSE & MAE & R² & DA \\
+\midrule
+Rolling CV (rolling) & Fold 1 & Linear Regression & 4.697,83 & 3.272,60 & 0,626 & 47,12\% \\
+Rolling CV (rolling) & Fold 1 & ARIMA(5,1,0) & 4.620,35 & 3.185,87 & 0,639 & 54,93\% \\
+Rolling CV (rolling) & Fold 1 & LSTM & 4.660,66 & 3.224,04 & 0,632 & 50,68\% \\
+Rolling CV (rolling) & Fold 1 & 1D-CNN & 4.760,47 & 3.310,81 & 0,616 & 48,36\% \\
+Rolling CV (rolling) & Fold 2 & Linear Regression & 3.642,52 & 2.546,08 & 0,922 & 40,41\% \\
+Rolling CV (rolling) & Fold 2 & ARIMA(5,1,0) & 3.630,56 & 2.511,82 & 0,923 & 43,15\% \\
+Rolling CV (rolling) & Fold 2 & LSTM & 3.772,04 & 2.668,64 & 0,917 & 41,37\% \\
+Rolling CV (rolling) & Fold 2 & 1D-CNN & 4.056,22 & 2.901,61 & 0,904 & 39,32\% \\
+Rolling CV (rolling) & Fold 3 & Linear Regression & 3.028,10 & 2.088,18 & 0,610 & 45,71\% \\
+Rolling CV (rolling) & Fold 3 & ARIMA(5,1,0) & 3.071,84 & 2.071,09 & 0,598 & 43,54\% \\
+Rolling CV (rolling) & Fold 3 & LSTM & 3.080,53 & 2.065,06 & 0,596 & 47,62\% \\
+Rolling CV (rolling) & Fold 3 & 1D-CNN & 3.143,16 & 2.094,06 & 0,580 & 50,88\% \\
+Rolling CV (rolling) & Holdout Test & Linear Regression & 2.308,79 & 1.762,55 & 0,703 & 37,92\% \\
+Rolling CV (rolling) & Holdout Test & ARIMA(5,1,0) & 2.098,39 & 1.529,85 & 0,755 & 45,57\% \\
+Rolling CV (rolling) & Holdout Test & LSTM & 2.165,56 & 1.612,69 & 0,739 & 39,34\% \\
+Rolling CV (rolling) & Holdout Test & 1D-CNN & 2.162,67 & 1.601,54 & 0,740 & 42,40\% \\
+\bottomrule
+\end{tabular}}
+\end{landscape}
+\begin{landscape}
+\centering
+\scriptsize
+\captionof{table}{H=5: TH2: Warm Start qua các fold và Holdout}\label{tab:appendix-h5-th2}
+\resizebox{0.60\linewidth}{!}{%
+\begin{tabular}{llllllr}
+\toprule
+Giao thức CV & Fold & Mô hình & RMSE & MAE & R² & DA \\
+\midrule
+Expanding CV (main) & Fold 1 & LSTM & 4.688,62 & 3.237,12 & 0,628 & 48,49\% \\
+Expanding CV (main) & Fold 1 & 1D-CNN & 4.661,46 & 3.262,18 & 0,632 & 50,55\% \\
+Expanding CV (main) & Fold 2 & LSTM & 3.780,02 & 2.649,95 & 0,916 & 38,90\% \\
+Expanding CV (main) & Fold 2 & 1D-CNN & 3.636,88 & 2.572,46 & 0,923 & 44,66\% \\
+Expanding CV (main) & Fold 3 & LSTM & 3.080,03 & 2.074,23 & 0,596 & 45,85\% \\
+Expanding CV (main) & Fold 3 & 1D-CNN & 3.132,62 & 2.122,30 & 0,582 & 51,16\% \\
+Expanding CV (main) & Holdout Test & LSTM & 2.125,76 & 1.585,27 & 0,748 & 49,29\% \\
+Expanding CV (main) & Holdout Test & 1D-CNN & 2.336,73 & 1.790,40 & 0,696 & 37,92\% \\
+Rolling CV (rolling) & Fold 1 & LSTM & 4.688,62 & 3.237,12 & 0,628 & 48,49\% \\
+Rolling CV (rolling) & Fold 1 & 1D-CNN & 4.661,46 & 3.262,18 & 0,632 & 50,55\% \\
+Rolling CV (rolling) & Fold 2 & LSTM & 3.690,60 & 2.580,47 & 0,920 & 39,04\% \\
+Rolling CV (rolling) & Fold 2 & 1D-CNN & 3.739,78 & 2.676,59 & 0,918 & 39,04\% \\
+Rolling CV (rolling) & Fold 3 & LSTM & 3.086,13 & 2.089,47 & 0,595 & 45,58\% \\
+Rolling CV (rolling) & Fold 3 & 1D-CNN & 3.087,35 & 2.112,70 & 0,594 & 45,58\% \\
+Rolling CV (rolling) & Holdout Test & LSTM & 2.120,88 & 1.560,59 & 0,750 & 39,56\% \\
+Rolling CV (rolling) & Holdout Test & 1D-CNN & 2.129,93 & 1.533,12 & 0,748 & 48,42\% \\
+\bottomrule
+\end{tabular}}
+\end{landscape}
+\begin{landscape}
+\centering
+\scriptsize
+\captionof{table}{H=7: TH1 Cold Start - Expanding CV folds and Holdout}\label{tab:appendix-h=7-th1-expanding}
+\resizebox{0.60\linewidth}{!}{%
+\begin{tabular}{llllllr}
+\toprule
+Giao thức CV & Fold & Mô hình & RMSE & MAE & R² & DA \\
+\midrule
+Expanding CV (main) & Fold 1 & Linear Regression & 5.391,18 & 3.790,20 & 0,492 & 45,63\% \\
+Expanding CV (main) & Fold 1 & ARIMA(5,1,0) & 5.215,89 & 3.628,58 & 0,524 & 56,94\% \\
+Expanding CV (main) & Fold 1 & LSTM & 5.370,84 & 3.803,98 & 0,496 & 45,93\% \\
+Expanding CV (main) & Fold 1 & 1D-CNN & 5.486,81 & 3.871,04 & 0,474 & 48,51\% \\
+Expanding CV (main) & Fold 2 & Linear Regression & 4.246,18 & 2.926,40 & 0,894 & 44,84\% \\
+Expanding CV (main) & Fold 2 & ARIMA(5,1,0) & 4.244,58 & 2.916,30 & 0,894 & 42,66\% \\
+Expanding CV (main) & Fold 2 & LSTM & 4.485,75 & 3.121,47 & 0,882 & 40,28\% \\
+Expanding CV (main) & Fold 2 & 1D-CNN & 4.473,49 & 3.119,20 & 0,883 & 42,56\% \\
+Expanding CV (main) & Fold 3 & Linear Regression & 3.548,64 & 2.379,38 & 0,468 & 52,12\% \\
+Expanding CV (main) & Fold 3 & ARIMA(5,1,0) & 3.578,13 & 2.382,19 & 0,459 & 52,32\% \\
+Expanding CV (main) & Fold 3 & LSTM & 3.605,19 & 2.422,03 & 0,450 & 46,11\% \\
+Expanding CV (main) & Fold 3 & 1D-CNN & 3.632,22 & 2.408,36 & 0,442 & 52,12\% \\
+Expanding CV (main) & Holdout Test & Linear Regression & 2.432,04 & 1.771,01 & 0,654 & 39,94\% \\
+Expanding CV (main) & Holdout Test & ARIMA(5,1,0) & 2.411,81 & 1.737,26 & 0,660 & 45,22\% \\
+Expanding CV (main) & Holdout Test & LSTM & 2.464,28 & 1.815,08 & 0,645 & 38,67\% \\
+Expanding CV (main) & Holdout Test & 1D-CNN & 2.407,85 & 1.750,78 & 0,661 & 46,25\% \\
+\bottomrule
+\end{tabular}}
+\end{landscape}
+\begin{landscape}
+\centering
+\scriptsize
+\captionof{table}{H=7: TH1 Cold Start - Rolling CV folds and Holdout}\label{tab:appendix-h=7-th1-rolling}
+\resizebox{0.60\linewidth}{!}{%
+\begin{tabular}{llllllr}
+\toprule
+Giao thức CV & Fold & Mô hình & RMSE & MAE & R² & DA \\
+\midrule
+Rolling CV (rolling) & Fold 1 & Linear Regression & 5.391,18 & 3.790,20 & 0,492 & 45,63\% \\
+Rolling CV (rolling) & Fold 1 & ARIMA(5,1,0) & 5.215,89 & 3.628,58 & 0,524 & 56,94\% \\
+Rolling CV (rolling) & Fold 1 & LSTM & 5.442,13 & 3.882,62 & 0,482 & 45,93\% \\
+Rolling CV (rolling) & Fold 1 & 1D-CNN & 5.486,81 & 3.871,04 & 0,474 & 48,51\% \\
+Rolling CV (rolling) & Fold 2 & Linear Regression & 4.287,79 & 2.950,05 & 0,892 & 43,45\% \\
+Rolling CV (rolling) & Fold 2 & ARIMA(5,1,0) & 4.265,96 & 2.925,96 & 0,893 & 42,16\% \\
+Rolling CV (rolling) & Fold 2 & LSTM & 4.644,83 & 3.283,08 & 0,873 & 40,28\% \\
+Rolling CV (rolling) & Fold 2 & 1D-CNN & 4.616,16 & 3.224,49 & 0,875 & 42,86\% \\
+Rolling CV (rolling) & Fold 3 & Linear Regression & 3.536,40 & 2.439,78 & 0,471 & 45,12\% \\
+Rolling CV (rolling) & Fold 3 & ARIMA(5,1,0) & 3.595,53 & 2.401,97 & 0,453 & 44,53\% \\
+Rolling CV (rolling) & Fold 3 & LSTM & 3.678,71 & 2.587,03 & 0,428 & 42,56\% \\
+Rolling CV (rolling) & Fold 3 & 1D-CNN & 3.620,73 & 2.419,59 & 0,446 & 51,53\% \\
+Rolling CV (rolling) & Holdout Test & Linear Regression & 2.725,46 & 2.088,05 & 0,565 & 37,88\% \\
+Rolling CV (rolling) & Holdout Test & ARIMA(5,1,0) & 2.411,16 & 1.735,18 & 0,660 & 46,65\% \\
+Rolling CV (rolling) & Holdout Test & LSTM & 2.424,63 & 1.745,22 & 0,656 & 47,43\% \\
+Rolling CV (rolling) & Holdout Test & 1D-CNN & 2.456,71 & 1.786,98 & 0,647 & 47,59\% \\
+\bottomrule
+\end{tabular}}
+\end{landscape}
+\begin{landscape}
+\centering
+\scriptsize
+\captionof{table}{H=7: TH2: Warm Start qua các fold và Holdout}\label{tab:appendix-h7-th2}
+\resizebox{0.60\linewidth}{!}{%
+\begin{tabular}{llllllr}
+\toprule
+Giao thức CV & Fold & Mô hình & RMSE & MAE & R² & DA \\
+\midrule
+Expanding CV (main) & Fold 1 & LSTM & 5.606,85 & 3.949,25 & 0,450 & 47,62\% \\
+Expanding CV (main) & Fold 1 & 1D-CNN & 5.368,04 & 3.778,36 & 0,496 & 50,50\% \\
+Expanding CV (main) & Fold 2 & LSTM & 4.425,88 & 3.092,24 & 0,885 & 40,28\% \\
+Expanding CV (main) & Fold 2 & 1D-CNN & 4.561,61 & 3.159,99 & 0,878 & 45,14\% \\
+Expanding CV (main) & Fold 3 & LSTM & 3.603,29 & 2.434,84 & 0,451 & 43,25\% \\
+Expanding CV (main) & Fold 3 & 1D-CNN & 3.858,31 & 2.713,75 & 0,371 & 42,36\% \\
+Expanding CV (main) & Holdout Test & LSTM & 2.488,80 & 1.846,34 & 0,638 & 37,33\% \\
+Expanding CV (main) & Holdout Test & 1D-CNN & 2.605,75 & 1.946,53 & 0,603 & 41,75\% \\
+Rolling CV (rolling) & Fold 1 & LSTM & 5.606,85 & 3.949,25 & 0,450 & 47,62\% \\
+Rolling CV (rolling) & Fold 1 & 1D-CNN & 5.368,04 & 3.778,36 & 0,496 & 50,50\% \\
+Rolling CV (rolling) & Fold 2 & LSTM & 4.309,07 & 2.960,55 & 0,891 & 44,84\% \\
+Rolling CV (rolling) & Fold 2 & 1D-CNN & 4.770,20 & 3.387,18 & 0,866 & 40,67\% \\
+Rolling CV (rolling) & Fold 3 & LSTM & 3.628,99 & 2.500,62 & 0,443 & 42,56\% \\
+Rolling CV (rolling) & Fold 3 & 1D-CNN & 3.662,05 & 2.447,99 & 0,433 & 51,33\% \\
+Rolling CV (rolling) & Holdout Test & LSTM & 2.422,10 & 1.756,24 & 0,657 & 42,94\% \\
+Rolling CV (rolling) & Holdout Test & 1D-CNN & 2.443,94 & 1.774,69 & 0,651 & 46,49\% \\
+\bottomrule
+\end{tabular}}
+\end{landscape}
+\clearpage
+\begin{landscape}
+\subsection{Direct/recursive và sai số theo bước}
+\centering
+\scriptsize
+\captionof{table}{Toàn bộ kết quả Direct và Recursive trên Holdout}\label{tab:appendix-direct-rec}
+\resizebox{0.60\linewidth}{!}{%
+\begin{tabular}{llllllllr}
+\toprule
+H & Mô hình & Cách dự báo & RMSE & MAE & MAPE & R² & DA & P50 ms \\
+\midrule
+H=5 & Linear Regression & Direct Multi-Output & 2.114,38 & 1.558,23 & 2,15 & 0,751 & 39,78\% & 0,0724 \\
+H=5 & Linear Regression & Recursive (4 cũ + 1 mới) & 2.105,64 & 1.550,31 & 2,14 & 0,753 & 40,87\% & 0,3875 \\
+H=5 & ARIMA(5,1,0) & Recursive (Kalman/AR tự nhiên) & 2.099,07 & 1.531,34 & 2,11 & 0,755 & 45,14\% & 3,4117 \\
+H=5 & LSTM & Direct Multi-Output & 2.107,00 & 1.535,37 & 2,11 & 0,753 & 49,62\% & 0,8144 \\
+H=5 & LSTM & Recursive (4 cũ + 1 mới) & 2.193,34 & 1.527,14 & 2,08 & 0,732 & 57,16\% & 4,5251 \\
+H=5 & 1D-CNN & Direct Multi-Output & 2.147,19 & 1.599,20 & 2,20 & 0,743 & 44,37\% & 0,5654 \\
+H=5 & 1D-CNN & Recursive (4 cũ + 1 mới) & 2.571,07 & 2.020,61 & 2,80 & 0,632 & 35,63\% & 2,2951 \\
+H=7 & Linear Regression & Direct Multi-Output & 2.429,85 & 1.768,21 & 2,44 & 0,655 & 39,86\% & 0,0704 \\
+H=7 & Linear Regression & Recursive (4 cũ + 1 mới) & 2.430,96 & 1.765,94 & 2,43 & 0,654 & 40,73\% & 0,5039 \\
+H=7 & ARIMA(5,1,0) & Recursive (Kalman/AR tự nhiên) & 2.411,39 & 1.736,70 & 2,39 & 0,660 & 45,15\% & 17,2679 \\
+H=7 & LSTM & Direct Multi-Output & 2.393,25 & 1.707,14 & 2,34 & 0,665 & 53,43\% & 1,0596 \\
+H=7 & LSTM & Recursive (4 cũ + 1 mới) & 2.581,26 & 1.789,63 & 2,42 & 0,610 & 57,93\% & 5,9345 \\
+H=7 & 1D-CNN & Direct Multi-Output & 2.439,72 & 1.737,54 & 2,38 & 0,652 & 53,67\% & 0,9520 \\
+H=7 & 1D-CNN & Recursive (4 cũ + 1 mới) & 3.181,99 & 2.532,85 & 3,51 & 0,408 & 35,91\% & 3,2617 \\
+\bottomrule
+\end{tabular}}
+\end{landscape}
+\begin{table}[H]
+\centering
+\scriptsize
+\caption{MAE theo từng bước dự báo}\label{tab:appendix-step-mae}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llllr}
+\toprule
+Bước h & Linear Regression & ARIMA(5,1,0) & LSTM & 1D-CNN \\
+\midrule
+h=1 & 853,40 & 852,80 & 865,41 & 1.000,71 \\
+h=2 & 1.356,14 & 1.351,21 & 1.349,81 & 1.318,70 \\
+h=3 & 1.632,66 & 1.609,78 & 1.624,20 & 1.604,62 \\
+h=4 & 1.824,23 & 1.790,52 & 1.761,32 & 1.736,34 \\
+h=5 & 2.022,98 & 1.979,55 & 1.922,75 & 1.944,81 \\
+h=6 & 2.248,59 & 2.192,51 & 2.121,00 & 2.156,16 \\
+h=7 & 2.439,52 & 2.380,51 & 2.305,49 & 2.401,43 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+\begin{table}[H]
+\centering
+\scriptsize
+\caption{Tóm tắt epoch Validation tốt nhất từ 240 dòng history}\label{tab:appendix-learning}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lllllr}
+\toprule
+Giao thức & H & Mô hình & Epoch tốt nhất & Train loss & Val loss \\
+\midrule
+Expanding CV (main) & H=1 & 1D-CNN & 17 & 0,000332 & 0,000220 \\
+Expanding CV (main) & H=1 & LSTM & 16 & 0,000321 & 0,000226 \\
+Expanding CV (main) & H=5 & 1D-CNN & 19 & 0,001102 & 0,000731 \\
+Expanding CV (main) & H=5 & LSTM & 18 & 0,001095 & 0,000726 \\
+Expanding CV (main) & H=7 & 1D-CNN & 18 & 0,001513 & 0,001013 \\
+Expanding CV (main) & H=7 & LSTM & 15 & 0,001489 & 0,000988 \\
+Rolling CV (rolling) & H=1 & 1D-CNN & 18 & 0,000468 & 0,000232 \\
+Rolling CV (rolling) & H=1 & LSTM & 3 & 0,000263 & 0,000227 \\
+Rolling CV (rolling) & H=5 & 1D-CNN & 17 & 0,000845 & 0,000749 \\
+Rolling CV (rolling) & H=5 & LSTM & 8 & 0,000808 & 0,000726 \\
+Rolling CV (rolling) & H=7 & 1D-CNN & 19 & 0,001125 & 0,001005 \\
+Rolling CV (rolling) & H=7 & LSTM & 7 & 0,001050 & 0,000988 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+\clearpage
+\begin{landscape}
+\subsection{Benchmark tài nguyên theo chân trời}
+\centering
+\scriptsize
+\captionof{table}{Kích thước và độ trễ theo H=1, 5, 7}\label{tab:appendix-resource-core}
+\resizebox{0.82\linewidth}{!}{%
+\begin{tabular}{llllllllr}
+\toprule
+H & Mô hình & Tham số & Weights KB & Artifact KB & TB ms & P50 ms & P95 ms & Mẫu/s \\
+\midrule
+H=1 & Linear Regression & 6 & 0,05 & 0,63 & 0,0567 & 0,0548 & 0,0680 & 17.639,6 \\
+H=1 & ARIMA(5,1,0) & 6 & 0,05 & 5.644,77 & 2,7235 & 2,6044 & 3,3994 & 367,2 \\
+H=1 & LSTM & 12961 & 50,63 & 55,15 & 0,3448 & 0,3189 & 0,4977 & 2.900,4 \\
+H=1 & 1D-CNN & 1793 & 7,39 & 13,62 & 0,2653 & 0,1966 & 0,4418 & 3.769,7 \\
+H=5 & Linear Regression & 30 & 0,23 & 1,35 & 0,0750 & 0,0754 & 0,0804 & 13.341,1 \\
+H=5 & ARIMA(5,1,0) & 6 & 0,05 & 5.644,77 & 2,7330 & 2,6514 & 3,2418 & 365,9 \\
+H=5 & LSTM & 13093 & 51,15 & 55,65 & 0,2155 & 0,1977 & 0,2633 & 4.640,7 \\
+H=5 & 1D-CNN & 1861 & 7,66 & 13,87 & 0,1249 & 0,1200 & 0,1531 & 8.006,6 \\
+H=7 & Linear Regression & 42 & 0,33 & 1,71 & 0,0720 & 0,0666 & 0,0879 & 13.887,6 \\
+H=7 & ARIMA(5,1,0) & 6 & 0,05 & 5.644,77 & 2,2606 & 2,2362 & 2,4136 & 442,4 \\
+H=7 & LSTM & 13159 & 51,40 & 55,90 & 0,2669 & 0,2547 & 0,3351 & 3.746,7 \\
+H=7 & 1D-CNN & 1895 & 7,79 & 14,00 & 0,1412 & 0,1275 & 0,1833 & 7.080,9 \\
+\bottomrule
+\end{tabular}}
+\end{landscape}
+\begin{landscape}
+\centering
+\scriptsize
+\captionof{table}{Thời gian huấn luyện và bộ nhớ theo H=1, 5, 7}\label{tab:appendix-resource-memory}
+\resizebox{0.82\linewidth}{!}{%
+\begin{tabular}{llllllr}
+\toprule
+H & Mô hình & Train s & RAM train KB & RAM infer KB & Batch ms & Đường suy luận \\
+\midrule
+H=1 & Linear Regression & 0,0031 & 132,13 & 2,90 & 0,223 & OLS đóng ma trận (B=1, L=5) \\
+H=1 & ARIMA(5,1,0) & 0,0915 & 5.014,07 & 838,32 & 1.197,225 & Kalman apply(120p, refit=False) B=1 | Batch append tuần tự \\
+H=1 & LSTM & 2,0183 & 0,22 & 2,80 & 3,869 & PyTorch LSTM(32x2) no\_grad (1,4,1) + exp \\
+H=1 & 1D-CNN & 2,2048 & 0,23 & 3,04 & 2,037 & PyTorch 1D-CNN(C=32) no\_grad (1,4,1) + exp \\
+H=5 & Linear Regression & 0,0028 & 209,16 & 2,92 & 0,217 & OLS đóng ma trận (B=1, L=5) \\
+H=5 & ARIMA(5,1,0) & 0,0898 & 5.004,55 & 846,72 & 1.201,504 & Kalman apply(120p, refit=False) B=1 | Batch append tuần tự \\
+H=5 & LSTM & 1,6945 & 0,22 & 2,80 & 1,927 & PyTorch LSTM(32x2) no\_grad (1,4,1) + exp \\
+H=5 & 1D-CNN & 1,8106 & 0,23 & 2,97 & 2,091 & PyTorch 1D-CNN(C=32) no\_grad (1,4,1) + exp \\
+H=7 & Linear Regression & 0,0026 & 262,07 & 2,95 & 0,198 & OLS đóng ma trận (B=1, L=5) \\
+H=7 & ARIMA(5,1,0) & 0,0750 & 5.004,40 & 850,97 & 1.194,021 & Kalman apply(120p, refit=False) B=1 | Batch append tuần tự \\
+H=7 & LSTM & 1,6978 & 0,22 & 2,80 & 2,113 & PyTorch LSTM(32x2) no\_grad (1,4,1) + exp \\
+H=7 & 1D-CNN & 1,7257 & 0,23 & 3,04 & 1,731 & PyTorch 1D-CNN(C=32) no\_grad (1,4,1) + exp \\
+\bottomrule
+\end{tabular}}
+\end{landscape}
+\clearpage
+\subsection{Danh mục bảng nguồn}
+\begin{table}[H]
+\centering
+\scriptsize
+\caption{CSV/JSON dùng để lập bảng và diễn giải}\label{tab:appendix-catalog}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lr}
+\toprule
+Tệp nguồn & Vai trò trong báo cáo \\
+\midrule
+\code{eda\_summary.json} & Thống kê Train và kiểm định ADF. \\
+\code{benchmark\_environment.json} & Phần cứng, phần mềm và benchmark. \\
+\code{h1\_single\_step\_results.csv} & Kết quả Holdout dự báo một bước. \\
+\code{h1\_cv\_expanding\_results.csv} & H=1 theo fold của Expanding CV. \\
+\code{rolling\_cv\_th1\_th2\_results.csv} & H=1 theo fold của Rolling CV. \\
+\code{input\_ablation\_results.csv} & Đối chiếu các biểu diễn đầu vào. \\
+\code{learning\_curves\_history.csv} & Train/validation loss theo epoch. \\
+\code{model\_benchmark\_resources.csv} & Tham số, kích thước, thời gian, độ trễ, RAM. \\
+\code{multistep\_direct\_vs\_recursive.csv} & Đối chiếu direct và recursive. \\
+\code{multistep\_h5\_cv\_th1\_th2\_results.csv} & CV đầy đủ tại H=5. \\
+\code{multistep\_h5\_h7\_results.csv} & Holdout tổng hợp tại H=5 và H=7. \\
+\code{multistep\_h7\_cv\_th1\_th2\_results.csv} & CV đầy đủ tại H=7. \\
+\code{multistep\_step\_by\_step\_metrics.csv} & MAE từng bước h=1..7. \\
+\bottomrule
+\end{tabular}}
+\end{table}

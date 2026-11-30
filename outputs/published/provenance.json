@@ -1,9 +1,0 @@
-{
-  "run_id": "multistep_and_tuning_demo",
-  "created_at_utc": "2026-11-18T09:10:49.102867+00:00",
-  "git_commit": "9626617dc4fae57fed16b5f48e5763c38a5ce5c5",
-  "extra": {
-    "selection_locked": true,
-    "selection_manifest_path": "outputs/runs/multistep_and_tuning_demo/models/selection_manifest.json"
-  }
-}

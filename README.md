@@ -31,7 +31,8 @@ Stock-Forecasting/
 │   └── *.csv                           # Toàn bộ bảng số liệu đo đạc thực tế 100%
 ├── report/
 │   ├── index.html                      # Báo cáo kỹ thuật HTML (ưu tiên biểu đồ, bảng thu gọn)
-│   ├── walkthrough.html                # Bản sao đồng bộ báo cáo nghiệm thu
+│   ├── final_submission/
+│   │   └── report.pdf                  # Báo cáo PDF theo mẫu report_template
 │   ├── presentation_5min.html          # Slide thuyết trình 5 phút (CTR.VN, DEFINE & DESIGN)
 │   └── presentation_5min.pdf           # Bản PDF xuất trực tiếp từ Slide 5 phút
 ├── scripts/                            # Pipeline tái lập thực nghiệm, ablation, heatmaps, benchmark & HTML
@@ -56,7 +57,7 @@ Train (866) / Val (185) / Holdout Test (187)  +  Expanding CV (main) & Rolling C
 Suy luận Direct (H=1,5,7) & Recursive ("4 cũ + 1 mới") ─► Khôi phục VND ─► Eval & Checkpoints
   │
   ├─► app.py (Streamlit 3 Tabs: Live + Candlestick / Backtest / Benchmark)
-  └─► walkthrough.md + report/index.html + report/presentation_5min.html (.pdf)
+  └─► walkthrough.md + report/index.html + report/final_submission/report.pdf + slides
 ```
 
 ---
@@ -85,7 +86,7 @@ Suy luận Direct (H=1,5,7) & Recursive ("4 cũ + 1 mới") ─► Khôi phục 
 - **Direct vs. Recursive ("4 cũ + 1 mới")**: Tại `H=5`, `LSTM Recursive` đạt `MAE = 1,527.14 VND`, `DA = 57.16%`; tại `H=7`, `LSTM Direct` đứng số 1 toàn diện (`R²=0.665`) và nhanh hơn `5–7x`.
 - **CPU Latency (`B=1, L=5`)**: `1D-CNN` (`0.120–0.197 ms`), `LSTM` (`0.198–0.319 ms`, file chỉ `55.9 KB`), nhanh hơn `ARIMA(5,1,0)` (`2.24–2.65 ms`, file `5.64 MB`).
 
-Chi tiết đầy đủ biểu đồ và số liệu xem tại [report/index.html](report/index.html) và [walkthrough.md](walkthrough.md).
+Chi tiết biểu đồ và số liệu xem tại [report/index.html](report/index.html), [walkthrough.md](walkthrough.md) và [báo cáo PDF](report/final_submission/report.pdf).
 
 ---
 

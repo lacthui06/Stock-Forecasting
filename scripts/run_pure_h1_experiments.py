@@ -6,7 +6,7 @@ Bao gồm:
 1. Case Split 1: Chronological 70/15/15 Single-Split (Train 866, Val 185, Holdout Test 187)
    -> outputs/published/h1_single_step_results.csv
 2. Case Split 2: Expanding Window Walk-Forward CV (Branch main) + TH1 Cold Start & TH2 Warm Start
-   -> outputs/published/h1_cv_expanding_results.csv & expanding_cv_th1_th2_results.csv
+   -> outputs/published/h1_cv_expanding_results.csv
 3. Case Split 3: Fixed Rolling Window Walk-Forward CV (Branch rolling, 600 phiên cố định) + TH1 & TH2
    -> outputs/published/rolling_cv_th1_th2_results.csv
 4. Lưu checkpoint thật & metadata cho H=1 vào outputs/published/models/ (và models/registry_h1.json)
@@ -56,6 +56,15 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
+def reuse_identical_artifact(path: Path, canonical_path: Path) -> Path:
+    """Reuse a byte-identical baseline artifact while keeping both registry entries."""
+    if path != canonical_path and canonical_path.is_file():
+        if sha256_file(path) == sha256_file(canonical_path):
+            path.unlink()
+            return canonical_path
+    return path
+
+
 def make_w(series: np.ndarray, lookback: int, horizon: int):
     X, Y = [], []
     for i in range(len(series) - lookback - horizon + 1):
@@ -103,11 +112,23 @@ def save_artifact_bundle(strategy_key: str, horizon: int, lr_mod, tr_m: float, t
         "metrics": metrics_map.get("Linear Regression", {}),
     }
     lr_path.write_text(json.dumps(lr_payload, indent=2), encoding="utf-8")
+    if strategy_key in {"expanding_th2", "rolling_th2"}:
+        canonical_key = strategy_key.replace("_th2", "_th1")
+        lr_path = reuse_identical_artifact(
+            lr_path,
+            out_dir / f"{canonical_key}_h{horizon}_linear_regression.json",
+        )
     bundle_meta["Linear Regression"] = {"path": str(lr_path.as_posix()), "sha256": sha256_file(lr_path)}
 
     # 2. ARIMA(5,1,0) (statsmodels state pickle + summary params)
     ar_path = out_dir / f"{strategy_key}_h{horizon}_arima.pkl"
     arima_mod.results.save(str(ar_path))
+    if strategy_key in {"expanding_th2", "rolling_th2"}:
+        canonical_key = strategy_key.replace("_th2", "_th1")
+        ar_path = reuse_identical_artifact(
+            ar_path,
+            out_dir / f"{canonical_key}_h{horizon}_arima.pkl",
+        )
     bundle_meta["ARIMA(5,1,0)"] = {
         "path": str(ar_path.as_posix()),
         "order": list(arima_mod.order),
@@ -403,7 +424,6 @@ def main() -> None:
     df_cv_exp = pd.DataFrame(exp_cv_results)
     df_cv_roll = pd.DataFrame(roll_cv_results)
     df_cv_exp.to_csv("outputs/published/h1_cv_expanding_results.csv", index=False)
-    df_cv_exp.to_csv("outputs/published/expanding_cv_th1_th2_results.csv", index=False)
     df_cv_roll.to_csv("outputs/published/rolling_cv_th1_th2_results.csv", index=False)
 
     # Save partial registry (will be extended by run_pure_multistep_experiments.py)
