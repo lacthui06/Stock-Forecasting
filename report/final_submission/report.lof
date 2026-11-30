@@ -1,35 +1,35 @@
-\babel@toc {vietnamese}{}\relax 
-\contentsline {figure}{\numberline {1}{\ignorespaces Phân vùng thời gian 1.238 phiên giao dịch CTR.VN theo tỷ lệ 70/15/15 không xáo trộn.}}{3}{figure.caption.4}%
-\contentsline {figure}{\numberline {2}{\ignorespaces Diễn biến giá đóng cửa CTR.VN, đường MA20, phân vùng 70/15/15 và chuỗi Log-Return dừng $I(0)$ bị chặn bởi biên độ HOSE $\pm 7\%$.}}{5}{figure.caption.6}%
-\contentsline {figure}{\numberline {3}{\ignorespaces Thành phần mùa vụ chu kỳ tuần 5 phiên (trên) và đồ thị tự tương quan riêng phần PACF của Log-Return (dưới) củng cố lựa chọn $L = 5$.}}{6}{figure.caption.7}%
-\contentsline {figure}{\numberline {4}{\ignorespaces Biến động lăn theo cửa sổ 20 phiên và 60 phiên trên tập Train cho thấy hiện tượng tụ cụm biến động (\textit {volatility clustering}).}}{7}{figure.caption.8}%
-\contentsline {figure}{\numberline {5}{\ignorespaces Phân rã chuỗi giá đóng cửa tập Train thành thành phần xu hướng, mùa vụ 5 phiên và phần dư.}}{7}{figure.caption.9}%
-\contentsline {figure}{\numberline {6}{\ignorespaces Ma trận tương quan chung 9$\times $9 giữa OHLCV thô (đa cộng tuyến $\approx 1{,}00$) và 4 đặc trưng rút gọn $I(0)$ ($|r| \le 0{,}45$).}}{8}{figure.caption.10}%
-\contentsline {figure}{\numberline {7}{\ignorespaces Diễn biến theo thời gian của 4 đặc trưng dừng $I(0)$ trên tập dữ liệu CTR.VN.}}{9}{figure.caption.12}%
-\contentsline {figure}{\numberline {8}{\ignorespaces Sơ đồ ánh xạ cửa sổ trượt cố định $L = 5$ sang các chân trời dự báo $H \in \{1, 5, 7\}$.}}{10}{figure.caption.13}%
-\contentsline {figure}{\numberline {9}{\ignorespaces Quỹ đạo dự báo đơn bước $H = 1$ trên 80 phiên cuối của tập Holdout Test.}}{13}{figure.caption.15}%
-\contentsline {figure}{\numberline {10}{\ignorespaces Biểu đồ phân tán giữa giá thực tế và giá dự báo tại chân trời $H = 1$.}}{13}{figure.caption.16}%
-\contentsline {figure}{\numberline {11}{\ignorespaces Phân phối phần dư $e = y - \hat {y}$ của bốn mô hình tại $H = 1$.}}{14}{figure.caption.17}%
-\contentsline {figure}{\numberline {12}{\ignorespaces Sơ đồ phân chia các fold của giao thức Expanding Window CV (nhánh \texttt {main}).}}{15}{figure.caption.19}%
-\contentsline {figure}{\numberline {13}{\ignorespaces Sơ đồ trượt cửa sổ cố định 600 phiên của giao thức Fixed Rolling Window CV (nhánh \texttt {rolling}).}}{16}{figure.caption.20}%
-\contentsline {figure}{\numberline {14}{\ignorespaces Ma trận nhiệt $R^2$ qua 3 Fold và Holdout Test của Expanding Window CV (TH1 Cold Start so với TH2 Warm Start).}}{18}{figure.caption.22}%
-\contentsline {figure}{\numberline {15}{\ignorespaces So sánh hiệu năng $R^2$ và MAE giữa TH1 Cold Start và TH2 Warm Start trên Fixed Rolling CV.}}{18}{figure.caption.23}%
-\contentsline {figure}{\numberline {16}{\ignorespaces Quỹ đạo dự báo 80 phiên Holdout cuối trên nhánh Fixed Rolling CV.}}{18}{figure.caption.24}%
-\contentsline {figure}{\numberline {17}{\ignorespaces Đối chiếu cấu hình LSTM và 1D-CNN tốt nhất trên tập Validation so với mốc ARIMA(5,1,0).}}{23}{figure.caption.26}%
-\contentsline {figure}{\numberline {18}{\ignorespaces Đường cong HuberLoss tại Fold 3 cho $H = 1$: nhánh Expanding (trên) và Fixed Rolling (dưới).}}{23}{figure.caption.27}%
-\contentsline {figure}{\numberline {19}{\ignorespaces Đường cong HuberLoss đa bước tại Fold 3 cho $H = 5$ (trái) và $H = 7$ (phải).}}{24}{figure.caption.28}%
-\contentsline {figure}{\numberline {20}{\ignorespaces Quỹ đạo dự báo tại điểm đích $t+H$ trên 100 phiên Holdout cuối: $H = 5$ (trái) và $H = 7$ (phải).}}{26}{figure.caption.31}%
-\contentsline {figure}{\numberline {21}{\ignorespaces Sự lan truyền sai số MAE theo từng bước dự báo từ $h = 1$ đến $h = 7$.}}{26}{figure.caption.32}%
-\contentsline {figure}{\numberline {22}{\ignorespaces Ma trận nhiệt $R^2$ đa bước $H = 5$ qua các fold của Expanding và Rolling CV.}}{27}{figure.caption.34}%
-\contentsline {figure}{\numberline {23}{\ignorespaces Ma trận nhiệt $R^2$ đa bước $H = 7$ qua các fold của Expanding và Rolling CV.}}{28}{figure.caption.35}%
-\contentsline {figure}{\numberline {24}{\ignorespaces So sánh MAE tổng hợp và đường lan truyền sai số $h = 1 \dots 7$ giữa Direct (nét liền) và Recursive (nét đứt).}}{35}{figure.caption.37}%
-\contentsline {figure}{\numberline {25}{\ignorespaces Đối chứng hậu kiểm $R^2$ trên Holdout Test giữa 3 cách biểu diễn đầu vào: 1F log\_return (xanh lá), 4F $I(0)$ (xanh dương) và Close gốc (đỏ).}}{36}{figure.caption.38}%
-\contentsline {figure}{\numberline {26}{\ignorespaces Đối chiếu độ trễ P50 (A), thời gian huấn luyện (B), dung lượng checkpoint (C) và đỉnh cấp phát RAM Python khi suy luận (D).}}{38}{figure.caption.41}%
-\contentsline {figure}{\numberline {27}{\ignorespaces Giao diện tổng quan StockVision (\texttt {app.py}): Thanh cấu hình Sidebar bên trái, dải KPI thị trường và 5 phiên đóng cửa thực tế trên Tab 1.}}{40}{figure.caption.43}%
-\contentsline {figure}{\numberline {28}{\ignorespaces Tab 1 -- Biểu đồ Nến Nhật tương tác Plotly (\texttt {Candlestick + Volume + MA20}) kèm quỹ đạo dự báo 4 mô hình và biên độ trần/sàn HOSE $\pm 7\%$.}}{41}{figure.caption.44}%
-\contentsline {figure}{\numberline {29}{\ignorespaces Tab 1 -- Chế độ giả lập kịch bản \textit {What-If} cho phép điều chỉnh trực tiếp 5 mức giá đóng cửa đầu vào và cập nhật đường dự báo tức thời.}}{41}{figure.caption.45}%
-\contentsline {figure}{\numberline {30}{\ignorespaces Tab 1 -- Bảng dự báo chi tiết $H$ phiên kế tiếp, bảng đo độ trễ suy luận trực tiếp (ms), tài nguyên checkpoint và bảng dữ liệu thô OHLCV.}}{42}{figure.caption.46}%
-\contentsline {figure}{\numberline {31}{\ignorespaces Tab 2 -- Kiểm định lịch sử (Backtest) trên tập Holdout Test niêm phong với thanh trượt chọn ngày Origin và đối chiếu quỹ đạo thực tế.}}{43}{figure.caption.47}%
-\contentsline {figure}{\numberline {32}{\ignorespaces Tab 2 -- Bảng 4 đặc trưng dừng $I(0)$ trên cửa sổ $L=5$, bảng sai số từng bước tại Origin và tổng hợp hiệu năng Holdout Test.}}{43}{figure.caption.48}%
-\contentsline {figure}{\numberline {33}{\ignorespaces Tab 3 -- Tra cứu 7 bảng số liệu thực đo công bố trên \texttt {CTR.VN} ($L=5$).}}{44}{figure.caption.49}%
-\contentsline {figure}{\numberline {34}{\ignorespaces Tab 3 -- Danh mục 16 biểu đồ trực quan hóa EDA, đặc trưng $I(0)$ và đánh giá mô hình tích hợp sẵn.}}{45}{figure.caption.50}%
+\babel@toc {english}{}\relax 
+\contentsline {figure}{\numberline {1}{\ignorespaces Chronological 70/15/15 partitioning across 1,238 CTR.VN trading sessions without shuffling.}}{3}{figure.caption.4}%
+\contentsline {figure}{\numberline {2}{\ignorespaces CTR.VN closing price, MA20, 70/15/15 split boundaries, and stationary $I(0)$ Log-Return bounded by HOSE $\pm 7\%$ limits.}}{5}{figure.caption.6}%
+\contentsline {figure}{\numberline {3}{\ignorespaces Five-session weekly seasonal component (top) and Log-Return PACF (bottom) supporting $L = 5$.}}{6}{figure.caption.7}%
+\contentsline {figure}{\numberline {4}{\ignorespaces 20-session and 60-session rolling volatility on the Train split showing volatility clustering.}}{7}{figure.caption.8}%
+\contentsline {figure}{\numberline {5}{\ignorespaces Additive decomposition of Train closing prices into trend, 5-session seasonal, and residual components.}}{7}{figure.caption.9}%
+\contentsline {figure}{\numberline {6}{\ignorespaces Unified $9\times 9$ correlation matrix between raw OHLCV (collinearity $\approx 1.00$) and the 4 reduced $I(0)$ features ($|r| \le 0.45$).}}{8}{figure.caption.10}%
+\contentsline {figure}{\numberline {7}{\ignorespaces Time-series dynamics of the 4 reduced stationary $I(0)$ features on CTR.VN.}}{9}{figure.caption.12}%
+\contentsline {figure}{\numberline {8}{\ignorespaces Mapping from a fixed $L = 5$ sliding window to forecast horizons $H \in \{1, 5, 7\}$.}}{10}{figure.caption.13}%
+\contentsline {figure}{\numberline {9}{\ignorespaces Post-hoc Holdout $R^2$ comparison across three input representations: 1F log\_return (green), 4F $I(0)$ (blue), and raw Close (red).}}{11}{figure.caption.14}%
+\contentsline {figure}{\numberline {10}{\ignorespaces Single-step $H = 1$ forecast trajectories over the final 80 Holdout Test sessions.}}{14}{figure.caption.17}%
+\contentsline {figure}{\numberline {11}{\ignorespaces Actual vs. predicted scatter plots at horizon $H = 1$.}}{14}{figure.caption.18}%
+\contentsline {figure}{\numberline {12}{\ignorespaces Residual distribution $e = y - \hat {y}$ across the four models at $H = 1$.}}{15}{figure.caption.19}%
+\contentsline {figure}{\numberline {13}{\ignorespaces Fold timeline for Expanding Window CV (\texttt {main} branch).}}{16}{figure.caption.21}%
+\contentsline {figure}{\numberline {14}{\ignorespaces Fixed 600-session sliding window timeline for Rolling Window CV (\texttt {rolling} branch).}}{17}{figure.caption.22}%
+\contentsline {figure}{\numberline {15}{\ignorespaces $R^2$ heatmap across 3 Folds and Holdout Test for Expanding Window CV (TH1 Cold Start vs. TH2 Warm Start).}}{19}{figure.caption.24}%
+\contentsline {figure}{\numberline {16}{\ignorespaces $R^2$ and MAE comparison between TH1 Cold Start and TH2 Warm Start on Fixed Rolling CV.}}{19}{figure.caption.25}%
+\contentsline {figure}{\numberline {17}{\ignorespaces Final 80 Holdout Test trajectories on the Fixed Rolling CV branch.}}{19}{figure.caption.26}%
+\contentsline {figure}{\numberline {18}{\ignorespaces Best Validation configurations for LSTM and 1D-CNN compared against ARIMA(5,1,0).}}{24}{figure.caption.28}%
+\contentsline {figure}{\numberline {19}{\ignorespaces Fold 3 HuberLoss learning curves at $H = 1$: Expanding (top) and Fixed Rolling (bottom).}}{24}{figure.caption.29}%
+\contentsline {figure}{\numberline {20}{\ignorespaces Multi-step Fold 3 HuberLoss learning curves at $H = 5$ (left) and $H = 7$ (right).}}{25}{figure.caption.30}%
+\contentsline {figure}{\numberline {21}{\ignorespaces Terminal step $t+H$ trajectories over the final 100 Holdout sessions: $H = 5$ (left) and $H = 7$ (right).}}{27}{figure.caption.33}%
+\contentsline {figure}{\numberline {22}{\ignorespaces Step-by-step MAE progression from $h = 1$ to $h = 7$.}}{27}{figure.caption.34}%
+\contentsline {figure}{\numberline {23}{\ignorespaces Multi-step $H = 5$ $R^2$ heatmap across Expanding and Rolling CV folds.}}{28}{figure.caption.36}%
+\contentsline {figure}{\numberline {24}{\ignorespaces Multi-step $H = 7$ $R^2$ heatmap across Expanding and Rolling CV folds.}}{28}{figure.caption.37}%
+\contentsline {figure}{\numberline {25}{\ignorespaces Aggregate MAE and step-by-step error propagation ($h = 1 \dots 7$) between Direct (solid) and Recursive (dashed).}}{35}{figure.caption.39}%
+\contentsline {figure}{\numberline {26}{\ignorespaces Comparison of P50 latency (A), training time (B), checkpoint size (C), and peak Python RAM allocation during inference (D).}}{36}{figure.caption.41}%
+\contentsline {figure}{\numberline {27}{\ignorespaces StockVision (\texttt {app.py}) overview: left configuration sidebar, market KPI strip, and the 5-session input window on Tab 1.}}{39}{figure.caption.43}%
+\contentsline {figure}{\numberline {28}{\ignorespaces Tab 1 -- Interactive Plotly Candlestick chart (\texttt {Candlestick + Volume + MA20}) with 4-model forecasts and HOSE $\pm 7\%$ limits.}}{39}{figure.caption.44}%
+\contentsline {figure}{\numberline {29}{\ignorespaces Tab 1 -- Academic \textit {What-If} simulation mode allowing manual editing of the 5 input closing prices.}}{40}{figure.caption.45}%
+\contentsline {figure}{\numberline {30}{\ignorespaces Tab 1 -- Detailed $H$-step forecast table, live inference latency (\texttt {ms}), checkpoint resources, and raw OHLCV expander.}}{40}{figure.caption.46}%
+\contentsline {figure}{\numberline {31}{\ignorespaces Tab 2 -- Holdout Test backtesting with interactive Origin slider and actual out-of-sample trajectory comparison.}}{41}{figure.caption.47}%
+\contentsline {figure}{\numberline {32}{\ignorespaces Tab 2 -- $L=5$ input window with 4 $I(0)$ features, per-step Origin error table, and Holdout Test summary metrics.}}{42}{figure.caption.48}%
+\contentsline {figure}{\numberline {33}{\ignorespaces Tab 3 -- Interactive viewer for the 7 published benchmark tables on \texttt {CTR.VN} ($L=5$).}}{43}{figure.caption.49}%
+\contentsline {figure}{\numberline {34}{\ignorespaces Tab 3 -- Built-in catalog of 16 native-resolution EDA, $I(0)$ feature, and model evaluation plots.}}{43}{figure.caption.50}%

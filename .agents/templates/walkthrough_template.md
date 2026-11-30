@@ -1,6 +1,6 @@
 # Báo cáo Lab 0X — <tên bài lab>
 
-Nguồn báo cáo duy nhất của lab. Viết bằng văn phong học thuật, dùng số liệu và ảnh thực từ artifacts đã chọn. Không thêm dòng phiên bản/ngày biên tập nếu không có yêu cầu. Nhật ký sửa code, lỗi môi trường và console log giữ local, ngoài báo cáo.
+Nguồn báo cáo duy nhất của lab. Viết bằng văn phong học thuật, dùng số liệu và ảnh thực từ artifacts đã chọn. Tiết chế in đậm (`**...**` / `\textbf{}`): chỉ tô đậm các chỉ số, con số kết quả quan trọng và ý trọng tâm; tránh tô đậm dàn trải tên mô hình hoặc thuật ngữ lặp lại trong văn xuôi. Không thêm dòng phiên bản/ngày biên tập nếu không có yêu cầu. Nhật ký sửa code, lỗi môi trường và console log giữ local, ngoài báo cáo.
 
 ## 1. Bài toán và thiết kế tổng thể
 

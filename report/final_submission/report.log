@@ -1,4 +1,4 @@
-This is XeTeX, Version 3.141592653-2.6-0.999997 (MiKTeX 25.12) (preloaded format=xelatex 2026.7.13)  30 NOV 2026 09:44
+This is XeTeX, Version 3.141592653-2.6-0.999997 (MiKTeX 25.12) (preloaded format=xelatex 2026.7.13)  30 NOV 2026 11:44
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -140,13 +140,21 @@ Package babel Info: Configuration files are deprecated, as
 File: bblopts.cfg 2005/09/08 v0.1 add Arabic and Farsi to "declared" options of
  babel
 )
-(C:\Users\Win 11\AppData\Local\Programs\MiKTeX\tex/generic/babel/locale/vi\babe
-l-vietnamese.tex)
-Package babel Info: Importing data for vietnamese
-(babel)             from babel-vi.ini. Reported on input line 4320.
-Package babel Info: Hyphen rules for 'vietnamese' set to \l@english
-(babel)             (\language0). Reported on input line 4320.
-)
+(C:\Users\Win 11\AppData\Local\Programs\MiKTeX\tex/generic/babel/locale/en\babe
+l-english.tex)
+Package babel Info: Importing font and identification data for english
+(babel)             from babel-en.ini. Reported on input line 4320.
+
+(C:\Users\Win 11\AppData\Local\Programs\MiKTeX\tex/latex/babel-english\english.
+ldf
+Language: english 2017/06/06 v3.3r English support from the babel system
+Package babel Info: Hyphen rules for 'canadian' set to \l@english
+(babel)             (\language0). Reported on input line 102.
+Package babel Info: Hyphen rules for 'australian' set to \l@ukenglish
+(babel)             (\language73). Reported on input line 105.
+Package babel Info: Hyphen rules for 'newzealand' set to \l@ukenglish
+(babel)             (\language73). Reported on input line 108.
+))
 (C:\Users\Win 11\AppData\Local\Programs\MiKTeX\tex/latex/geometry\geometry.sty
 Package: geometry 2026/03/07 v6.0 Page Geometry
 
@@ -1114,22 +1122,55 @@ LaTeX Font Warning: Font shape `OT1/cmr/m/n' in size <5.5> not available
 
 [1
 
-] [1] [2] [3] [4] (report.toc [5])
+] [1]
+Underfull \hbox (badness 1102) in paragraph at lines 230--231
+[]\TU/cmunrm.otf(0)/m/n/12 First and foremost, Group 10 would like to express o
+ur sincere gratitude to
+ []
+
+[2]
+Underfull \hbox (badness 1509) in paragraph at lines 248--249
+[]\TU/cmunrm.otf(0)/m/n/12 This report presents the design, implementation, and
+ empirical evaluation of
+ []
+
+[3] [4] (report.toc
+Underfull \hbox (badness 10000) in paragraph at lines 13--13
+ [][] [][][]\TU/cmunrm.otf(0)/b/n/12 Modeling, Input Representation Selection, 
+and Single-Step 
+ []
+
+[5])
 \tf@toc=\write5
 \openout5 = `report.toc'.
 
- [6] [7] (report.lot [8])
+ [6] [7] (report.lot
+Underfull \hbox (badness 7796) in paragraph at lines 22--22
+ [][] [][][]\TU/cmunrm.otf(0)/m/n/12 Catalog of published CSV and JSON source a
+rtifacts in 
+ []
+
+)
 \tf@lot=\write6
 \openout6 = `report.lot'.
 
- [9] (report.lof
-[10])
+ [8] (report.lof [9])
 \tf@lof=\write7
 \openout7 = `report.lof'.
 
- [11] [1]
-Overfull \hbox (2.23854pt too wide) in paragraph at lines 342--342
- []|\TU/cmunrm.otf(0)/b/n/10.95 Bước| 
+ [10]
+Underfull \hbox (badness 3158) in paragraph at lines 311--311
+|[]\TU/cmunrm.otf(0)/b/n/14.4 Problem Context: From Market Reality to Technical
+
+ []
+
+[1]
+Underfull \hbox (badness 10000) in paragraph at lines 324--325
+\TU/cmunrm.otf(0)/m/n/12 dependencies: \TU/cmuntt.otf(0)/m/n/12 utils $\OMS/cms
+y/m/n/12  $ \TU/cmuntt.otf(0)/m/n/12 datasets $\OMS/cmsy/m/n/12  $ \TU/cmuntt.o
+tf(0)/m/n/12 models $\OMS/cmsy/m/n/12  $ \TU/cmuntt.otf(0)/m/n/12 training $\OM
+S/cmsy/m/n/12  $ \TU/cmuntt.otf(0)/m/n/12 predict\TU/cmunrm.otf(0)/m/n/12 , whi
+le
  []
 
 [2]
@@ -1137,8 +1178,8 @@ File: ../../outputs/published/eda/eda_split_timeline.png Graphic file (type bmp
 )
 <../../outputs/published/eda/eda_split_timeline.png>
  [3]
-Overfull \hbox (0.61758pt too wide) in paragraph at lines 396--396
- \TU/cmunrm.otf(0)/m/n/10.95 (53.802–102.655)|
+Overfull \hbox (0.59567pt too wide) in paragraph at lines 396--396
+ \TU/cmunrm.otf(0)/m/n/10.95 (53,802–102,655)|
  []
 
 File: ../../outputs/published/plots/ctr_eda_price_ma20_logreturn.png Graphic fi
@@ -1156,7 +1197,13 @@ File: ../../outputs/published/eda/eda_rolling_volatility.png Graphic file (type
 File: ../../outputs/published/eda/eda_decomposition.png Graphic file (type bmp)
 
 <../../outputs/published/eda/eda_decomposition.png>
- [7]
+
+Underfull \hbox (badness 2103) in paragraph at lines 433--433
+|[]\TU/cmunrm.otf(0)/b/n/14.4 Multicollinearity Audit, Feature Reduction, and T
+ensor
+ []
+
+[7]
 File: ../../outputs/published/plots/ctr_ohlcv_correlation_heatmap.png Graphic f
 ile (type bmp)
 <../../outputs/published/plots/ctr_ohlcv_correlation_heatmap.png>
@@ -1181,139 +1228,152 @@ Package hyperref Warning: Token not allowed in a PDF string (Unicode):
 (hyperref)                removing `math shift' on input line 487.
 
 [10]
-Underfull \hbox (badness 2126) in paragraph at lines 500--501
-\TU/cmunrm.otf(0)/m/n/12 đi qua hai khối trích xuất đặc trưng cục bộ: \TU/cmunt
-t.otf(0)/m/n/12 Conv1d(1, 32, k=3, pad=1)
+File: ../../outputs/published/plots/ctr_input_ablation_comparison.png Graphic f
+ile (type bmp)
+<../../outputs/published/plots/ctr_input_ablation_comparison.png>
+
+Overfull \hbox (3.7118pt too wide) in paragraph at lines 531--531
+ []|[]| 
  []
 
-[11]
+[11] [12]
+Underfull \hbox (badness 10000) in paragraph at lines 545--546
+\TU/cmunrm.otf(0)/m/n/12 and \TU/cmuntt.otf(0)/m/n/12 Conv1d(32, 16, k=3, pad=1
+) $\OMS/cmsy/m/n/12 !$ \TU/cmuntt.otf(0)/m/n/12 BatchNorm1d $\OMS/cmsy/m/n/12 !
+$ \TU/cmuntt.otf(0)/m/n/12 ReLU\TU/cmunrm.otf(0)/m/n/12 , followed by
+ []
+
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 519.
+(hyperref)                removing `math shift' on input line 564.
 
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 519.
+(hyperref)                removing `math shift' on input line 564.
 
+[13]
 File: ../../outputs/published/plots/h1_single_step_trajectories.png Graphic fil
 e (type bmp)
 <../../outputs/published/plots/h1_single_step_trajectories.png>
-[12]
 File: ../../outputs/published/plots/h1_scatter_actual_vs_predicted.png Graphic 
 file (type bmp)
 <../../outputs/published/plots/h1_scatter_actual_vs_predicted.png>
 File: ../../outputs/published/plots/h1_residual_distribution.png Graphic file (
 type bmp)
 <../../outputs/published/plots/h1_residual_distribution.png>
- [13] [14]
+ [14] [15]
 File: ../../outputs/published/plots/expanding_folds_timeline.png Graphic file (
 type bmp)
 <../../outputs/published/plots/expanding_folds_timeline.png>
 File: ../../outputs/published/plots/rolling_folds_ziczac_timeline.png Graphic f
 ile (type bmp)
 <../../outputs/published/plots/rolling_folds_ziczac_timeline.png>
- [15]
+ [16]
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 606.
+(hyperref)                removing `math shift' on input line 651.
 
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 606.
+(hyperref)                removing `math shift' on input line 651.
 
-[16]
+[17]
 File: ../../outputs/published/plots/h1_cv_heatmap_summary.png Graphic file (typ
 e bmp)
 <../../outputs/published/plots/h1_cv_heatmap_summary.png>
- [17]
+ [18]
 File: ../../outputs/published/plots/rolling_cv_th1_vs_th2_comparison.png Graphi
 c file (type bmp)
 <../../outputs/published/plots/rolling_cv_th1_vs_th2_comparison.png>
 File: ../../outputs/published/plots/rolling_cv_holdout_trajectories.png Graphic
  file (type bmp)
 <../../outputs/published/plots/rolling_cv_holdout_trajectories.png>
- [18]
-ignored error: Infinite glue shrinkage found in box being split [19]
+ [19]
 ignored error: Infinite glue shrinkage found in box being split [20]
+ignored error: Infinite glue shrinkage found in box being split [21]
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 757.
-
-
-Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 757.
-
-[21]
-
-Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 759.
+(hyperref)                removing `math shift' on input line 806.
 
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 759.
+(hyperref)                removing `math shift' on input line 806.
+
+[22]
+Underfull \hbox (badness 10000) in paragraph at lines 808--808
+|[]\TU/cmunrm.otf(0)/b/n/14.4 Validation Hyperparameter Audit and Multi-Step
+ []
+
+
+Package hyperref Warning: Token not allowed in a PDF string (Unicode):
+(hyperref)                removing `math shift' on input line 808.
+
+
+Package hyperref Warning: Token not allowed in a PDF string (Unicode):
+(hyperref)                removing `math shift' on input line 808.
 
 File: ../../outputs/published/plots/ctr_val_hyperparam_audit.png Graphic file (
 type bmp)
 <../../outputs/published/plots/ctr_val_hyperparam_audit.png>
-[22]
+[23]
 File: ../../outputs/published/plots/h1_learning_curves.png Graphic file (type b
 mp)
 <../../outputs/published/plots/h1_learning_curves.png>
 File: ../../outputs/published/plots/multistep_learning_curves.png Graphic file 
 (type bmp)
 <../../outputs/published/plots/multistep_learning_curves.png>
- [23]
+ [24]
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 836.
-
-
-Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 836.
+(hyperref)                removing `math shift' on input line 880.
 
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 836.
+(hyperref)                removing `math shift' on input line 880.
 
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 836.
+(hyperref)                removing `math shift' on input line 880.
 
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 836.
+(hyperref)                removing `math shift' on input line 880.
 
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 836.
+(hyperref)                removing `math shift' on input line 880.
 
-[24]
+
+Package hyperref Warning: Token not allowed in a PDF string (Unicode):
+(hyperref)                removing `math shift' on input line 880.
+
+[25]
 File: ../../outputs/published/plots/multistep_h5_vs_h7_trajectories.png Graphic
  file (type bmp)
 <../../outputs/published/plots/multistep_h5_vs_h7_trajectories.png>
- [25]
+ [26]
 File: ../../outputs/published/plots/multistep_error_progression_by_step.png Gra
 phic file (type bmp)
 <../../outputs/published/plots/multistep_error_progression_by_step.png>
- [26]
 File: ../../outputs/published/plots/h5_cv_heatmap_summary.png Graphic file (typ
 e bmp)
 <../../outputs/published/plots/h5_cv_heatmap_summary.png>
+ [27]
 File: ../../outputs/published/plots/h7_cv_heatmap_summary.png Graphic file (typ
 e bmp)
 <../../outputs/published/plots/h7_cv_heatmap_summary.png>
- [27]
-ignored error: Infinite glue shrinkage found in box being split [28]
+ [28]
 ignored error: Infinite glue shrinkage found in box being split [29]
 ignored error: Infinite glue shrinkage found in box being split [30]
-ignored error: Infinite glue shrinkage found in box being split [31] [32]
-Overfull \hbox (2.17947pt too wide) in paragraph at lines 1085--1085
- []|\TU/cmunrm.otf(0)/b/n/10.95 57,16%| 
+ignored error: Infinite glue shrinkage found in box being split [31]
+ignored error: Infinite glue shrinkage found in box being split [32]
+Overfull \hbox (2.17947pt too wide) in paragraph at lines 1127--1127
+ []|\TU/cmunrm.otf(0)/b/n/10.95 57.16%| 
  []
 
 
-Overfull \hbox (2.17947pt too wide) in paragraph at lines 1085--1085
- []|\TU/cmunrm.otf(0)/b/n/10.95 57,93%| 
+Overfull \hbox (2.17947pt too wide) in paragraph at lines 1127--1127
+ []|\TU/cmunrm.otf(0)/b/n/10.95 57.93%| 
  []
 
 [33]
@@ -1321,82 +1381,120 @@ File: ../../outputs/published/plots/multistep_direct_vs_recursive_comparison.pn
 g Graphic file (type bmp)
 <../../outputs/published/plots/multistep_direct_vs_recursive_comparison.png>
  [34]
-File: ../../outputs/published/plots/ctr_input_ablation_comparison.png Graphic f
-ile (type bmp)
-<../../outputs/published/plots/ctr_input_ablation_comparison.png>
- [35]
-Overfull \hbox (3.7118pt too wide) in paragraph at lines 1137--1137
- []|[]| 
+Underfull \hbox (badness 7814) in paragraph at lines 1137--1137
+|[]\TU/cmunrm.otf(0)/b/n/14.4 Compute Latency, Memory Footprint, and Resource
  []
 
-[36]
-Underfull \hbox (badness 3281) in paragraph at lines 1143--1144
-[]\TU/cmunrm.otf(0)/b/n/12 Độ trễ một lần suy luận ($\OML/cmm/m/it/12 B \OT1/cm
-r/m/n/12 = 1\OML/cmm/m/it/12 ; L \OT1/cmr/m/n/12 = 5$\TU/cmunrm.otf(0)/b/n/12 )
-: Linear Regression
- []
-
-
-Overfull \hbox (8.79843pt too wide) in paragraph at lines 1171--1171
+[35]
+Overfull \hbox (1.29453pt too wide) in paragraph at lines 1168--1168
  []|[]|
  []
 
 
-Overfull \hbox (18.37221pt too wide) in paragraph at lines 1171--1171
+Overfull \hbox (8.79843pt too wide) in paragraph at lines 1168--1168
+ []|[]|
+ []
+
+
+Overfull \hbox (15.14197pt too wide) in paragraph at lines 1168--1168
  []|[]|
  []
 
 File: ../../outputs/published/plots/ctr_runtime_resource_benchmark.png Graphic 
 file (type bmp)
 <../../outputs/published/plots/ctr_runtime_resource_benchmark.png>
-[37] [38] [39]
+[36]
+Underfull \hbox (badness 3240) in paragraph at lines 1200--1200
+|[]\TU/cmunrm.otf(0)/b/n/14.4 Streamlit Web Application (\TU/cmuntt.otf(0)/b/n/
+14.4 app.py\TU/cmunrm.otf(0)/b/n/14.4 ), User Guide, and
+ []
+
+[37]
 File: figures/app_tab1_overview.png Graphic file (type bmp)
 <figures/app_tab1_overview.png>
+ [38]
 File: figures/app_tab1_forecast_chart.png Graphic file (type bmp)
 <figures/app_tab1_forecast_chart.png>
- [40]
 File: figures/app_tab1_whatif.png Graphic file (type bmp)
 <figures/app_tab1_whatif.png>
+ [39]
 File: figures/app_tab1_tables.png Graphic file (type bmp)
 <figures/app_tab1_tables.png>
- [41]
+ [40]
 File: figures/app_tab2_backtest_chart.png Graphic file (type bmp)
 <figures/app_tab2_backtest_chart.png>
- [42]
 File: figures/app_tab2_backtest_tables.png Graphic file (type bmp)
 <figures/app_tab2_backtest_tables.png>
- [43]
+ [41]
 File: figures/app_tab3_tables.png Graphic file (type bmp)
 <figures/app_tab3_tables.png>
+ [42]
 File: figures/app_tab3_eda_plots.png Graphic file (type bmp)
 <figures/app_tab3_eda_plots.png>
- [44] [45] [46] [47] [48]
+ [43] [44]
+Underfull \hbox (badness 1009) in paragraph at lines 1306--1307
+\TU/cmunrm.otf(0)/m/n/12 before testing on a fresh Holdout set, and incorporati
+ng lagged macroeconomic or
+ []
+
+[45]
+Underfull \hbox (badness 1308) in paragraph at lines 1320--1321
+[]\TU/cmunrm.otf(0)/m/n/12 S. Bai, J. Z. Kolter, and V. Koltun, “An Empirical E
+valuation of Generic
+ []
+
+[46]
+Underfull \hbox (badness 3460) in paragraph at lines 1334--1335
+[]\TU/cmunrm.otf(0)/m/n/12 To reproduce all \TU/cmuntt.otf(0)/b/n/12 CTR.VN \TU
+/cmunrm.otf(0)/m/n/12 experiments for both single-step ($\OML/cmm/m/it/12 H \OT
+1/cmr/m/n/12 = 1$\TU/cmunrm.otf(0)/m/n/12 ) and
+ []
+
+
+Underfull \hbox (badness 1571) in paragraph at lines 1334--1335
+\TU/cmunrm.otf(0)/m/n/12 multi-step ($\OML/cmm/m/it/12 H \OMS/cmsy/m/n/12 2 f\O
+T1/cmr/m/n/12 5\OML/cmm/m/it/12 ; \OT1/cmr/m/n/12 7\OMS/cmsy/m/n/12 g$\TU/cmunr
+m.otf(0)/m/n/12 ) horizons in StockVision, use the locked configuration in
+ []
+
 (C:\Users\Win 11\AppData\Local\Programs\MiKTeX\tex/latex/listings\lstlang1.sty
 File: lstlang1.sty 2025/11/14 1.11b listings language file
 )
 Package hyperref Info: bookmark level for unknown lstlisting defaults to 0 on i
-nput line 1339.
-[49]
-Underfull \hbox (badness 10000) in paragraph at lines 1369--1370
-[]\TU/cmunrm.otf(0)/m/n/12 Tái lập thí nghiệm đơn bước, đa bước, đối chứng và b
-enchmark:
+nput line 1336.
+
+Underfull \hbox (badness 10000) in paragraph at lines 1366--1367
+[]\TU/cmunrm.otf(0)/m/n/12 Reproduce single-step, multi-step, ablation, and res
+ource benchmarks:
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 1369--1370
-\TU/cmunrm.otf(0)/m/n/12 chạy các script trong \TU/cmuntt.otf(0)/b/n/12 scripts
-/ \TU/cmunrm.otf(0)/m/n/12 (\TU/cmuntt.otf(0)/b/n/12 run_pure_h1_experiments.py
-\TU/cmunrm.otf(0)/m/n/12 ,
+Underfull \hbox (badness 10000) in paragraph at lines 1366--1367
+\TU/cmunrm.otf(0)/m/n/12 run scripts under \TU/cmuntt.otf(0)/b/n/12 scripts/ \T
+U/cmunrm.otf(0)/m/n/12 (\TU/cmuntt.otf(0)/b/n/12 run_pure_h1_experiments.py\TU/
+cmunrm.otf(0)/m/n/12 ,
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 1369--1370
+Underfull \hbox (badness 10000) in paragraph at lines 1366--1367
 \TU/cmuntt.otf(0)/b/n/12 run_pure_multistep_experiments.py\TU/cmunrm.otf(0)/m/n
 /12 , \TU/cmuntt.otf(0)/b/n/12 run_recursive_vs_direct.py\TU/cmunrm.otf(0)/m/n/
 12 ,
  []
 
-[50] (report.aux)
+[47]
+Underfull \hbox (badness 10000) in paragraph at lines 1368--1369
+[]\TU/cmunrm.otf(0)/m/n/12 Generate LaTeX source and compile PDF via XeLaTeX: \
+TU/cmuntt.otf(0)/b/n/12 python
+ []
+
+
+Underfull \hbox (badness 3128) in paragraph at lines 1373--1373
+[]\TU/cmunrm.otf(0)/b/n/12 Table 21: |Catalog of published CSV and JSON source 
+artifacts in
+ []
+
+[48] (report.aux)
  ***********
 LaTeX2e <2025-11-01>
 L3 programming layer <2025-12-24>
@@ -1410,15 +1508,15 @@ LaTeX Font Warning: Size substitutions with differences
 LaTeX Font Warning: Some font shapes were not available, defaults substituted.
 
 Package rerunfilecheck Info: File `report.out' has not changed.
-(rerunfilecheck)             Checksum: EA066154DA550D449208D7513965DF38;10253.
+(rerunfilecheck)             Checksum: B8F86913678DCAA0885113F351C621BB;9232.
  ) 
 Here is how much of TeX's memory you used:
- 28618 strings out of 402987
- 571620 string characters out of 5448317
- 1275752 words of memory out of 5000000
- 56857 multiletter control sequences out of 15000+600000
- 644182 words of font info for 153 fonts, out of 8000000 for 9000
+ 28516 strings out of 402987
+ 569235 string characters out of 5448317
+ 1268190 words of memory out of 5000000
+ 56752 multiletter control sequences out of 15000+600000
+ 644174 words of font info for 152 fonts, out of 8000000 for 9000
  1348 hyphenation exceptions out of 8191
- 84i,17n,94p,1164b,1193s stack positions out of 10000i,1000n,20000p,200000b,200000s
+ 84i,17n,94p,974b,1193s stack positions out of 10000i,1000n,20000p,200000b,200000s
 
-Output written on report.pdf (62 pages).
+Output written on report.pdf (59 pages).

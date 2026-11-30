@@ -1,22 +1,22 @@
-\babel@toc {vietnamese}{}\relax 
-\contentsline {table}{\numberline {1}{\ignorespaces Danh mục các thuật ngữ và từ viết tắt sử dụng trong báo cáo.}}{vii}{table.caption.1}%
-\contentsline {table}{\numberline {2}{\ignorespaces Lộ trình thực thi sáu giai đoạn và phân bổ mô-đun trong hệ thống StockVision.}}{2}{table.caption.2}%
-\contentsline {table}{\numberline {3}{\ignorespaces Phân chia theo trục thời gian của thí nghiệm Single-Split trên CTR.VN.}}{3}{table.caption.3}%
-\contentsline {table}{\numberline {4}{\ignorespaces Thống kê mô tả và kiểm định tính dừng ADF trên 866 phiên tập Train CTR.VN.}}{4}{table.caption.5}%
-\contentsline {table}{\numberline {5}{\ignorespaces Định nghĩa toán học và ý nghĩa định lượng của bộ 4 đặc trưng rút gọn dừng $I(0)$.}}{9}{table.caption.11}%
-\contentsline {table}{\numberline {6}{\ignorespaces Kết quả thực nghiệm đơn bước ($H = 1$, $L = 5$) trên 187 phiên Holdout Test.}}{12}{table.caption.14}%
-\contentsline {table}{\numberline {7}{\ignorespaces Thiết kế ranh giới các fold trong Expanding Window CV và Fixed Rolling Window CV.}}{15}{table.caption.18}%
-\contentsline {table}{\numberline {8}{\ignorespaces Kết quả Holdout Test ($H = 1$) theo nhánh Walk-Forward CV và chiến lược học TH1 / TH2.}}{17}{table.caption.21}%
-\contentsline {table}{\numberline {9}{\ignorespaces Kết quả chi tiết Walk-Forward CV tại $H = 1$ trên nhánh Expanding (\texttt {main}).}}{19}{table.9}%
-\contentsline {table}{\numberline {10}{\ignorespaces Kết quả chi tiết Walk-Forward CV tại $H = 1$ trên nhánh Rolling (\texttt {rolling}).}}{20}{table.10}%
-\contentsline {table}{\numberline {11}{\ignorespaces Kết quả kiểm chứng siêu tham số trên tập Validation (866--1051, sạch rò rỉ dữ liệu).}}{22}{table.caption.25}%
-\contentsline {table}{\numberline {12}{\ignorespaces Tóm tắt epoch đạt Validation HuberLoss tốt nhất tại Fold 3 (từ 240 dòng lịch sử).}}{24}{table.caption.29}%
-\contentsline {table}{\numberline {13}{\ignorespaces Kết quả dự báo đa bước Direct Multi-Output ($H = 5$ và $H = 7$, $L = 5$) trên Holdout Test.}}{25}{table.caption.30}%
-\contentsline {table}{\numberline {14}{\ignorespaces Sai số MAE (VND) theo từng bước dự báo từ $h = 1$ đến $h = 7$ trên Holdout Test.}}{27}{table.caption.33}%
-\contentsline {table}{\numberline {15}{\ignorespaces Kết quả chi tiết Walk-Forward CV đa bước tại $H = 5$ (Expanding và Rolling).}}{28}{table.15}%
-\contentsline {table}{\numberline {16}{\ignorespaces Kết quả chi tiết Walk-Forward CV đa bước tại $H = 7$ (Expanding và Rolling).}}{30}{table.16}%
-\contentsline {table}{\numberline {17}{\ignorespaces Đối chiếu Direct Multi-Output và Recursive cuốn chiếu (``4 cũ + 1 mới'') trên Holdout Test.}}{34}{table.caption.36}%
-\contentsline {table}{\numberline {18}{\ignorespaces Toàn bộ kết quả đối chứng hậu kiểm 3 cấu hình đầu vào trên Holdout Test.}}{36}{table.caption.39}%
-\contentsline {table}{\numberline {19}{\ignorespaces Benchmark hiệu năng tính toán và tài nguyên trên CPU cho cả 3 chân trời $H \in \{1, 5, 7\}$.}}{37}{table.caption.40}%
-\contentsline {table}{\numberline {20}{\ignorespaces Thông số môi trường phần cứng và phiên bản thư viện thực thi.}}{38}{table.caption.42}%
-\contentsline {table}{\numberline {21}{\ignorespaces Danh mục các tệp CSV và JSON nguồn tại \texttt {outputs/published/}.}}{50}{table.caption.51}%
+\babel@toc {english}{}\relax 
+\contentsline {table}{\numberline {1}{\ignorespaces Terms and abbreviations used throughout the report.}}{vii}{table.caption.1}%
+\contentsline {table}{\numberline {2}{\ignorespaces Six-stage execution roadmap and module allocation in StockVision.}}{2}{table.caption.2}%
+\contentsline {table}{\numberline {3}{\ignorespaces Chronological Single-Split partitioning on CTR.VN.}}{3}{table.caption.3}%
+\contentsline {table}{\numberline {4}{\ignorespaces Descriptive statistics and ADF stationarity tests on the 866-session Train split.}}{4}{table.caption.5}%
+\contentsline {table}{\numberline {5}{\ignorespaces Mathematical definitions and quantitative interpretation of the 4 reduced $I(0)$ features.}}{9}{table.caption.11}%
+\contentsline {table}{\numberline {6}{\ignorespaces Full post-hoc Holdout Test results across three input representations.}}{12}{table.caption.15}%
+\contentsline {table}{\numberline {7}{\ignorespaces Single-step ($H = 1$, $L = 5$) results on the 187-session Holdout Test.}}{14}{table.caption.16}%
+\contentsline {table}{\numberline {8}{\ignorespaces Fold boundaries for Expanding Window CV and Fixed Rolling Window CV.}}{16}{table.caption.20}%
+\contentsline {table}{\numberline {9}{\ignorespaces Holdout Test ($H = 1$) results across Walk-Forward CV branches and TH1 / TH2 strategies.}}{18}{table.caption.23}%
+\contentsline {table}{\numberline {10}{\ignorespaces Detailed $H = 1$ Walk-Forward CV metrics on the Expanding (\texttt {main}) branch.}}{20}{table.10}%
+\contentsline {table}{\numberline {11}{\ignorespaces Detailed $H = 1$ Walk-Forward CV metrics on the Rolling (\texttt {rolling}) branch.}}{21}{table.11}%
+\contentsline {table}{\numberline {12}{\ignorespaces Leak-free Validation (866--1051) hyperparameter audit results.}}{23}{table.caption.27}%
+\contentsline {table}{\numberline {13}{\ignorespaces Best Validation HuberLoss epochs at Fold 3 (from 240 logged history rows).}}{25}{table.caption.31}%
+\contentsline {table}{\numberline {14}{\ignorespaces Direct Multi-Output ($H = 5$ and $H = 7$, $L = 5$) results on Holdout Test.}}{26}{table.caption.32}%
+\contentsline {table}{\numberline {15}{\ignorespaces Step-by-step MAE (VND) from $h = 1$ to $h = 7$ on Holdout Test.}}{27}{table.caption.35}%
+\contentsline {table}{\numberline {16}{\ignorespaces Detailed $H = 5$ Walk-Forward CV metrics (Expanding and Rolling).}}{29}{table.16}%
+\contentsline {table}{\numberline {17}{\ignorespaces Detailed $H = 7$ Walk-Forward CV metrics (Expanding and Rolling).}}{31}{table.17}%
+\contentsline {table}{\numberline {18}{\ignorespaces Direct Multi-Output vs. Recursive Rollout (``4 old + 1 new'') on Holdout Test.}}{34}{table.caption.38}%
+\contentsline {table}{\numberline {19}{\ignorespaces CPU compute and resource benchmark across $H \in \{1, 5, 7\}$.}}{36}{table.caption.40}%
+\contentsline {table}{\numberline {20}{\ignorespaces Hardware environment and software library versions.}}{37}{table.caption.42}%
+\contentsline {table}{\numberline {21}{\ignorespaces Catalog of published CSV and JSON source artifacts in \texttt {outputs/published/}.}}{48}{table.caption.51}%

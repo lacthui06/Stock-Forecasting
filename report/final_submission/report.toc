@@ -1,31 +1,31 @@
-\babel@toc {vietnamese}{}\relax 
-\contentsline {section}{Lời Cam Đoan}{i}{Doc-Start}%
-\contentsline {section}{Lời Cảm Ơn}{ii}{Doc-Start}%
-\contentsline {section}{Tóm Tắt Nội Dung}{iii}{Doc-Start}%
-\contentsline {section}{Danh Mục Từ Viết Tắt}{vii}{Doc-Start}%
-\contentsline {section}{\numberline {1}Đặt Vấn Đề, Kiến Trúc Hệ Thống và Lộ Trình Thực Thi}{1}{section.1}%
-\contentsline {subsection}{\numberline {1.1}Bối cảnh bài toán: Từ thực tế thị trường đến đặc tả kỹ thuật}{1}{subsection.1.1}%
-\contentsline {subsection}{\numberline {1.2}Kiến trúc phần mềm 6 tầng và lộ trình thực thi chuẩn hóa}{2}{subsection.1.2}%
-\contentsline {section}{\numberline {2}Dữ Liệu, Phân Tích Khám Phá và Kỹ Thuật Đặc Trưng}{3}{section.2}%
-\contentsline {subsection}{\numberline {2.1}Chiến lược chia tập theo thời gian và kỷ luật chống rò rỉ}{3}{subsection.2.1}%
-\contentsline {subsection}{\numberline {2.2}Phân tích khám phá dữ liệu (EDA) và kiểm định tính dừng trên tập Train}{4}{subsection.2.2}%
-\contentsline {subsection}{\numberline {2.3}Kiểm toán đa cộng tuyến, rút gọn đặc trưng và hợp đồng Tensor}{8}{subsection.2.3}%
-\contentsline {section}{\numberline {3}Mô Hình Hóa và Thực Nghiệm Đơn Bước ($H = 1$)}{10}{section.3}%
-\contentsline {subsection}{\numberline {3.1}Bốn lớp mô hình đối đầu và hàm mục tiêu}{10}{subsection.3.1}%
-\contentsline {subsection}{\numberline {3.2}Thực nghiệm đơn bước ($H = 1$) trên Holdout Test}{12}{subsection.3.2}%
-\contentsline {subsection}{\numberline {3.3}Hai giao thức Walk-Forward CV và chiến lược học TH1 / TH2}{14}{subsection.3.3}%
-\contentsline {subsection}{\numberline {3.4}Hội tụ Learning Curves đơn bước ($H = 1$)}{16}{subsection.3.4}%
-\contentsline {subsection}{\numberline {3.5}Đối chiếu Walk-Forward CV: Expanding so với Rolling và TH1 so với TH2}{16}{subsection.3.5}%
-\contentsline {section}{\numberline {4}Mở Rộng Dự Báo Đa Bước ($H = 5, 7$), Đối Chứng và Hiệu Năng Hệ Thống}{22}{section.4}%
-\contentsline {subsection}{\numberline {4.1}Kiểm chứng siêu tham số trên Validation và hội tụ đa bước ($H = 5, 7$)}{22}{subsection.4.1}%
-\contentsline {subsection}{\numberline {4.2}Mở rộng dự báo đa bước ($H = 5$ và $H = 7$, $L = 5$)}{25}{subsection.4.2}%
-\contentsline {subsection}{\numberline {4.3}Đối chiếu Direct Multi-Output với Recursive Cuốn chiếu (``4 cũ + 1 mới'')}{33}{subsection.4.3}%
-\contentsline {subsection}{\numberline {4.4}Đối chứng hậu kiểm ba cấu hình đầu vào}{35}{subsection.4.4}%
-\contentsline {subsection}{\numberline {4.5}Hiệu năng tính toán, độ trễ suy luận và tiêu thụ tài nguyên}{37}{subsection.4.5}%
-\contentsline {subsection}{\numberline {4.6}Giao diện Web Streamlit (\texttt {app.py}), hướng dẫn sử dụng và kiểm thử tự động}{39}{subsection.4.6}%
-\contentsline {section}{\numberline {5}Thảo Luận Chuyên Sâu, Giới Hạn và Kết Luận}{45}{section.5}%
-\contentsline {subsection}{\numberline {5.1}Tổng hợp câu trả lời cho ba câu hỏi nghiên cứu}{45}{subsection.5.1}%
-\contentsline {subsection}{\numberline {5.2}Giới hạn nghiên cứu và hướng phát triển}{46}{subsection.5.2}%
-\contentsline {subsection}{\numberline {5.3}Kết luận}{46}{subsection.5.3}%
-\contentsline {section}{Tài Liệu Tham Khảo}{48}{subsection.5.3}%
-\contentsline {section}{Phụ Lục: Cấu Hình Tái Lập Thực Nghiệm Và Quy Trình Biên Dịch}{49}{Item.16}%
+\babel@toc {english}{}\relax 
+\contentsline {section}{Declaration}{i}{Doc-Start}%
+\contentsline {section}{Acknowledgments}{ii}{Doc-Start}%
+\contentsline {section}{Abstract}{iii}{Doc-Start}%
+\contentsline {section}{List of Abbreviations}{vii}{Doc-Start}%
+\contentsline {section}{\numberline {1}Problem Statement, System Architecture, and Execution Roadmap}{1}{section.1}%
+\contentsline {subsection}{\numberline {1.1}Problem Context: From Market Reality to Technical Specification}{1}{subsection.1.1}%
+\contentsline {subsection}{\numberline {1.2}Six-Layer Clean Architecture and Standardized Roadmap}{2}{subsection.1.2}%
+\contentsline {section}{\numberline {2}Data, Exploratory Analysis, and Feature Engineering}{3}{section.2}%
+\contentsline {subsection}{\numberline {2.1}Chronological Splitting and Anti-Leakage Discipline}{3}{subsection.2.1}%
+\contentsline {subsection}{\numberline {2.2}Exploratory Data Analysis (EDA) and Train-Only Stationarity Testing}{4}{subsection.2.2}%
+\contentsline {subsection}{\numberline {2.3}Multicollinearity Audit, Feature Reduction, and Tensor Contracts}{8}{subsection.2.3}%
+\contentsline {section}{\numberline {3}Modeling, Input Representation Selection, and Single-Step Experiments ($H = 1$)}{10}{section.3}%
+\contentsline {subsection}{\numberline {3.1}Input Representation Selection and Post-Hoc Ablation}{10}{subsection.3.1}%
+\contentsline {subsection}{\numberline {3.2}Four Competing Model Architectures and Objective Function}{12}{subsection.3.2}%
+\contentsline {subsection}{\numberline {3.3}Single-Step Experiments ($H = 1$) on Holdout Test}{13}{subsection.3.3}%
+\contentsline {subsection}{\numberline {3.4}Two Walk-Forward CV Protocols and TH1 / TH2 Learning Strategies}{15}{subsection.3.4}%
+\contentsline {subsection}{\numberline {3.5}Single-Step Learning Curves ($H = 1$)}{17}{subsection.3.5}%
+\contentsline {subsection}{\numberline {3.6}Walk-Forward CV Comparison: Expanding vs. Rolling and TH1 vs. TH2}{17}{subsection.3.6}%
+\contentsline {section}{\numberline {4}Multi-Step Extension ($H = 5, 7$), System Benchmark, and Deployment}{23}{section.4}%
+\contentsline {subsection}{\numberline {4.1}Validation Hyperparameter Audit and Multi-Step Convergence ($H = 5, 7$)}{23}{subsection.4.1}%
+\contentsline {subsection}{\numberline {4.2}Multi-Step Forecasting Extension ($H = 5$ and $H = 7$, $L = 5$)}{25}{subsection.4.2}%
+\contentsline {subsection}{\numberline {4.3}Direct Multi-Output vs. Recursive Rollout (``4 Old + 1 New'')}{33}{subsection.4.3}%
+\contentsline {subsection}{\numberline {4.4}Compute Latency, Memory Footprint, and Resource Benchmark}{35}{subsection.4.4}%
+\contentsline {subsection}{\numberline {4.5}Streamlit Web Application (\texttt {app.py}), User Guide, and Automated Testing}{37}{subsection.4.5}%
+\contentsline {section}{\numberline {5}Discussion, Limitations, and Conclusion}{44}{section.5}%
+\contentsline {subsection}{\numberline {5.1}Answers to the Three Research Questions}{44}{subsection.5.1}%
+\contentsline {subsection}{\numberline {5.2}Limitations and Future Work}{44}{subsection.5.2}%
+\contentsline {subsection}{\numberline {5.3}Conclusion}{45}{subsection.5.3}%
+\contentsline {section}{References}{46}{subsection.5.3}%
+\contentsline {section}{Appendix: Experimental Reproducibility and Artifact Catalog}{47}{Item.16}%

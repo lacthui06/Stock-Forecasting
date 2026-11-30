@@ -27,6 +27,7 @@ Danh sách kiểm tra bắt buộc trước khi nộp lab. Mục đích là đ�
 ## 4. Kiểm toán chất lượng (Quality Audit)
 - [ ] Đã kiểm tra leakage/split/fit-on-train; tăng mức kiểm toán theo dataset/baseline khi đáng ngờ. Ghi rõ kiểm tra chưa chạy, không bắt buộc permutation test cho mọi bài.
 - [ ] Không có emoji, icon, hay ký tự phi chuẩn trong bất kỳ file nào.
+- [ ] Tiết chế in đậm trong báo cáo/PDF: chỉ tô đậm chỉ số, con số nổi bật và ý trọng tâm; không tô đậm tràn lan tên mô hình hoặc thuật ngữ thông thường trong văn xuôi.
 - [ ] Code trong `src/` đã được refactor sạch, không còn biến toàn cục hay hằng số hard-code.
 - [ ] Notebook đã chạy có đầy đủ output đã được đưa lên Git.
 
