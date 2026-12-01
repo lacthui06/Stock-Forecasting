@@ -20,13 +20,13 @@
 \@writefile{toc}{\contentsline {subsection}{\numberline {1.2}Six-Layer Clean Architecture and Standardized Roadmap}{2}{subsection.1.2}\protected@file@percent }
 \@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Six-stage execution roadmap and module allocation in StockVision.}}{2}{table.caption.2}\protected@file@percent }
 \newlabel{tab:roadmap}{{2}{2}{Six-stage execution roadmap and module allocation in StockVision}{table.caption.2}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {2}Data, Exploratory Analysis, and Feature Engineering}{3}{section.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {2}Data, Exploratory Analysis, and Feature Engineering}{2}{section.2}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {2.1}Chronological Splitting and Anti-Leakage Discipline}{3}{subsection.2.1}\protected@file@percent }
 \@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces Chronological Single-Split partitioning on CTR.VN.}}{3}{table.caption.3}\protected@file@percent }
 \newlabel{tab:splits}{{3}{3}{Chronological Single-Split partitioning on CTR.VN}{table.caption.3}{}}
 \@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Chronological 70/15/15 partitioning across 1,238 CTR.VN trading sessions without shuffling.}}{3}{figure.caption.4}\protected@file@percent }
 \newlabel{fig:split-timeline}{{1}{3}{Chronological 70/15/15 partitioning across 1,238 CTR.VN trading sessions without shuffling}{figure.caption.4}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {2.2}Exploratory Data Analysis (EDA) and Train-Only Stationarity Testing}{4}{subsection.2.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.2}Exploratory Data Analysis (EDA) and Train-Only Stationarity Testing}{3}{subsection.2.2}\protected@file@percent }
 \@writefile{lot}{\contentsline {table}{\numberline {4}{\ignorespaces Descriptive statistics and ADF stationarity tests on the 866-session Train split.}}{4}{table.caption.5}\protected@file@percent }
 \newlabel{tab:eda-stats}{{4}{4}{Descriptive statistics and ADF stationarity tests on the 866-session Train split}{table.caption.5}{}}
 \@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces CTR.VN closing price, MA20, 70/15/15 split boundaries, and stationary $I(0)$ Log-Return bounded by HOSE $\pm 7\%$ limits.}}{5}{figure.caption.6}\protected@file@percent }
@@ -99,23 +99,23 @@
     {1}{45.98866pt}}
 \@writefile{lot}{\contentsline {table}{\numberline {11}{\ignorespaces Detailed $H = 1$ Walk-Forward CV metrics on the Rolling (\texttt  {rolling}) branch.}}{21}{table.11}\protected@file@percent }
 \newlabel{tab:appendix-h1-rolling}{{11}{21}{Detailed $H = 1$ Walk-Forward CV metrics on the Rolling (\texttt {rolling}) branch}{table.11}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {4}Multi-Step Extension ($H = 5, 7$), System Benchmark, and Deployment}{23}{section.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {4}Multi-Step Extension ($H = 5, 7$), System Benchmark, and Deployment}{22}{section.4}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {4.1}Validation Hyperparameter Audit and Multi-Step Convergence ($H = 5, 7$)}{23}{subsection.4.1}\protected@file@percent }
 \@writefile{lot}{\contentsline {table}{\numberline {12}{\ignorespaces Leak-free Validation (866--1051) hyperparameter audit results.}}{23}{table.caption.27}\protected@file@percent }
 \newlabel{tab:tuning}{{12}{23}{Leak-free Validation (866--1051) hyperparameter audit results}{table.caption.27}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {18}{\ignorespaces Best Validation configurations for LSTM and 1D-CNN compared against ARIMA(5,1,0).}}{24}{figure.caption.28}\protected@file@percent }
-\newlabel{fig:val-audit}{{18}{24}{Best Validation configurations for LSTM and 1D-CNN compared against ARIMA(5,1,0)}{figure.caption.28}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {18}{\ignorespaces Best Validation configurations for LSTM and 1D-CNN compared against ARIMA(5,1,0).}}{23}{figure.caption.28}\protected@file@percent }
+\newlabel{fig:val-audit}{{18}{23}{Best Validation configurations for LSTM and 1D-CNN compared against ARIMA(5,1,0)}{figure.caption.28}{}}
 \@writefile{lof}{\contentsline {figure}{\numberline {19}{\ignorespaces Fold 3 HuberLoss learning curves at $H = 1$: Expanding (top) and Fixed Rolling (bottom).}}{24}{figure.caption.29}\protected@file@percent }
 \newlabel{fig:h1-curves}{{19}{24}{Fold 3 HuberLoss learning curves at $H = 1$: Expanding (top) and Fixed Rolling (bottom)}{figure.caption.29}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {20}{\ignorespaces Multi-step Fold 3 HuberLoss learning curves at $H = 5$ (left) and $H = 7$ (right).}}{25}{figure.caption.30}\protected@file@percent }
-\newlabel{fig:ms-curves}{{20}{25}{Multi-step Fold 3 HuberLoss learning curves at $H = 5$ (left) and $H = 7$ (right)}{figure.caption.30}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {20}{\ignorespaces Multi-step Fold 3 HuberLoss learning curves at $H = 5$ (left) and $H = 7$ (right).}}{24}{figure.caption.30}\protected@file@percent }
+\newlabel{fig:ms-curves}{{20}{24}{Multi-step Fold 3 HuberLoss learning curves at $H = 5$ (left) and $H = 7$ (right)}{figure.caption.30}{}}
 \@writefile{lot}{\contentsline {table}{\numberline {13}{\ignorespaces Best Validation HuberLoss epochs at Fold 3 (from 240 logged history rows).}}{25}{table.caption.31}\protected@file@percent }
 \newlabel{tab:appendix-learning}{{13}{25}{Best Validation HuberLoss epochs at Fold 3 (from 240 logged history rows)}{table.caption.31}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {4.2}Multi-Step Forecasting Extension ($H = 5$ and $H = 7$, $L = 5$)}{25}{subsection.4.2}\protected@file@percent }
 \@writefile{lot}{\contentsline {table}{\numberline {14}{\ignorespaces Direct Multi-Output ($H = 5$ and $H = 7$, $L = 5$) results on Holdout Test.}}{26}{table.caption.32}\protected@file@percent }
 \newlabel{tab:multistep-results}{{14}{26}{Direct Multi-Output ($H = 5$ and $H = 7$, $L = 5$) results on Holdout Test}{table.caption.32}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {21}{\ignorespaces Terminal step $t+H$ trajectories over the final 100 Holdout sessions: $H = 5$ (left) and $H = 7$ (right).}}{27}{figure.caption.33}\protected@file@percent }
-\newlabel{fig:ms-traj}{{21}{27}{Terminal step $t+H$ trajectories over the final 100 Holdout sessions: $H = 5$ (left) and $H = 7$ (right)}{figure.caption.33}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {21}{\ignorespaces Terminal step $t+H$ trajectories over the final 100 Holdout sessions: $H = 5$ (left) and $H = 7$ (right).}}{26}{figure.caption.33}\protected@file@percent }
+\newlabel{fig:ms-traj}{{21}{26}{Terminal step $t+H$ trajectories over the final 100 Holdout sessions: $H = 5$ (left) and $H = 7$ (right)}{figure.caption.33}{}}
 \@writefile{lof}{\contentsline {figure}{\numberline {22}{\ignorespaces Step-by-step MAE progression from $h = 1$ to $h = 7$.}}{27}{figure.caption.34}\protected@file@percent }
 \newlabel{fig:step-error}{{22}{27}{Step-by-step MAE progression from $h = 1$ to $h = 7$}{figure.caption.34}{}}
 \@writefile{lot}{\contentsline {table}{\numberline {15}{\ignorespaces Step-by-step MAE (VND) from $h = 1$ to $h = 7$ on Holdout Test.}}{27}{table.caption.35}\protected@file@percent }
@@ -159,29 +159,29 @@
 \@writefile{lot}{\contentsline {table}{\numberline {20}{\ignorespaces Hardware environment and software library versions.}}{37}{table.caption.42}\protected@file@percent }
 \newlabel{tab:appendix-env}{{20}{37}{Hardware environment and software library versions}{table.caption.42}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {4.5}Streamlit Web Application (\texttt  {app.py}), User Guide, and Automated Testing}{37}{subsection.4.5}\protected@file@percent }
-\@writefile{lof}{\contentsline {figure}{\numberline {27}{\ignorespaces StockVision (\texttt  {app.py}) overview: left configuration sidebar, market KPI strip, and the 5-session input window on Tab 1.}}{39}{figure.caption.43}\protected@file@percent }
-\newlabel{fig:app-tab1-overview}{{27}{39}{StockVision (\texttt {app.py}) overview: left configuration sidebar, market KPI strip, and the 5-session input window on Tab 1}{figure.caption.43}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {27}{\ignorespaces StockVision (\texttt  {app.py}) overview: left configuration sidebar, market KPI strip, and the 5-session input window on Tab 1.}}{38}{figure.caption.43}\protected@file@percent }
+\newlabel{fig:app-tab1-overview}{{27}{38}{StockVision (\texttt {app.py}) overview: left configuration sidebar, market KPI strip, and the 5-session input window on Tab 1}{figure.caption.43}{}}
 \@writefile{lof}{\contentsline {figure}{\numberline {28}{\ignorespaces Tab 1 -- Interactive Plotly Candlestick chart (\texttt  {Candlestick + Volume + MA20}) with 4-model forecasts and HOSE $\pm 7\%$ limits.}}{39}{figure.caption.44}\protected@file@percent }
 \newlabel{fig:app-tab1-forecast-chart}{{28}{39}{Tab 1 -- Interactive Plotly Candlestick chart (\texttt {Candlestick + Volume + MA20}) with 4-model forecasts and HOSE $\pm 7\%$ limits}{figure.caption.44}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {29}{\ignorespaces Tab 1 -- Academic \textit  {What-If} simulation mode allowing manual editing of the 5 input closing prices.}}{40}{figure.caption.45}\protected@file@percent }
-\newlabel{fig:app-tab1-whatif}{{29}{40}{Tab 1 -- Academic \textit {What-If} simulation mode allowing manual editing of the 5 input closing prices}{figure.caption.45}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {29}{\ignorespaces Tab 1 -- Academic \textit  {What-If} simulation mode allowing manual editing of the 5 input closing prices.}}{39}{figure.caption.45}\protected@file@percent }
+\newlabel{fig:app-tab1-whatif}{{29}{39}{Tab 1 -- Academic \textit {What-If} simulation mode allowing manual editing of the 5 input closing prices}{figure.caption.45}{}}
 \@writefile{lof}{\contentsline {figure}{\numberline {30}{\ignorespaces Tab 1 -- Detailed $H$-step forecast table, live inference latency (\texttt  {ms}), checkpoint resources, and raw OHLCV expander.}}{40}{figure.caption.46}\protected@file@percent }
 \newlabel{fig:app-tab1-tables}{{30}{40}{Tab 1 -- Detailed $H$-step forecast table, live inference latency (\texttt {ms}), checkpoint resources, and raw OHLCV expander}{figure.caption.46}{}}
 \@writefile{lof}{\contentsline {figure}{\numberline {31}{\ignorespaces Tab 2 -- Holdout Test backtesting with interactive Origin slider and actual out-of-sample trajectory comparison.}}{41}{figure.caption.47}\protected@file@percent }
 \newlabel{fig:app-tab2-chart}{{31}{41}{Tab 2 -- Holdout Test backtesting with interactive Origin slider and actual out-of-sample trajectory comparison}{figure.caption.47}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {32}{\ignorespaces Tab 2 -- $L=5$ input window with 4 $I(0)$ features, per-step Origin error table, and Holdout Test summary metrics.}}{42}{figure.caption.48}\protected@file@percent }
-\newlabel{fig:app-tab2-tables}{{32}{42}{Tab 2 -- $L=5$ input window with 4 $I(0)$ features, per-step Origin error table, and Holdout Test summary metrics}{figure.caption.48}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {33}{\ignorespaces Tab 3 -- Interactive viewer for the 7 published benchmark tables on \texttt  {CTR.VN} ($L=5$).}}{43}{figure.caption.49}\protected@file@percent }
-\newlabel{fig:app-tab3-tables}{{33}{43}{Tab 3 -- Interactive viewer for the 7 published benchmark tables on \texttt {CTR.VN} ($L=5$)}{figure.caption.49}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {32}{\ignorespaces Tab 2 -- $L=5$ input window with 4 $I(0)$ features, per-step Origin error table, and Holdout Test summary metrics.}}{41}{figure.caption.48}\protected@file@percent }
+\newlabel{fig:app-tab2-tables}{{32}{41}{Tab 2 -- $L=5$ input window with 4 $I(0)$ features, per-step Origin error table, and Holdout Test summary metrics}{figure.caption.48}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {33}{\ignorespaces Tab 3 -- Interactive viewer for the 7 published benchmark tables on \texttt  {CTR.VN} ($L=5$).}}{42}{figure.caption.49}\protected@file@percent }
+\newlabel{fig:app-tab3-tables}{{33}{42}{Tab 3 -- Interactive viewer for the 7 published benchmark tables on \texttt {CTR.VN} ($L=5$)}{figure.caption.49}{}}
 \@writefile{lof}{\contentsline {figure}{\numberline {34}{\ignorespaces Tab 3 -- Built-in catalog of 16 native-resolution EDA, $I(0)$ feature, and model evaluation plots.}}{43}{figure.caption.50}\protected@file@percent }
 \newlabel{fig:app-tab3-eda}{{34}{43}{Tab 3 -- Built-in catalog of 16 native-resolution EDA, $I(0)$ feature, and model evaluation plots}{figure.caption.50}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {5}Discussion, Limitations, and Conclusion}{44}{section.5}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {5.1}Answers to the Three Research Questions}{44}{subsection.5.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {5}Discussion, Limitations, and Conclusion}{43}{section.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.1}Answers to the Three Research Questions}{43}{subsection.5.1}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {5.2}Limitations and Future Work}{44}{subsection.5.2}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {5.3}Conclusion}{45}{subsection.5.3}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{References}{46}{subsection.5.3}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{Appendix: Experimental Reproducibility and Artifact Catalog}{47}{Item.16}\protected@file@percent }
-\@writefile{lol}{\contentsline {lstlisting}{\numberline {1}{\ignorespaces Standard reproducibility configuration for CTR.VN (config/default\_config.yaml).}}{47}{lstlisting.1}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {21}{\ignorespaces Catalog of published CSV and JSON source artifacts in \texttt  {outputs/published/}.}}{48}{table.caption.51}\protected@file@percent }
-\newlabel{tab:appendix-catalog}{{21}{48}{Catalog of published CSV and JSON source artifacts in \texttt {outputs/published/}}{table.caption.51}{}}
-\gdef \@abspage@last{59}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.3}Conclusion}{44}{subsection.5.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{References}{45}{subsection.5.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{Appendix: Experimental Reproducibility and Artifact Catalog}{46}{Item.16}\protected@file@percent }
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {1}{\ignorespaces Standard reproducibility configuration for CTR.VN (config/default\_config.yaml).}}{46}{lstlisting.1}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {21}{\ignorespaces Catalog of published CSV and JSON source artifacts in \texttt  {outputs/published/}.}}{47}{table.caption.51}\protected@file@percent }
+\newlabel{tab:appendix-catalog}{{21}{47}{Catalog of published CSV and JSON source artifacts in \texttt {outputs/published/}}{table.caption.51}{}}
+\gdef \@abspage@last{58}

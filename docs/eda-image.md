@@ -6,7 +6,7 @@ Flow chung cho bước EDA của bài toán phân loại ảnh trong repo này. 
 
 Bước tiếp theo: [feature-image.md](feature-image.md).
 Kỹ thuật chung: [eda.md](eda.md). Luồng Deep Learning: [dl_flow.md](dl_flow.md).
-Quy tắc project: [AGENTS.md](../.agents/AGENTS.md).
+Quy tắc project: [AGENTS.md](../AGENTS.md).
 
 ## 1. Nguyên tắc
 

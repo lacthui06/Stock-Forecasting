@@ -119,7 +119,7 @@ Không dùng màu làm phương tiện duy nhất để truyền trạng thái. 
 
 Màu ngoài tím dành cho phân biệt dữ liệu/semantic, không thay nhận diện chính. Khi chart quá nhiều series, tách panel hoặc dùng direct labels; không gom mọi series thành các sắc tím khó phân biệt.
 
-- Trục có tên/đơn vị: Close USD, Epoch, Forecast Step, MAE/RMSE USD, MAPE %, v.v.
+- Trục có tên/đơn vị: Close VND, Epoch, Forecast Step, MAE/RMSE VND, MAPE %, v.v.
 - Actual/predicted khớp target date và cùng đơn vị, dựa hợp đồng DEFINE.
 - Future region chưa có actual phải được phân biệt; không vẽ actual giả.
 - Số liệu minh họa phải ghi rõ “Minh họa — chưa phải kết quả thực nghiệm”. Không dùng số giả để chứng minh mô hình tốt hơn baseline.
@@ -135,7 +135,7 @@ Màu ngoài tím dành cho phân biệt dữ liệu/semantic, không thay nhận
 |---|---|
 | Cover | Stock Forecasting và câu chủ đề lớn, một hình chuỗi giá/neural layers tím, nhiều khoảng thở |
 | Problem / mục tiêu | Một luận điểm chính; ví dụ forecast window rõ hơn paragraph dài |
-| Data | Dataset facts có nguồn/trạng thái; hình 60 phiên input → 1/5 phiên output |
+| Data | Dataset facts có nguồn/trạng thái; hình 5 phiên input → 1/5/7 phiên output |
 | Architecture / dataflow | Sơ đồ Python/module đúng DESIGN, split trước EDA, human gate thấy rõ |
 | Models | So sánh trách nhiệm/shape/luồng, tránh liệt kê tất cả code trên slide |
 | Evaluation | Chart/table đọc được, metrics và baseline đúng DEFINE, nhãn chưa chạy khi cần |
@@ -233,12 +233,12 @@ Nếu presentation cũ dùng --ink/--teal/--orange, map sang role tương ứng 
 
 ## 10. Override sau human review — 2026-11-13
 
-- Tên cover: **Stock Price Forecasting For Deep Learning**. Tiêu đề phụ: **Dự báo giá cổ phiếu, thực nghiệm trên NVIDIA (NVDA).**
+- Tên cover: **Stock Price Forecasting For Deep Learning**. Tiêu đề phụ: **Dự báo giá cổ phiếu, thực nghiệm trên CTR.VN (HOSE).**
 - Font thống nhất: **Be Vietnam Pro**, font local Regular400/SemiBold600/Bold700; không cần Google Fonts request lúc trình chiếu.
 - Grid1280×720: padding34px trên,52px ngang,26px dưới; hàng header28px/title96px/content co giãn/footer24px, gap18px. Cover không dùng title-row riêng.
 - Cover52px; H2=32px; subtitle16px; nội dung bảng15–17px, diagram labels11–16px. Metadata nhỏ không mang luận điểm chính. Ưu tiên hình giải thích, không thêm chữ để lấp chỗ trống.
 - Title/header/footer giữ cùng tọa độ trên các slide2–10; không căn giữa nội dung dọc tùy ý.
 - LaTeX render bằng MathJax3.2.2 SVG local; không dùng ảnh chụp công thức hoặc mã LaTeX thô.
 - Visuals: cover có hình SVG dữ liệu→mạng→5 đầu ra; timeline cho input/target; pipeline cho preprocessing; lane cho mạng; layer map cho architecture; contract table cho modules; matrix/protocol cho evaluation.
-- Các series/chart chỉ khi có dữ liệu thực. Hình cover ghi “Minh họa khái niệm”, không phải forecast NVDA thật.
+- Các series/chart chỉ khi có dữ liệu thực. Hình cover ghi “Minh họa khái niệm”, không phải forecast CTR.VN thật.
 - Skill System Design dùng làm nguồn tham khảo tổ chức hệ thống/contracts; chuyển đổi HTML theo deviation human đã duyệt. Không claim clone fidelity DOCX.

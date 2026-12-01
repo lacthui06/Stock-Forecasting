@@ -6,7 +6,7 @@ Tài liệu này là **quy trình**, không chứa kết quả đo. Mọi con s�
 
 Bước trước: [eda-image.md](eda-image.md).
 Kỹ thuật chung: [feature.md](feature.md). Luồng Deep Learning: [dl_flow.md](dl_flow.md).
-Quy tắc project: [AGENTS.md](../.agents/AGENTS.md).
+Quy tắc project: [AGENTS.md](../AGENTS.md).
 
 ## 1. Phân biệt các khái niệm
 

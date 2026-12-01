@@ -6,9 +6,9 @@
 \contentsline {section}{\numberline {1}Problem Statement, System Architecture, and Execution Roadmap}{1}{section.1}%
 \contentsline {subsection}{\numberline {1.1}Problem Context: From Market Reality to Technical Specification}{1}{subsection.1.1}%
 \contentsline {subsection}{\numberline {1.2}Six-Layer Clean Architecture and Standardized Roadmap}{2}{subsection.1.2}%
-\contentsline {section}{\numberline {2}Data, Exploratory Analysis, and Feature Engineering}{3}{section.2}%
+\contentsline {section}{\numberline {2}Data, Exploratory Analysis, and Feature Engineering}{2}{section.2}%
 \contentsline {subsection}{\numberline {2.1}Chronological Splitting and Anti-Leakage Discipline}{3}{subsection.2.1}%
-\contentsline {subsection}{\numberline {2.2}Exploratory Data Analysis (EDA) and Train-Only Stationarity Testing}{4}{subsection.2.2}%
+\contentsline {subsection}{\numberline {2.2}Exploratory Data Analysis (EDA) and Train-Only Stationarity Testing}{3}{subsection.2.2}%
 \contentsline {subsection}{\numberline {2.3}Multicollinearity Audit, Feature Reduction, and Tensor Contracts}{8}{subsection.2.3}%
 \contentsline {section}{\numberline {3}Modeling, Input Representation Selection, and Single-Step Experiments ($H = 1$)}{10}{section.3}%
 \contentsline {subsection}{\numberline {3.1}Input Representation Selection and Post-Hoc Ablation}{10}{subsection.3.1}%
@@ -17,15 +17,15 @@
 \contentsline {subsection}{\numberline {3.4}Two Walk-Forward CV Protocols and TH1 / TH2 Learning Strategies}{15}{subsection.3.4}%
 \contentsline {subsection}{\numberline {3.5}Single-Step Learning Curves ($H = 1$)}{17}{subsection.3.5}%
 \contentsline {subsection}{\numberline {3.6}Walk-Forward CV Comparison: Expanding vs. Rolling and TH1 vs. TH2}{17}{subsection.3.6}%
-\contentsline {section}{\numberline {4}Multi-Step Extension ($H = 5, 7$), System Benchmark, and Deployment}{23}{section.4}%
+\contentsline {section}{\numberline {4}Multi-Step Extension ($H = 5, 7$), System Benchmark, and Deployment}{22}{section.4}%
 \contentsline {subsection}{\numberline {4.1}Validation Hyperparameter Audit and Multi-Step Convergence ($H = 5, 7$)}{23}{subsection.4.1}%
 \contentsline {subsection}{\numberline {4.2}Multi-Step Forecasting Extension ($H = 5$ and $H = 7$, $L = 5$)}{25}{subsection.4.2}%
 \contentsline {subsection}{\numberline {4.3}Direct Multi-Output vs. Recursive Rollout (``4 Old + 1 New'')}{33}{subsection.4.3}%
 \contentsline {subsection}{\numberline {4.4}Compute Latency, Memory Footprint, and Resource Benchmark}{35}{subsection.4.4}%
 \contentsline {subsection}{\numberline {4.5}Streamlit Web Application (\texttt {app.py}), User Guide, and Automated Testing}{37}{subsection.4.5}%
-\contentsline {section}{\numberline {5}Discussion, Limitations, and Conclusion}{44}{section.5}%
-\contentsline {subsection}{\numberline {5.1}Answers to the Three Research Questions}{44}{subsection.5.1}%
+\contentsline {section}{\numberline {5}Discussion, Limitations, and Conclusion}{43}{section.5}%
+\contentsline {subsection}{\numberline {5.1}Answers to the Three Research Questions}{43}{subsection.5.1}%
 \contentsline {subsection}{\numberline {5.2}Limitations and Future Work}{44}{subsection.5.2}%
-\contentsline {subsection}{\numberline {5.3}Conclusion}{45}{subsection.5.3}%
-\contentsline {section}{References}{46}{subsection.5.3}%
-\contentsline {section}{Appendix: Experimental Reproducibility and Artifact Catalog}{47}{Item.16}%
+\contentsline {subsection}{\numberline {5.3}Conclusion}{44}{subsection.5.3}%
+\contentsline {section}{References}{45}{subsection.5.3}%
+\contentsline {section}{Appendix: Experimental Reproducibility and Artifact Catalog}{46}{Item.16}%

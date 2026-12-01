@@ -19,4 +19,4 @@
 \contentsline {table}{\numberline {18}{\ignorespaces Direct Multi-Output vs. Recursive Rollout (``4 old + 1 new'') on Holdout Test.}}{34}{table.caption.38}%
 \contentsline {table}{\numberline {19}{\ignorespaces CPU compute and resource benchmark across $H \in \{1, 5, 7\}$.}}{36}{table.caption.40}%
 \contentsline {table}{\numberline {20}{\ignorespaces Hardware environment and software library versions.}}{37}{table.caption.42}%
-\contentsline {table}{\numberline {21}{\ignorespaces Catalog of published CSV and JSON source artifacts in \texttt {outputs/published/}.}}{48}{table.caption.51}%
+\contentsline {table}{\numberline {21}{\ignorespaces Catalog of published CSV and JSON source artifacts in \texttt {outputs/published/}.}}{47}{table.caption.51}%

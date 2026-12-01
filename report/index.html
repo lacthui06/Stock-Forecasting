@@ -470,7 +470,15 @@
         <span class="badge badge-primary">Heatmap 9×9 · 1F vs 4F vs Close C</span>
     </div>
 
-    <p>Phân tích tương quan trên <code>CTR.VN</code> chỉ rõ nhóm giá <code>Open, High, Low, Close</code> đa cộng tuyến cực nặng (<code>r ≈ 0.997–0.999</code>) và không dừng \(I(1)\). Hệ thống rút gọn 4 biến dừng trực giao \(I(0)\) (<code>log_return</code>, <code>intraday_spread</code>, <code>volume_ratio</code>, <code>trend_dist_ma20</code>) và thực nghiệm đối chứng trực tiếp 3 Case đầu vào: <strong>1F <code>log_return</code> (<code>input_dim=1</code>)</strong>, <strong>4F đặc trưng \(I(0)\) (<code>input_dim=4</code>)</strong> và <strong>1F <code>Close</code> gốc (<code>MinMaxScaler</code>)</strong>.</p>
+    <p style="font-size: 1.05rem; line-height: 1.7;">Nhóm giá thô <code>Open, High, Low, Close</code> bám sát nhau nên bị trùng lặp thông tin rất nặng (đa cộng tuyến). Để khắc phục, hệ thống thay bằng <strong>4 biến mới</strong> phản ánh 4 góc nhìn khác nhau và độc lập của thị trường:</p>
+    <div class="callout" style="font-size: 1.05rem; line-height: 1.8;">
+        <ul style="margin: 0.2rem 0 0.2rem 1.25rem;">
+            <li><strong><code>log_return</code></strong> (\(\ln(\text{Close}_t / \text{Close}_{t-1})\)): Phản ánh mức tăng/giảm phần trăm của giá qua từng phiên thay vì mức giá tuyệt đối, giúp chuỗi ổn định và không bị trượt theo xu hướng dài hạn.</li>
+            <li><strong><code>intraday_spread</code></strong> (\((\text{High}_t - \text{Low}_t) / \text{Close}_t\)): Đo biên độ dao động giá trong ngày, cho biết phiên đó giằng co mạnh hay êm đềm.</li>
+            <li><strong><code>volume_ratio</code></strong> (\(\ln(\text{Vol}_t / \text{MA}_{20}(\text{Vol}_t))\)): Cho biết thanh khoản hôm nay đột biến hay ảm đạm so với mức trung bình 20 phiên gần nhất.</li>
+            <li><strong><code>trend_dist_ma20</code></strong> (\((\text{Close}_t - \text{MA}_{20}(\text{Close}_t)) / \text{MA}_{20}\)): Đo khoảng cách giá hiện tại so với đường trung bình 20 phiên, giúp nhận biết giá đang lệch lên cao (quá mua) hay tụt xuống sâu (quá bán).</li>
+        </ul>
+    </div>
 
     <div class="image-stack">
         <figure class="image-card">
@@ -584,7 +592,69 @@
         <code>ARIMA(5,1,0)</code> (theo cơ chế causal rolling <code>append(refit=False)</code>) đạt MAE thấp nhất <code>854.10 VND</code> (<code>R² = 0.927</code>), ngang ngửa <code>Linear Regression</code> (MAE = <code>855.73 VND</code>, <code>R² = 0.928</code>), trong khi <strong>LSTM</strong> đạt <code>R² = 0.926</code> và dẫn đầu toàn bảng về độ chính xác xu hướng <strong>Directional Accuracy = 48.66%</strong>.
     </div>
 
+    <h4 class="subsection-title">Cấu Hình Kiến Trúc &amp; Siêu Tham Số Huấn Luyện (Training Config)</h4>
+    <div class="table-responsive" style="margin: 0.75rem 0 1.35rem 0;">
+        <table>
+            <thead>
+                <tr>
+                    <th>Mô Hình</th>
+                    <th>Cấu Hình Kiến Trúc / Ước Lượng</th>
+                    <th>Loss &amp; Optimizer</th>
+                    <th>TH1 Cold Start / Single-Split</th>
+                    <th>TH2 Warm Start (CV)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>LSTMForecaster</strong></td>
+                    <td><code>input_dim=1</code>, <code>hidden=32</code>, <code>layers=2</code>, <code>dropout=0.1</code></td>
+                    <td><code>HuberLoss</code> · <code>Adam</code> · <code>batch=32</code></td>
+                    <td><code>20 epochs</code>, <code>lr=0.005</code>, <code>seed=42</code></td>
+                    <td>Fold 1: <code>20 ep, lr=0.004</code> · Fold 2+: <code>12 ep, lr=0.002</code> (<code>seed=101</code>)</td>
+                </tr>
+                <tr>
+                    <td><strong>CNN1DForecaster</strong></td>
+                    <td><code>input_dim=1</code>, <code>Conv1d(32→16, k=3, pad=1)</code>, <code>dropout=0.1</code></td>
+                    <td><code>HuberLoss</code> · <code>Adam</code> · <code>batch=32</code></td>
+                    <td><code>20 epochs</code>, <code>lr=0.005</code>, <code>seed=42</code></td>
+                    <td>Fold 1: <code>20 ep, lr=0.004</code> · Fold 2+: <code>12 ep, lr=0.002</code> (<code>seed=101</code>)</td>
+                </tr>
+                <tr>
+                    <td><strong>Linear Regression</strong></td>
+                    <td>Nghiệm đóng OLS (<code>Z-score</code> trên 5 phiên <code>Close</code>)</td>
+                    <td>OLS (không lặp epoch)</td>
+                    <td>Fit trực tiếp trên cửa sổ Train</td>
+                    <td>N/A (giải nghiệm đóng OLS)</td>
+                </tr>
+                <tr>
+                    <td><strong>ARIMA(5,1,0)</strong></td>
+                    <td><code>order=(5,1,0)</code>, <code>trend="n"</code>, rolling <code>append(refit=False)</code></td>
+                    <td>MLE (Kalman filter)</td>
+                    <td>Fit 1 lần trên Train, cập nhật nhân quả</td>
+                    <td>N/A (ước lượng thống kê MLE)</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
     <div class="image-stack">
+        <figure class="image-card">
+  <div class="image-card-img-wrap">
+    <img alt="Hình 4.0: Kiến Trúc 2 Mô Hình Học Sâu — LSTMForecaster vs CNN1DForecaster" loading="lazy" src="../outputs/published/plots/lstm_cnn_architecture.png"/>
+    <div class="zoom-hint">Nhấp để phóng to</div>
+  </div>
+  <figcaption>
+    <div class="image-card-title-row">
+      <span class="image-card-title">Hình 4.0: Kiến Trúc 2 Mô Hình Học Sâu — LSTMForecaster vs CNN1DForecaster</span>
+      <span class="badge badge-info">src/models/ • LSTM &amp; 1D-CNN (1F log_return)</span>
+    </div>
+    <div class="image-card-takeaway">So sánh luồng tensor và chú thích ký hiệu của 2 mô hình học sâu: LSTMForecaster (2 tầng LSTM 32 chiều đọc tuần tự theo kiểu Many-to-One, 12,961 tham số ở H=1) và CNN1DForecaster (2 block Conv1d 32→16 + MaxPool1d + AdaptiveAvgPool1d, 1,793 tham số ở H=1).</div>
+    <div class="image-card-footer">
+      <span>outputs/published/plots/lstm_cnn_architecture.png</span>
+      <span>src/models/lstm.py · src/models/cnn.py</span>
+    </div>
+  </figcaption>
+</figure>
         <figure class="image-card">
   <div class="image-card-img-wrap">
     <img alt="Hình 4.1: Quỹ Đạo Dự Báo Đơn Bước H=1 (80 Phiên Test Cuối CTR.VN, L=5)" loading="lazy" src="../outputs/published/plots/h1_single_step_trajectories.png"/>

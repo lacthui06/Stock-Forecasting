@@ -1,27 +1,24 @@
-# Báo cáo tổng kết
+# Final Submission Report
 
-`report.pdf` là báo cáo kỹ thuật hoàn chỉnh cho dự án dự báo CTR.VN. Nội dung đi theo quy trình của `walkthrough.md` và `report/index.html`: dữ liệu và split theo thời gian → EDA → feature engineering → thiết kế mô hình → chọn cấu hình trên Validation → Holdout và walk-forward → dự báo đa bước → benchmark và ứng dụng.
+`report.pdf` is the complete English technical report for the **StockVision** (`CTR.VN`) stock price forecasting project. The content follows the end-to-end experimental pipeline in `walkthrough.md`: chronological data partitioning -> EDA & stationarity testing -> feature engineering -> model architecture design -> validation configuration selection -> holdout & walk-forward cross-validation -> multi-step forecasting ($H \in \{1, 5, 7\}$) -> CPU resource benchmarking and Streamlit deployment.
 
-Báo cáo tham chiếu 38 biểu đồ PNG đã xuất bản, đặt tại giai đoạn tương ứng trong phần nội dung; các bảng số liệu chi tiết được để ở phụ lục. Kết quả được tổng hợp từ artifact hiện có, không huấn luyện lại mô hình.
+The report is self-contained inside `generate_report.py` and embeds 35 published PNG figures directly from `outputs/published/plots/`, `outputs/published/eda/`, and `report/final_submission/figures/` without duplicating plot files. All metrics are sourced from verified artifacts under `outputs/published/`.
 
-## Tệp trong thư mục
+## Files in This Directory
 
-- `report.pdf`: bản PDF.
-- `report.tex`: nguồn LaTeX đã biên dịch.
-- `generate_report.py`: nội dung và bố cục báo cáo chính.
-- `workflow_figures.tex`: các biểu đồ theo luồng thực nghiệm và phần diễn giải cạnh từng hình.
-- `appendices.tex`: bảng số liệu mở rộng và danh mục artifact nguồn.
-- `compile_report.py`: tạo `report.tex` và biên dịch bằng XeLaTeX.
-- `figures/uth_logo.png`: logo trang bìa.
+- `report.pdf`: Compiled PDF report.
+- `report.tex`: Generated LaTeX source extracted and underscore-cleaned from `generate_report.py`.
+- `generate_report.py`: Self-contained report generator holding the full LaTeX source (`LATEX_CODE`), including all sections, tables, figures, and appendices.
+- `compile_report.py`: Extracts `LATEX_CODE` from `generate_report.py`, escapes unescaped underscores in prose while preserving paths/labels/math/code, and compiles `report.tex` via XeLaTeX.
+- `figures/`: Cover logo (`uth_logo.png`) and Streamlit UI screenshots (`app_tab*.png`).
 
-Các hình được tham chiếu trực tiếp từ `outputs/published/plots/` và `outputs/published/eda/`, không tạo bản sao.
+## Recompiling the Report
 
-## Biên dịch lại
+From the project root, run:
 
-Đứng tại thư mục dự án và chạy:
-
-```text
+```powershell
+python report/final_submission/generate_report.py
 python report/final_submission/compile_report.py --clean
 ```
 
-Cần XeLaTeX và các font Computer Modern mà mẫu sử dụng.
+Requires XeLaTeX (TeX Live / MiKTeX) with Times New Roman and Courier New system fonts.

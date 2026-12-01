@@ -64,8 +64,8 @@
 \newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 \newcommand{\chdr}[1]{\begin{tabular}[c]{@{}>{\bfseries}c@{}}#1\end{tabular}}
-\captionsetup[table]{position=top, font={bf,normalsize}, skip=6pt}
-\captionsetup[figure]{position=bottom, font={bf,normalsize}, skip=6pt}
+\captionsetup[table]{position=top, labelfont=bf, textfont=normalfont, font=normalsize, skip=6pt}
+\captionsetup[figure]{position=bottom, labelfont=bf, textfont=normalfont, font=normalsize, skip=6pt}
 
 % ==========================================
 % TOC / LOF / LOT FORMATTING
@@ -155,7 +155,7 @@
     \setlength{\parindent}{0pt}
     \centering
     {\fontsize{12.5}{15.5}\bfseries \UnivName \par}
-    {\fontsize{11.5}{14.5}\bfseries \InstituteName \par}
+    \makebox[\textwidth][c]{\resizebox{0.96\textwidth}{!}{\bfseries \InstituteName}}\par
     \vspace{0.5cm}
 
     \includegraphics[width=10.5cm]{uth_logo.png}\par
@@ -218,7 +218,7 @@ All references, open-source libraries, and third-party data sources are properly
 \vspace{1.2cm}
 \begin{flushright}
     \textit{\LocationDate}\\[0.25cm]
-    \textbf{On behalf of Group 10}\\[1.4cm]
+    On behalf of Group 10\\[1.4cm]
     \textit{Thái Anh Lạc}
 \end{flushright}
 
@@ -236,7 +236,7 @@ Finally, we thank our families, peers, and team members for their continuous sup
 \vspace{1.2cm}
 \begin{flushright}
     \textit{\LocationDate}\\[0.25cm]
-    \textbf{Group 10}\\[1.4cm]
+    Group 10\\[1.4cm]
     \textit{Thái Anh Lạc and Team Members}
 \end{flushright}
 
@@ -251,7 +251,7 @@ For input representation, Augmented Dickey--Fuller (ADF) tests on the Train spli
 
 Empirical results on the 187-session Holdout Test show that deep learning does not uniformly dominate all horizons; instead, its advantage emerges as the forecast horizon lengthens. At single-step $H = 1$, Linear Regression achieves the best \textbf{RMSE (1,204.71 VND)} and \textbf{$R^2$ (0.928)}, ARIMA(5,1,0) attains the lowest \textbf{MAE (854.10 VND)}, and LSTM leads in Directional Accuracy (\textbf{DA = 48.66\%}). At medium-term $H = 5$, ARIMA(5,1,0) retains the lowest point error (\textbf{MAE = 1,531.34 VND}, \textbf{$R^2 = 0.755$}). At $H = 7$, however, LSTM leads across all four price-error metrics (\textbf{RMSE = 2,393.25 VND}, \textbf{MAE = 1,707.14 VND}, \textbf{MAPE = 2.34\%}, \textbf{$R^2 = 0.665$}), while 1D-CNN achieves the highest DA (\textbf{53.67\%}).
 
-Under walk-forward cross-validation, weight inheritance (\textbf{TH2 Warm Start}) on Fixed Rolling Window CV (600-session window) reduces LSTM Holdout MAE by \textbf{11.5\%} (from 1,003.28 to \textbf{887.94 VND}, $R^2 = 0.925$) and 1D-CNN MAE by \textbf{8.5\%} (to \textbf{903.70 VND}, $R^2 = 0.924$). Comparing multi-step strategies, LSTM Recursive achieves MAE $= 1,527.14\text{ VND}$ and \textbf{DA = 57.16\%} at $H = 5$, whereas Direct Multi-Output is substantially more stable at $H = 7$, avoiding the error explosion observed in 1D-CNN Recursive (MAE rising to 2,532.85 VND, $R^2 = 0.408$). On a 20-thread CPU, LSTM requires only \textbf{0.255 ms} per query ($H = 7$) with a \textbf{55.90 KB} checkpoint—roughly $8.8\times$ faster and over $100\times$ smaller than ARIMA(5,1,0) (2.236 ms, 5,644.77 KB)—satisfying real-time responsiveness for the Streamlit web app (\texttt{app.py}).
+Under walk-forward cross-validation, weight inheritance (TH2 Warm Start) on Fixed Rolling Window CV (600-session window) reduces LSTM Holdout MAE by \textbf{11.5\%} (from 1,003.28 to \textbf{887.94 VND}, $R^2 = 0.925$) and 1D-CNN MAE by \textbf{8.5\%} (to \textbf{903.70 VND}, $R^2 = 0.924$). Comparing multi-step strategies, LSTM Recursive achieves MAE $= 1,527.14\text{ VND}$ and \textbf{DA = 57.16\%} at $H = 5$, whereas Direct Multi-Output is substantially more stable at $H = 7$, avoiding the error explosion observed in 1D-CNN Recursive (MAE rising to 2,532.85 VND, $R^2 = 0.408$). On a 20-thread CPU, LSTM requires only \textbf{0.255 ms} per query ($H = 7$) with a \textbf{55.90 KB} checkpoint—roughly $8.8\times$ faster and over $100\times$ smaller than ARIMA(5,1,0) (2.236 ms, 5,644.77 KB)—satisfying real-time responsiveness for the Streamlit web app (\texttt{app.py}).
 
 % --- TOC, ABBREVIATIONS, LOT, LOF ---
 \newpage
@@ -315,9 +315,9 @@ From a quantitative analytics perspective, practitioners require a fair benchmar
 
 To address these challenges systematically, StockVision is designed around three core research questions:
 \begin{enumerate}
-    \item \textbf{Horizon-Dependent Performance ($H \in \{1, 5, 7\}$):} Given a fixed lookback window of $L = 5$ trading sessions (one full Monday--Friday HOSE week), do LSTM and 1D-CNN outperform Linear Regression and ARIMA(5,1,0) when moving from single-step ($H = 1$) to multi-step ($H = 5, 7$) forecasting?
-    \item \textbf{Impact of Input Representation and Stationarity:} How does transforming prices into stationary $I(0)$ logarithmic returns (\texttt{1F log\_return}) compare against feeding four technical features (\texttt{4F}) or raw closing prices (\texttt{Close}) into deep networks?
-    \item \textbf{Walk-Forward Stability, Multi-Step Strategy, and Compute Cost:} Does a fixed rolling window (Rolling CV) combined with weight inheritance (Warm Start) improve adaptation to regime shifts over Cold Start? Between Direct Multi-Output and Recursive rollout, which strategy achieves the best accuracy--latency trade-off on CPU?
+    \item \textit{Horizon-Dependent Performance ($H \in \{1, 5, 7\}$):} Given a fixed lookback window of $L = 5$ trading sessions (one full Monday--Friday HOSE week), do LSTM and 1D-CNN outperform Linear Regression and ARIMA(5,1,0) when moving from single-step ($H = 1$) to multi-step ($H = 5, 7$) forecasting?
+    \item \textit{Impact of Input Representation and Stationarity:} How does transforming prices into stationary $I(0)$ logarithmic returns (\texttt{1F log\_return}) compare against feeding four technical features (\texttt{4F}) or raw closing prices (\texttt{Close}) into deep networks?
+    \item \textit{Walk-Forward Stability, Multi-Step Strategy, and Compute Cost:} Does a fixed rolling window (Rolling CV) combined with weight inheritance (Warm Start) improve adaptation to regime shifts over Cold Start? Between Direct Multi-Output and Recursive rollout, which strategy achieves the best accuracy--latency trade-off on CPU?
 \end{enumerate}
 
 \subsection{Six-Layer Clean Architecture and Standardized Roadmap}
@@ -333,7 +333,7 @@ The StockVision codebase follows a six-layer Clean Architecture with unidirectio
 \textbf{Step} & \textbf{Stage} & \textbf{Core Responsibilities \& Constraints} & \textbf{Modules} \\
 \midrule
 1 & Data Ingestion & Load immutable \texttt{CTR.VN.csv} (1,238 sessions); validate schema, numeric types, and HOSE trading dates. & \code{src/datasets/collection.py}; \code{validation.py} \\
-2 & Exploratory Analysis & Inspect distributions, ADF stationarity, 5-day seasonality, and PACF strictly on Train split. & \code{src/datasets/eda.py}; \code{notebooks/01\_eda.ipynb} \\
+2 & Exploratory Analysis & Inspect distributions, ADF stationarity, 5-day seasonality, and PACF strictly on Train split. & \code{src/datasets/eda.py}; \code{notebooks/01_eda.ipynb} \\
 3 & Features \& Windows & Audit multicollinearity, extract 4 stationary $I(0)$ features, lock split boundaries, and build $L = 5$ windows. & \code{src/datasets/features.py}; \code{windows.py} \\
 4 & Modeling & Train 4 model families (LR, ARIMA, LSTM, 1D-CNN) for $H \in \{1, 5, 7\}$ using \texttt{HuberLoss}. & \code{src/models/}; \code{src/training/} \\
 5 & Evaluation \& Benchmark & Run Single-Split, Expanding/Rolling CV (TH1/TH2), Direct/Recursive, Ablation, and CPU/RAM profiling. & \code{src/evaluation/}; \code{scripts/} \\
@@ -466,9 +466,9 @@ Feeding all five raw \texttt{OHLCV} columns into a neural network introduces sev
 
 From each fixed $L = 5$ closing-price window $[P_{t-4}, P_{t-3}, P_{t-2}, P_{t-1}, P_t]$, input/output tensor contracts are standardized as illustrated in Figure~\ref{fig:window-diagram}:
 \begin{itemize}[leftmargin=1.2cm]
-    \item \textbf{Linear Regression:} Takes a normalized 5-price vector of shape $(B, 5)$ and outputs an $H$-step vector $(B, H)$.
-    \item \textbf{ARIMA(5,1,0):} Operates on the 1D \texttt{Close} series, applying internal first-order differencing and Kalman filtering.
-    \item \textbf{LSTM \& 1D-CNN (Official \texttt{1F log\_return} branch):} Extracts 4 consecutive log-returns $[r_{t-3}, r_{t-2}, r_{t-1}, r_t]$ into a tensor of shape $(B, 4, 1)$. The network predicts cumulative log-returns $\hat{r}_{t+h}$ for $h \in \{1 \dots H\}$ and reconstructs VND prices causally via:
+    \item \textit{Linear Regression:} Takes a normalized 5-price vector of shape $(B, 5)$ and outputs an $H$-step vector $(B, H)$.
+    \item \textit{ARIMA(5,1,0):} Operates on the 1D \texttt{Close} series, applying internal first-order differencing and Kalman filtering.
+    \item \textit{LSTM \& 1D-CNN (Official \texttt{1F log\_return} branch):} Extracts 4 consecutive log-returns $[r_{t-3}, r_{t-2}, r_{t-1}, r_t]$ into a tensor of shape $(B, 4, 1)$. The network predicts cumulative log-returns $\hat{r}_{t+h}$ for $h \in \{1 \dots H\}$ and reconstructs VND prices causally via:
     \begin{equation}
         \hat{P}_{t+h} = P_t \cdot \exp(\hat{r}_{t+h})
     \end{equation}
@@ -534,15 +534,15 @@ As shown in Figure~\ref{fig:ablation} and Table~\ref{tab:appendix-ablation}, at 
 \subsection{Four Competing Model Architectures and Objective Function}
 StockVision benchmarks four models spanning classical econometrics and deep learning on identical data splits and VND evaluation metrics:
 \begin{enumerate}
-    \item \textbf{Linear Regression (OLS):} Multi-output linear model solving the closed-form normal equation $\hat{\mathbf{W}} = (\mathbf{X}^\top \mathbf{X})^{-1}\mathbf{X}^\top \mathbf{Y}$ over 5 lagged prices, serving as a fast, low-variance baseline.
-    \item \textbf{ARIMA(5,1,0):} Autoregressive model ($p = 5$, differencing $d = 1$) fitted via maximum likelihood estimation (MLE) on Train. On Holdout Test, it updates its Kalman state causally via \texttt{append(refit=False)} without re-estimating future parameters.
-    \item \textbf{LSTMForecaster:} Two-layer recurrent network (\texttt{hidden\_dim=32}, \texttt{dropout=0.1}) processing $(B, 4, 1)$ sequences and projecting the final hidden state through \texttt{Linear(32, H)}:
+    \item \textit{Linear Regression (OLS):} Multi-output linear model solving the closed-form normal equation $\hat{\mathbf{W}} = (\mathbf{X}^\top \mathbf{X})^{-1}\mathbf{X}^\top \mathbf{Y}$ over 5 lagged prices, serving as a fast, low-variance baseline.
+    \item \textit{ARIMA(5,1,0):} Autoregressive model ($p = 5$, differencing $d = 1$) fitted via maximum likelihood estimation (MLE) on Train. On Holdout Test, it updates its Kalman state causally via \texttt{append(refit=False)} without re-estimating future parameters.
+    \item \textit{LSTMForecaster:} Two-layer recurrent network (\texttt{hidden\_dim=32}, \texttt{dropout=0.1}) processing $(B, 4, 1)$ sequences and projecting the final hidden state through \texttt{Linear(32, H)}:
     \begin{align}
         f_t &= \sigma(W_f [h_{t-1}, x_t] + b_f), \quad i_t = \sigma(W_i [h_{t-1}, x_t] + b_i), \\
         c_t &= f_t \odot c_{t-1} + i_t \odot \tanh(W_c [h_{t-1}, x_t] + b_c), \\
         o_t &= \sigma(W_o [h_{t-1}, x_t] + b_o), \quad h_t = o_t \odot \tanh(c_t).
     \end{align}
-    \item \textbf{CNN1DForecaster:} Transposes inputs to $(B, 1, 4)$ through two local feature blocks: \texttt{Conv1d(1, 32, k=3, pad=1) $\rightarrow$ BatchNorm1d $\rightarrow$ ReLU $\rightarrow$ MaxPool1d(2)} and \texttt{Conv1d(32, 16, k=3, pad=1) $\rightarrow$ BatchNorm1d $\rightarrow$ ReLU}, followed by \texttt{AdaptiveAvgPool1d(1)}, \texttt{Dropout(0.1)}, and \texttt{Linear(16, H)}.
+    \item \textit{CNN1DForecaster:} Transposes inputs to $(B, 1, 4)$ through two local feature blocks: \texttt{Conv1d(1, 32, k=3, pad=1) $\rightarrow$ BatchNorm1d $\rightarrow$ ReLU $\rightarrow$ MaxPool1d(2)} and \texttt{Conv1d(32, 16, k=3, pad=1) $\rightarrow$ BatchNorm1d $\rightarrow$ ReLU}, followed by \texttt{AdaptiveAvgPool1d(1)}, \texttt{Dropout(0.1)}, and \texttt{Linear(16, H)}.
 \end{enumerate}
 
 To dampen extreme shocks from $\pm 7\%$ limit-up/limit-down sessions, both deep models minimize \texttt{HuberLoss} ($\delta = 1.0$) with Adam (\texttt{lr=0.005}, \texttt{epochs=20}, \texttt{batch\_size=32}):
@@ -607,9 +607,9 @@ Over the final 80 Holdout sessions (Figure~\ref{fig:h1-traj}), all four trajecto
 \subsection{Two Walk-Forward CV Protocols and TH1 / TH2 Learning Strategies}
 Beyond the 70/15/15 Single-Split, two walk-forward cross-validation protocols are evaluated over the development region ($n_{\text{dev}} = 1,051$ sessions) before scoring on the sealed Holdout Test $[1051..1238]$ (Table~\ref{tab:cv-design}, Figures~\ref{fig:cv-expanding} and~\ref{fig:cv-rolling}):
 \begin{itemize}[leftmargin=1.2cm]
-    \item \textbf{Expanding Window CV (\texttt{main} branch):} Cumulatively grows the training window from index 0 ($0 \rightarrow 600$, $0 \rightarrow 750$, $0 \rightarrow 900$, $0 \rightarrow 1051$) to retain all historical regimes.
-    \item \textbf{Fixed Rolling Window CV (\texttt{rolling} branch):} Maintains a fixed 600-session training window ($0 \rightarrow 600$, $150 \rightarrow 750$, $300 \rightarrow 900$, $451 \rightarrow 1051$) to test whether discarding older 2022 data improves adaptation to 2025--2026 dynamics.
-    \item \textbf{TH1 (Cold Start) vs. TH2 (Warm Start):} Under TH1, models reinitialize from scratch per fold (\texttt{seed=42}, \texttt{epochs=20}, \texttt{lr=0.005}). Under TH2 (for LSTM and 1D-CNN), Fold 1 initializes fresh (\texttt{seed=101}, \texttt{epochs=20}, \texttt{lr=0.004}); from Fold 2 through Holdout, weights (\texttt{state\_dict}) are inherited from the preceding fold and fine-tuned with \texttt{warm\_epochs=12}, \texttt{warm\_lr=0.002}.
+    \item \textit{Expanding Window CV (\texttt{main} branch):} Cumulatively grows the training window from index 0 ($0 \rightarrow 600$, $0 \rightarrow 750$, $0 \rightarrow 900$, $0 \rightarrow 1051$) to retain all historical regimes.
+    \item \textit{Fixed Rolling Window CV (\texttt{rolling} branch):} Maintains a fixed 600-session training window ($0 \rightarrow 600$, $150 \rightarrow 750$, $300 \rightarrow 900$, $451 \rightarrow 1051$) to test whether discarding older 2022 data improves adaptation to 2025--2026 dynamics.
+    \item \textit{TH1 (Cold Start) vs. TH2 (Warm Start):} Under TH1, models reinitialize from scratch per fold (\texttt{seed=42}, \texttt{epochs=20}, \texttt{lr=0.005}). Under TH2 (for LSTM and 1D-CNN), Fold 1 initializes fresh (\texttt{seed=101}, \texttt{epochs=20}, \texttt{lr=0.004}); from Fold 2 through Holdout, weights (\texttt{state\_dict}) are inherited from the preceding fold and fine-tuned with \texttt{warm\_epochs=12}, \texttt{warm\_lr=0.002}.
 \end{itemize}
 
 \begin{table}[H]
@@ -652,7 +652,7 @@ Rolling (\texttt{rolling}) & Holdout & $451 \rightarrow 1051$ & $1051 \rightarro
 Monitoring 20-epoch \texttt{HuberLoss} learning curves on Fold 3 (Validation $900..1051$) confirms smooth convergence without overfitting. At $H = 1$ (Figure~\ref{fig:h1-curves}), on the Expanding branch, LSTM reaches \texttt{Best Val = 0.000226} at Epoch 16 and 1D-CNN reaches \texttt{0.000220} at Epoch 17; on the Rolling branch, LSTM plateaus earlier (\texttt{Best Val = 0.000227} at Epoch 13), while 1D-CNN drops steeply from $0.033191$ to $0.000429$ (\texttt{Best Val = 0.000232} at Epoch 18).
 
 \subsection{Walk-Forward CV Comparison: Expanding vs. Rolling and TH1 vs. TH2}
-Table~\ref{tab:cv-holdout-h1} summarizes Holdout Test performance after traversing all three CV folds across both branches. The key finding is the consistent benefit of \textbf{TH2 Warm Start} on \textbf{Fixed Rolling CV}:
+Table~\ref{tab:cv-holdout-h1} summarizes Holdout Test performance after traversing all three CV folds across both branches. The key finding is the consistent benefit of TH2 Warm Start on Fixed Rolling CV:
 \begin{itemize}[leftmargin=1.2cm]
     \item For LSTM, TH2 on Rolling CV lowers Holdout MAE from 1,003.28 VND to \textbf{887.94 VND} (\textbf{-11.5\%}) and raises $R^2$ from $0.914$ to \textbf{0.925}. On Expanding CV, TH2 similarly reduces MAE from 1,042.07 to 926.99 VND.
     \item For 1D-CNN, TH2 on Rolling CV lowers Holdout MAE from 987.34 VND to \textbf{903.70 VND} (\textbf{-8.5\%}, $R^2 = 0.924$).
@@ -1137,8 +1137,8 @@ Script \texttt{scripts/run\_recursive\_vs\_direct.py} evaluates two multi-step d
 \subsection{Compute Latency, Memory Footprint, and Resource Benchmark}
 Hardware profiling was executed via \texttt{scripts/run\_benchmark\_resources.py} on a 20-logical-core CPU (\texttt{Intel64 Family 6 Model 186 Stepping 2}), PyTorch \texttt{2.14.0+cpu} (14 threads), and 15.63 GB system RAM (CPU-only). Table~\ref{tab:benchmark-summary} and Figure~\ref{fig:benchmark} summarize compute costs:
 \begin{itemize}[leftmargin=1.2cm]
-    \item \textbf{Single-Query Latency ($B = 1, L = 5$):} Linear Regression is fastest (0.055--0.075 ms), followed by 1D-CNN (0.120--0.197 ms) and LSTM (0.198--0.319 ms). By contrast, ARIMA(5,1,0) takes 2.236--2.651 ms per sample ($8.8\times$--$22\times$ slower) due to per-query Kalman filtering via \texttt{apply(refit=False)}.
-    \item \textbf{Artifact Size and Batch Throughput:} PyTorch checkpoints occupy only 13.62--14.00 KB (1D-CNN) and 55.15--55.90 KB (LSTM), evaluating the entire Test set in 1.73--3.87 ms. Meanwhile, ARIMA(5,1,0)'s \texttt{.pkl} swells to \textbf{5,644.77 KB} ($\approx 5.51\text{ MB}$) from serializing Kalman covariance matrices and 866 historical observations, taking nearly 1.2 s for a full Test pass.
+    \item \textit{Single-Query Latency ($B = 1, L = 5$):} Linear Regression is fastest (0.055--0.075 ms), followed by 1D-CNN (0.120--0.197 ms) and LSTM (0.198--0.319 ms). By contrast, ARIMA(5,1,0) takes 2.236--2.651 ms per sample ($8.8\times$--$22\times$ slower) due to per-query Kalman filtering via \texttt{apply(refit=False)}.
+    \item \textit{Artifact Size and Batch Throughput:} PyTorch checkpoints occupy only 13.62--14.00 KB (1D-CNN) and 55.15--55.90 KB (LSTM), evaluating the entire Test set in 1.73--3.87 ms. Meanwhile, ARIMA(5,1,0)'s \texttt{.pkl} swells to \textbf{5,644.77 KB} ($\approx 5.51\text{ MB}$) from serializing Kalman covariance matrices and 866 historical observations, taking nearly 1.2 s for a full Test pass.
 \end{itemize}
 
 \begin{table}[H]
@@ -1146,7 +1146,8 @@ Hardware profiling was executed via \texttt{scripts/run\_benchmark\_resources.py
 \caption{CPU compute and resource benchmark across $H \in \{1, 5, 7\}$.}
 \label{tab:benchmark-summary}
 \small
-\begin{tabularx}{\textwidth}{C{0.9cm}Y R{1.4cm} R{1.7cm} R{1.4cm} R{1.6cm} R{1.8cm} R{1.6cm}}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{c Y r r r r r r}
 \toprule
 \textbf{H} & \textbf{Model} & \chdr{Params} & \chdr{Artifact\\(KB)} & \chdr{Train\\(s)} & \chdr{P50 $B=1$\\(ms)} & \chdr{Throughput\\(samples/s)} & \chdr{Batch\\(ms)} \\
 \midrule
@@ -1203,17 +1204,17 @@ All verified checkpoints are registered in \code{outputs/published/models/regist
 \subsubsection*{1. Model \& Display Configuration Sidebar}
 In the left sidebar (Figure~\ref{fig:app-tab1-overview}), the ticker \texttt{CTR.VN (HOSE · VND)} and lookback window $L = 5$ are locked, while global controls allow users to:
 \begin{itemize}[leftmargin=1.1cm]
-    \item \textbf{Forecast Horizon \& Multi-Step Strategy:} Select $H \in \{1, 5, 7\}$. For $H > 1$, toggle between Direct Multi-Output and Recursive Rollout (4 old + 1 new repeated $H$ times).
-    \item \textbf{Evaluation Branch \& Competing Models:} Select checkpoint bundles from Single-Split 70/15/15, Expanding Window CV (TH1/TH2), or Rolling Window CV (TH1/TH2), and toggle any subset of the four models (Linear Regression, ARIMA(5,1,0), LSTM, 1D-CNN).
-    \item \textbf{Chart Display \& Snapshot Metadata:} Switch between Candlestick (OHLC + Volume) and Close line charts, toggle \texttt{MA20}/\texttt{MA50} overlays, and inspect dataset split counts alongside the four $I(0)$ features.
+    \item \textit{Forecast Horizon \& Multi-Step Strategy:} Select $H \in \{1, 5, 7\}$. For $H > 1$, toggle between Direct Multi-Output and Recursive Rollout (4 old + 1 new repeated $H$ times).
+    \item \textit{Evaluation Branch \& Competing Models:} Select checkpoint bundles from Single-Split 70/15/15, Expanding Window CV (TH1/TH2), or Rolling Window CV (TH1/TH2), and toggle any subset of the four models (Linear Regression, ARIMA(5,1,0), LSTM, 1D-CNN).
+    \item \textit{Chart Display \& Snapshot Metadata:} Switch between Candlestick (OHLC + Volume) and Close line charts, toggle \texttt{MA20}/\texttt{MA50} overlays, and inspect dataset split counts alongside the four $I(0)$ features.
 \end{itemize}
 
 \subsubsection*{2. Tab 1 -- Live Forecast \& Candlestick Explorer (Live CTR.VN)}
 This module supports real-time market monitoring and $H$-step inference in three steps:
 \begin{enumerate}[leftmargin=1.1cm]
-    \item \textbf{Data Sync \& Market KPIs (Figure~\ref{fig:app-tab1-overview}):} Click \textit{Làm mới ngay từ Yahoo Finance API} to fetch the latest data (15-minute cache, automatic filtering of \texttt{Volume=0} holidays, and \texttt{1h} candle fallback if daily feeds lag). Four KPI cards (Latest Close, Day Range, 52-Week High/Low, Volume) and the latest 5 actual closing prices ($t-4 \dots t$) are displayed.
-    \item \textbf{Candlestick Chart \& HOSE Price Limits (Figure~\ref{fig:app-tab1-forecast-chart}):} Select a viewing window (3 months, 6 months, 1 year, or 5-year overview with Rangeslider) to inspect $H$-step model trajectories against the HOSE $\pm 7\%$ daily ceiling/floor bands.
-    \item \textbf{What-If Simulation, Forecast Tables \& Raw OHLCV (Figures~\ref{fig:app-tab1-whatif}--\ref{fig:app-tab1-tables}):} Enable the \textit{What-If} checkbox to manually adjust the 5 input closing prices and observe instant re-inference. Below the chart are the detailed $H$-step forecast table (with \% change from $t$), live single-pass latency (\texttt{ms}) and checkpoint resource table, and an expandable raw OHLCV data table.
+    \item \textit{Data Sync \& Market KPIs (Figure~\ref{fig:app-tab1-overview}):} Click \textit{Refresh immediately from Yahoo Finance API} to fetch the latest data (15-minute cache, automatic filtering of \texttt{Volume=0} holidays, and \texttt{1h} candle fallback if daily feeds lag). Four KPI cards (Latest Close, Day Range, 52-Week High/Low, Volume) and the latest 5 actual closing prices ($t-4 \dots t$) are displayed.
+    \item \textit{Candlestick Chart \& HOSE Price Limits (Figure~\ref{fig:app-tab1-forecast-chart}):} Select a viewing window (3 months, 6 months, 1 year, or 5-year overview with Rangeslider) to inspect $H$-step model trajectories against the HOSE $\pm 7\%$ daily ceiling/floor bands.
+    \item \textit{What-If Simulation, Forecast Tables \& Raw OHLCV (Figures~\ref{fig:app-tab1-whatif}--\ref{fig:app-tab1-tables}):} Enable the \textit{What-If} checkbox to manually adjust the 5 input closing prices and observe instant re-inference. Below the chart are the detailed $H$-step forecast table (with \% change from $t$), live single-pass latency (\texttt{ms}) and checkpoint resource table, and an expandable raw OHLCV data table.
 \end{enumerate}
 
 \begin{figure}[H]
@@ -1295,9 +1296,9 @@ In parallel, the entire core codebase from layer \texttt{L0} to \texttt{L4} is c
 
 \subsection{Answers to the Three Research Questions}
 \begin{itemize}[leftmargin=1.2cm]
-    \item \textbf{Research Question 1 (Deep Learning vs. Baselines by Horizon):} On noisy financial series with a short $L = 5$ window, Linear Regression and ARIMA(5,1,0) retain an advantage in point errors at $H = 1$ and $H = 5$. When extending to $H = 7$, however, LSTM leads across RMSE (\textbf{2,393.25 VND}), MAE (\textbf{1,707.14 VND}), MAPE (\textbf{2.34\%}), and $R^2$ (\textbf{0.665}), demonstrating superior capture of multi-step non-linear structure.
-    \item \textbf{Research Question 2 (Input Representation and Stationarity):} Transforming prices to $I(0)$ space (\texttt{1F log\_return}) is essential to prevent OOD collapse in deep networks. Moreover, $R^2 > 0.92$ at $H = 1$ largely reflects price-level continuity, whereas Directional Accuracy reveals the true difficulty of predicting daily direction (34.22\%--48.66\% at $H = 1$ and 39.86\%--53.67\% at $H = 7$).
-    \item \textbf{Research Question 3 (CV, Multi-Step Strategy, and Compute Cost):} Combining Fixed Rolling CV with Warm Start (TH2) reduces deep-model MAE by \textbf{8.5\%--11.5\%} during regime shifts. With $L = 5$, Direct Multi-Output on LSTM is the safest choice for $H = 7$, delivering the highest accuracy alongside \textbf{0.255 ms} CPU latency and a \textbf{55.90 KB} footprint.
+    \item \textit{Research Question 1 (Deep Learning vs. Baselines by Horizon):} On noisy financial series with a short $L = 5$ window, Linear Regression and ARIMA(5,1,0) retain an advantage in point errors at $H = 1$ and $H = 5$. When extending to $H = 7$, however, LSTM leads across RMSE (\textbf{2,393.25 VND}), MAE (\textbf{1,707.14 VND}), MAPE (\textbf{2.34\%}), and $R^2$ (\textbf{0.665}), demonstrating superior capture of multi-step non-linear structure.
+    \item \textit{Research Question 2 (Input Representation and Stationarity):} Transforming prices to $I(0)$ space (\texttt{1F log\_return}) is essential to prevent OOD collapse in deep networks. Moreover, $R^2 > 0.92$ at $H = 1$ largely reflects price-level continuity, whereas Directional Accuracy reveals the true difficulty of predicting daily direction (34.22\%--48.66\% at $H = 1$ and 39.86\%--53.67\% at $H = 7$).
+    \item \textit{Research Question 3 (CV, Multi-Step Strategy, and Compute Cost):} Combining Fixed Rolling CV with Warm Start (TH2) reduces deep-model MAE by \textbf{8.5\%--11.5\%} during regime shifts. With $L = 5$, Direct Multi-Output on LSTM is the safest choice for $H = 7$, delivering the highest accuracy alongside \textbf{0.255 ms} CPU latency and a \textbf{55.90 KB} footprint.
 \end{itemize}
 
 \subsection{Limitations and Future Work}
@@ -1360,7 +1361,7 @@ models:
   cnn:   {input_dim: 1, channels: 32, kernel_size: 3, dropout: 0.1}
 \end{lstlisting}
 
-\textbf{Commands for testing, serving, and report compilation:}
+Commands for testing, serving, and report compilation:
 \begin{itemize}[leftmargin=1.2cm]
     \item Automated test suite (\texttt{L0--L4}): \texttt{pytest -q} (\textbf{97/97 passed}, with 4 \texttt{FutureWarning} notices from \texttt{statsmodels.adfuller}).
     \item Reproduce single-step, multi-step, ablation, and resource benchmarks: run scripts under \texttt{scripts/} (\texttt{run\_pure\_h1\_experiments.py}, \texttt{run\_pure\_multistep\_experiments.py}, \texttt{run\_recursive\_vs\_direct.py}, \texttt{run\_input\_ablation.py}, \texttt{run\_benchmark\_resources.py}).
@@ -1377,19 +1378,19 @@ models:
 \toprule
 \textbf{Source File} & \textbf{Role in Report} \\
 \midrule
-\code{eda/eda\_summary.json} & Train descriptive statistics and ADF stationarity tests. \\
-\code{benchmark\_environment.json} & CPU/RAM hardware specs and library versions. \\
-\code{h1\_single\_step\_results.csv} & Single-step Holdout Test results ($H = 1$). \\
-\code{h1\_cv\_expanding\_results.csv} & Full Expanding CV fold and Holdout results ($H = 1$). \\
-\code{rolling\_cv\_th1\_th2\_results.csv} & Full Rolling CV fold and Holdout results ($H = 1$). \\
-\code{multistep\_h5\_h7\_results.csv} & Multi-step Holdout Test results ($H = 5, 7$). \\
-\code{multistep\_h5\_cv\_th1\_th2\_results.csv} & Full multi-step CV fold results at $H = 5$. \\
-\code{multistep\_h7\_cv\_th1\_th2\_results.csv} & Full multi-step CV fold results at $H = 7$. \\
-\code{multistep\_direct\_vs\_recursive.csv} & Direct Multi-Output vs. Recursive Rollout comparison. \\
-\code{multistep\_step\_by\_step\_metrics.csv} & Step-by-step MAE progression ($h = 1 \dots 7$). \\
-\code{input\_ablation\_results.csv} & Post-hoc 3-configuration input ablation (1F / 4F / Close). \\
-\code{learning\_curves\_history.csv} & 20-epoch Train/Val HuberLoss history at Fold 3. \\
-\code{model\_benchmark\_resources.csv} & Parameter counts, P50/P95 latency, RAM, and disk footprint. \\
+\code{eda/eda_summary.json} & Train descriptive statistics and ADF stationarity tests. \\
+\code{benchmark_environment.json} & CPU/RAM hardware specs and library versions. \\
+\code{h1_single_step_results.csv} & Single-step Holdout Test results ($H = 1$). \\
+\code{h1_cv_expanding_results.csv} & Full Expanding CV fold and Holdout results ($H = 1$). \\
+\code{rolling_cv_th1_th2_results.csv} & Full Rolling CV fold and Holdout results ($H = 1$). \\
+\code{multistep_h5_h7_results.csv} & Multi-step Holdout Test results ($H = 5, 7$). \\
+\code{multistep_h5_cv_th1_th2_results.csv} & Full multi-step CV fold results at $H = 5$. \\
+\code{multistep_h7_cv_th1_th2_results.csv} & Full multi-step CV fold results at $H = 7$. \\
+\code{multistep_direct_vs_recursive.csv} & Direct Multi-Output vs. Recursive Rollout comparison. \\
+\code{multistep_step_by_step_metrics.csv} & Step-by-step MAE progression ($h = 1 \dots 7$). \\
+\code{input_ablation_results.csv} & Post-hoc 3-configuration input ablation (1F / 4F / Close). \\
+\code{learning_curves_history.csv} & 20-epoch Train/Val HuberLoss history at Fold 3. \\
+\code{model_benchmark_resources.csv} & Parameter counts, P50/P95 latency, RAM, and disk footprint. \\
 \bottomrule
 \end{tabularx}
 \end{table}

@@ -1,6 +1,6 @@
-# Báo cáo Lab 0X — <tên bài lab>
+# Báo cáo Dự án — Dự báo Giá Cổ phiếu CTR.VN (`walkthrough.md`)
 
-Nguồn báo cáo duy nhất của lab. Viết bằng văn phong học thuật, dùng số liệu và ảnh thực từ artifacts đã chọn. Tiết chế in đậm (`**...**` / `\textbf{}`): chỉ tô đậm các chỉ số, con số kết quả quan trọng và ý trọng tâm; tránh tô đậm dàn trải tên mô hình hoặc thuật ngữ lặp lại trong văn xuôi. Không thêm dòng phiên bản/ngày biên tập nếu không có yêu cầu. Nhật ký sửa code, lỗi môi trường và console log giữ local, ngoài báo cáo.
+Nguồn báo cáo duy nhất của dự án (đặt tại `walkthrough.md` ở thư mục gốc). Viết bằng văn phong học thuật, dùng số liệu và ảnh thực từ artifacts đã chọn. Tiết chế in đậm (`**...**` / `\textbf{}`), in nghiêng (`\textit{}`) và caption: chỉ tô đậm các chỉ số, con số kết quả quan trọng và ý trọng tâm (tránh tô đậm dàn trải tên mô hình hoặc thuật ngữ lặp lại trong văn xuôi); `\textit{...}` chỉ dùng cho trích dẫn, tài liệu tham khảo hoặc chú thích (không in nghiêng đại trà thuật ngữ phổ thông); caption dùng `labelfont=bf, textfont=normalfont` (chỉ in đậm nhãn `Figure`/`Table`). Không thêm dòng phiên bản/ngày biên tập nếu không có yêu cầu. Nhật ký sửa code, lỗi môi trường và console log giữ local, ngoài báo cáo.
 
 ## 1. Bài toán và thiết kế tổng thể
 
@@ -39,32 +39,32 @@ Local CPU/GPU hoặc Kaggle theo cấu hình; phiên bản thực từ snapshot 
 ## 3. Kết quả, thảo luận và kết luận
 
 ### 3.1. So sánh mô hình
-Một bảng kết quả chính: validation selection, test loss/accuracy, macro F1/precision/recall, tham số và thời gian khi đo được. Phân biệt điểm phần trăm với phần trăm tương đối.
+Một bảng kết quả chính cho `CTR.VN` (đơn vị `VND` cho RMSE/MAE): đối chiếu 4 mô hình (`Linear Regression`, `ARIMA(5,1,0)`, `LSTM`, `1D-CNN`) trên các horizon $H \in \{1, 5, 7\}$ và 2 nhánh đánh giá chéo (`main` Expanding Window CV, `rolling` Fixed Rolling Window CV) với đầy đủ 5 metrics (`RMSE`, `MAE`, `MAPE (%)`, $R^2$ Score, `Directional Accuracy (%)`), số tham số và thời gian huấn luyện khi đo được.
 
 ### 3.2. Hội tụ
-Train/validation loss và accuracy; giải thích khoảng cách, epoch tốt nhất và dấu hiệu overfitting từ hình và history thực.
+Train/validation loss (`MSELoss` / `HuberLoss`); giải thích khoảng cách, epoch tốt nhất (Early Stopping) và dấu hiệu overfitting từ hình và history thực.
 
-### 3.3. Đánh giá theo lớp
-Precision/recall/F1 và support, confusion matrix có số đếm và màu chuẩn hóa. TPR là recall; FPR có thể ở bảng, không bắt buộc biểu đồ riêng. Phân tích cặp lớp nhầm lẫn và mẫu đúng/sai có confidence.
+### 3.3. Trực quan hóa dự báo đa bước & Phân tích phần dư
+Phân tích 3 nhóm biểu đồ bắt buộc: Actual vs Predicted Multi-step curves ($H = 1, 5, 7$), Residual Error Distribution (kiểm tra tính đối xứng và sai số cực đoan quanh biên độ $\pm 7\%$ sàn HOSE), và Performance Heatmap $R^2$ theo Fold và chiến lược `TH1: Cold Start` / `TH2: Warm Start`.
 
-### 3.4. ROC và Precision–Recall
-Dùng khi có xác suất và phù hợp bài toán; với Lab01 là một hình hai panel OvR mỗi model. Ghi rõ aggregation, ROC-AUC và AP, không nhầm AP với trapezoidal PR-AUC.
+### 3.4. So sánh Cold Start (TH1) và Warm Start (TH2)
+Đánh giá định lượng sự khác biệt giữa khởi tạo lại trọng số mỗi Fold (`TH1`) và kế thừa trọng số liên tục (`TH2`) trên cả nhánh `main` và `rolling`, phân tích hiện tượng thích nghi hay quên lãng khi thị trường đổi chế độ biến động.
 
 ### 3.5. So sánh optimizer và tuning
-Fixed LR so với search; best parameters, trạng thái trial, tiến trình và đường cong các optimizer. Giải thích tuned có thể kém baseline, mức thực sự dùng TPE và các giới hạn ngân sách.
+Fixed LR so với search (nếu chạy); best parameters, trạng thái trial, tiến trình và đường cong các optimizer. Giải thích tuned có thể kém baseline và các giới hạn ngân sách.
 
 ### 3.6. Save/load và kiểm chứng test
-Kiến trúc, định dạng checkpoint, full test sau load, sai số so sánh và lưới dự đoán. Nêu có/không lưu optimizer/scheduler state nếu bàn về resume.
+Kiến trúc, định dạng checkpoint (`.pt`), full test sau load (`app.py` / inference script), sai số so sánh trước/sau load. Nêu có/không lưu optimizer/scheduler state nếu bàn về resume.
 
 ### 3.7. Kết luận và giới hạn
-Kết quả trả lời từng câu hỏi, một seed/ngân sách search nếu có, giới hạn khẳng định nhân quả và hướng thí nghiệm tiếp. Không đưa log gỡ lỗi phần mềm.
+Kết quả trả lời từng câu hỏi thực nghiệm, giới hạn khẳng định nhân quả và hướng thí nghiệm tiếp. Không đưa log gỡ lỗi phần mềm.
 
 ### 3.8. Nguồn và provenance
-Tài liệu chính thức và nguồn dataset; dẫn ảnh/bảng trong outputs/published/, truy run gốc qua provenance. Nội dung chưa có bằng chứng phải ghi rõ, không điền số giả.
+Tài liệu chính thức và nguồn dataset (`CTR.VN` - HOSE); dẫn ảnh/bảng trong `outputs/published/`, truy run gốc qua provenance (`outputs/runs/<run_id>/`). Nội dung chưa có bằng chứng phải ghi rõ, không điền số giả.
 
 ## Quy tắc biên tập PDF
 
 - Biên tập đầy đủ phương pháp và phân tích kết quả; không biến PDF thành danh sách file, log hay code dump.
 - Giữ bảng kết quả đầy đủ ở Section 3; Section 2 giải thích và dẫn chiếu để tránh lặp.
-- Với Lab01, mục tiêu tối thiểu 25 trang có nội dung; render để kiểm tra số trang, chữ, ảnh, caption và bảng, không khẳng định từ số dòng Markdown.
-- Không tạo REPORT.md hoặc bản sao walkthrough trong outputs/. README chỉ hướng dẫn sử dụng.
+- Render để kiểm tra số trang, chữ, ảnh, caption (`labelfont=bf, textfont=normalfont`) và bảng, không khẳng định từ số dòng Markdown.
+- Không tạo `REPORT.md` hoặc bản sao `walkthrough.md` trong `outputs/`. `README.md` chỉ hướng dẫn sử dụng.

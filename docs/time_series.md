@@ -18,7 +18,7 @@ Mỗi bước đều tích hợp đầy đủ **Nội dung chi tiết** và **Ph
 
 ### Các nội dung chi tiết:
 *   **Xử lý trục thời gian:** Chuyển đổi cột ngày tháng sang kiểu dữ liệu `datetime64[ns]`, thiết lập làm index của bảng dữ liệu và sắp xếp thứ tự tăng dần theo thời gian (`sort_index`).
-*   **Xử lý lịch giao dịch và ngày nghỉ:** Nhận diện các ngày nghỉ giao dịch (cuối tuần, kỳ nghỉ lễ sàn chứng khoán NASDAQ). Tuyệt đối không tự ý nội suy sai lệch làm biến dạng bản chất dòng tiền thực tế của thị trường.
+*   **Xử lý lịch giao dịch và ngày nghỉ:** Nhận diện các ngày nghỉ giao dịch (cuối tuần, kỳ nghỉ lễ sàn chứng khoán HOSE). Tuyệt đối không tự ý nội suy sai lệch làm biến dạng bản chất dòng tiền thực tế của thị trường.
 *   **Phân chia tập dữ liệu theo thời gian (Time-Based Split):** Chia tập dữ liệu theo thứ tự thời gian tuyến tính với tỷ lệ chuẩn 70% Train, 15% Validation, 15% Test. Tuyệt đối không xáo trộn ngẫu nhiên (Không dùng `shuffle`).
 *   **Khóa ranh giới phân vùng (Lock Boundaries):** Đóng băng các mốc ngày bắt đầu và kết thúc của từng phân vùng (`train_end_date`, `val_start_date`, `val_end_date`, `test_start_date`) để ngăn chặn việc dữ liệu tương lai xâm nhập vào tập huấn luyện.
 
@@ -155,7 +155,7 @@ Mỗi bước đều tích hợp đầy đủ **Nội dung chi tiết** và **Ph
 
 ### Phân tích 5W1H:
 *   **What (Là gì?):** Quá trình biến đổi thang đo của các thuộc tính số về cùng một khoảng giá trị tiêu chuẩn bằng các tham số ước lượng độc quyền từ tập Train.
-*   **Why (Tại sao cần làm?):** Mạng nơ-ron học sâu sử dụng giải thuật tối ưu hóa Gradient Descent. Nếu thang đo giữa các biến chênh lệch quá lớn (ví dụ Khối lượng hàng chục triệu cổ phiếu vs Giá hàng chục USD), bề mặt hàm mất mát sẽ bị méo mó khiến mô hình hội tụ rất chậm hoặc bùng nổ gradient. Đồng thời, việc fit scaler trên Val/Test là lỗi rò rỉ dữ liệu kinh điển.
+*   **Why (Tại sao cần làm?):** Mạng nơ-ron học sâu sử dụng giải thuật tối ưu hóa Gradient Descent. Nếu thang đo giữa các biến chênh lệch quá lớn (ví dụ Khối lượng hàng chục triệu cổ phiếu vs Giá hàng chục nghìn VND), bề mặt hàm mất mát sẽ bị méo mó khiến mô hình hội tụ rất chậm hoặc bùng nổ gradient. Đồng thời, việc fit scaler trên Val/Test là lỗi rò rỉ dữ liệu kinh điển.
 *   **Where (Thực hiện ở đâu?):** Thực hiện trên tất cả các cột đặc trưng số đầu vào.
 *   **When (Khi nào thực hiện?):** Sau khi đã tạo xong các đặc trưng kỹ thuật và trước khi cắt cửa sổ 3D.
 *   **Which (Sử dụng công cụ/hàm nào?):** `sklearn.preprocessing.MinMaxScaler`, `StandardScaler`, hàm chuyển đổi JSON `json.dump()`.
@@ -191,25 +191,26 @@ Mỗi bước đều tích hợp đầy đủ **Nội dung chi tiết** và **Ph
 ### Các nội dung chi tiết:
 *   **Lựa chọn đặc trưng (Feature Selection & Ablation Study):**
     *   **Khử đa cộng tuyến (Multicollinearity Removal):** Loại bỏ bớt các đặc trưng có hệ số tương quan chéo quá cao ($|r| > 0.85$) như MA5, MA10, MA20 đi kèm nhau; chỉ giữ lại các đặc trưng đại diện trực giao (Orthogonal Features).
-    *   **Thực nghiệm bóc tách (Ablation Study):** Đối chứng hiệu năng thực nghiệm giữa bộ đặc trưng tối giản (ví dụ 6 đặc trưng chọn lọc) so với bộ đặc trưng thô mở rộng (11 đặc trưng) để chứng minh tính vượt trội về độ ổn định và giảm overfitting.
+    *   **Thực nghiệm tinh lọc đặc trưng (Feature Selection):** Từ tập chỉ báo mở rộng, rút gọn còn 4 đặc trưng định lượng trực giao dừng $I(0)$ (`log_return`, `intraday_spread`, `volume_ratio`, `trend_dist_ma20`), trong đó cấu hình đơn biến `1F` (`log_return`) là đầu vào chính thức cho DL nhằm đảm bảo độ ổn định và giảm overfitting.
 *   **Thuật toán cắt cửa sổ trượt (Sliding Window Generator):**
     *   **Cấu trúc Tensor 3D:** Chuyển đổi dữ liệu bảng 2D $(N, F)$ thành Tensor chuỗi 3D có Shape chuẩn:
         $$\mathbf{X} \in \mathbb{R}^{B \times L \times F}$$
         *   $B$ (Batch Size hoặc tổng số lượng cửa sổ mẫu).
-        *   $L$ (Lookback Window / Sequence Length - số phiên nhìn lại quá khứ, ví dụ 5 ngày hoặc 60 ngày).
+        *   $L$ (Lookback Window / Sequence Length - số phiên nhìn lại quá khứ, cố định $L = 5$ ngày giao dịch cho `CTR.VN`).
         *   $F$ (Features - số lượng đặc trưng đầu vào tại mỗi bước thời gian).
     *   **Hai chiến lược phân vùng cửa sổ trượt:**
-        1.  **Single-Split Windows (Phân vùng cố định 70/15/15):** Áp dụng trên toàn bộ chuỗi 5 năm, cắt thành 3 tập độc lập: Train (813 cửa sổ), Validation (184 cửa sổ), Test (184 cửa sổ) phục vụ phát triển và so sánh mô hình cơ sở.
+        1.  **Single-Split Windows (Phân vùng cố định 70/15/15):** Áp dụng trên toàn bộ chuỗi `CTR.VN`, cắt thành 3 tập độc lập: Train (866 phiên), Validation (185 phiên), Test (187 phiên) phục vụ phát triển và so sánh mô hình cơ sở.
         2.  **Expanding Window Walk-Forward CV & Pure Holdout Test (Cửa sổ mở rộng & Kiểm định mù):**
-            *   **Pure Holdout Test (Khối Đỏ):** Niêm phong 15% chuỗi dữ liệu cuối cùng (~190 phiên), tuyệt đối không dùng trong quá trình tuning hay huấn luyện.
-            *   **Development Folds (Cửa sổ mở rộng - Expanding):** Fold 1 (Train 600 phiên -> Val 40 phiên) -> Fold 2 (Train mở rộng 750 phiên -> Val 40 phiên) -> Fold 3 (Train mở rộng toàn bộ Dev -> Val 40 phiên).
+            *   **Pure Holdout Test (Khối Đỏ):** Niêm phong 15% chuỗi dữ liệu cuối cùng, tuyệt đối không dùng trong quá trình tuning hay huấn luyện.
+            *   **Development Folds (Cửa sổ mở rộng - Expanding):** Fold 1 (Train 0->600 phiên -> Val 150 phiên) -> Fold 2 (Train 0->750 phiên -> Val 150 phiên) -> Fold 3 (Train 0->900 phiên -> Val 151 phiên).
             *   **2 Chiến lược học sâu:** Đối đầu thực nghiệm giữa **TH1: Cold Start** (khởi tạo lại model mới mỗi Fold) và **TH2: Warm Start** (mô hình kế thừa trọng số liên tục $W_0 \to W_1 \to W_2 \to W_3$ qua gradient descent) để đo lường năng lực tích lũy tri thức so với hiện tượng quên lãng tai hại (Catastrophic Forgetting).
 *   **Cấu trúc biến mục tiêu dự báo đa bước (Multi-Step Horizon):**
-    *   Nhãn mục tiêu $\mathbf{Y}$ dạng vector dự báo $H$ phiên tiếp theo:
+    *   Nhãn mục tiêu $\mathbf{Y}$ dạng vector dự báo $H$ phiên tiếp theo ($H \in \{1, 5, 7\}$):
         $$\mathbf{Y}_t = [y_{t+1}, y_{t+2}, \dots, y_{t+H}] \in \mathbb{R}^{B \times H}$$
         *   $H = 1$: Dự báo 1 phiên kế tiếp.
-        *   $H = 5$: Dự báo đa bước 1 tuần kế tiếp.
-*   **Nghịch đảo chuẩn hóa (Inverse Scaling):** Khôi phục giá trị dự báo từ không gian chuẩn hóa $[0, 1]$ về giá trị thực tế (USD) để tính toán sai số kinh tế lượng chuẩn (RMSE, MAE, MAPE, $R^2$, Directional Accuracy).
+        *   $H = 5$: Dự báo đa bước 5 phiên (1 tuần giao dịch).
+        *   $H = 7$: Dự báo đa bước 7 phiên kế tiếp.
+*   **Nghịch đảo chuẩn hóa (Inverse Scaling):** Khôi phục giá trị dự báo từ không gian chuẩn hóa $[0, 1]$ về giá trị thực tế (VND) để tính toán sai số kinh tế lượng chuẩn (RMSE, MAE, MAPE, $R^2$, Directional Accuracy).
 
 ### Phân tích 5W1H:
 *   **What (Là gì?):** Bước cuối cùng tinh lọc tập đặc trưng tối ưu và tái cấu trúc dữ liệu thành các khối Tensor 3D $(Batch\_Size, Lookback, Features)$ và ma trận nhãn mục tiêu $(Batch\_Size, Horizon)$ theo cả 2 chế độ: 1 Split chuẩn và Nhiều Fold trượt (Rolling CV) sẵn sàng đưa vào mô hình học sâu PyTorch.
@@ -217,4 +218,4 @@ Mỗi bước đều tích hợp đầy đủ **Nội dung chi tiết** và **Ph
 *   **Where (Thực hiện ở đâu?):** Trong lớp dữ liệu PyTorch `StockDataset`, `DataLoader`, và module `src/datasets/windows.py`, `src/rolling_pipeline.py`.
 *   **When (Khi nào thực hiện?):** Bước hoàn thiện cuối cùng của pipeline tiền xử lý ngay trước khi nạp batch vào vòng lặp huấn luyện (Training Loop).
 *   **Which (Sử dụng công cụ/hàm nào?):** Ma trận tương quan `.corr()`, `numpy.lib.stride_tricks.sliding_window_view`, `make_windows`, `select_fold`, PyTorch `torch.tensor`, `torch.utils.data.Dataset`, `torch.utils.data.DataLoader`.
-*   **How (Thực hiện như thế nào?):** Lọc bỏ các biến tương quan cao; thực hiện cắt trượt với bước nhảy step=1: lát đầu vào $X_i = data[i : i + L]$ và nhãn $Y_i = target[i + L : i + L + H]$; đóng gói thành `StockDataset`; thiết lập DataLoader nạp batch vào mô hình; cài đặt hàm `inverse_transform` để đổi giá trị dự báo sang giá trị USD thực tế; chạy kiểm chứng đa fold trên các khung thời gian trượt.
+*   **How (Thực hiện như thế nào?):** Lọc bỏ các biến tương quan cao; thực hiện cắt trượt với bước nhảy step=1: lát đầu vào $X_i = data[i : i + L]$ và nhãn $Y_i = target[i + L : i + L + H]$; đóng gói thành `StockDataset`; thiết lập DataLoader nạp batch vào mô hình; cài đặt hàm `inverse_transform` để đổi giá trị dự báo sang giá trị VND thực tế; chạy kiểm chứng đa fold trên các khung thời gian trượt.

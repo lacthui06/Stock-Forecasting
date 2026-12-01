@@ -1035,27 +1035,29 @@ def main() -> None:
     # TAB 2: KIỂM ĐỊNH LỊCH SỬ (BACKTEST HOLDOUT TEST)
     # ==========================================================
     with tab_bt:
-        c_vals = df["Close"].values.astype(np.float64)
-        feat_df = build_quantitative_features(df, reduced=True)
+        bt_df = df_live if len(df_live) > n_dev + horizon else df
+        bt_total = len(bt_df)
+        c_vals = bt_df["Close"].values.astype(np.float64)
+        feat_df = build_quantitative_features(bt_df, reduced=True)
 
-        min_origin = n_dev - 1
-        max_origin = n_total - 1 - horizon
+        max_origin = bt_total - 1 - horizon
+        min_origin = min(n_dev - 1, max_origin)
 
         st.markdown(
-            f'<div class="info-box">Chọn ngày gốc (Origin) trong tập <strong>Holdout Test niêm phong ({df.index[n_dev]:%Y-%m-%d} đến {df.index[-1]:%Y-%m-%d})</strong> để kiểm chứng quỹ đạo dự báo ({mode_tag}) từ các checkpoint thực tế.</div>',
+            f'<div class="info-box">Chọn ngày gốc (Origin) từ tập Holdout Test đến dữ liệu Live mới nhất (<strong>{bt_df.index[min_origin + 1]:%Y-%m-%d} đến {bt_df.index[-1]:%Y-%m-%d}</strong>) để kiểm chứng quỹ đạo dự báo ({mode_tag}) từ các checkpoint thực tế.</div>',
             unsafe_allow_html=True,
         )
 
         col_ctrl1, col_ctrl2 = st.columns([3, 1])
         with col_ctrl1:
             origin_pos = st.slider(
-                "Chọn chỉ số phiên Origin (t) trên tập Test",
+                "Chọn chỉ số phiên Origin (t) trên chuỗi Live + Holdout",
                 min_value=int(min_origin),
                 max_value=int(max_origin),
                 value=int(max_origin),
                 step=1,
             )
-        origin_date = df.index[origin_pos]
+        origin_date = bt_df.index[origin_pos]
         with col_ctrl2:
             st.metric("Ngày Origin (t)", f"{origin_date:%Y-%m-%d}", f"Close: {c_vals[origin_pos]:,.0f} VND")
 
@@ -1063,7 +1065,7 @@ def main() -> None:
         win_prices = c_vals[win_start : origin_pos + 1]
         ctx_prices = c_vals[max(0, origin_pos - 119) : origin_pos + 1]
         actual_future = c_vals[origin_pos + 1 : origin_pos + 1 + horizon]
-        future_dates = df.index[origin_pos + 1 : origin_pos + 1 + horizon]
+        future_dates = bt_df.index[origin_pos + 1 : origin_pos + 1 + horizon]
 
         preds_origin, bt_profiles = predict_from_bundle_profiled(
             registry=registry,
@@ -1076,21 +1078,21 @@ def main() -> None:
         )
 
         hist_start = max(0, origin_pos - 39)
-        hist_df = df.iloc[hist_start : origin_pos + 1]
-        ma20_full = df["Close"].rolling(20).mean() if show_ma20 else None
-        ma50_full = df["Close"].rolling(50).mean() if show_ma50 else None
-        actual_fut_df = df.iloc[origin_pos + 1 : origin_pos + 1 + horizon]
+        hist_df = bt_df.iloc[hist_start : origin_pos + 1]
+        ma20_full = bt_df["Close"].rolling(20).mean() if show_ma20 else None
+        ma50_full = bt_df["Close"].rolling(50).mean() if show_ma50 else None
+        actual_fut_df = bt_df.iloc[origin_pos + 1 : origin_pos + 1 + horizon]
 
         fig_bt = build_forecast_ohlc_figure(
             hist_df=hist_df,
-            win_start_dt=df.index[win_start],
+            win_start_dt=bt_df.index[win_start],
             origin_dt=origin_date,
             future_dates=future_dates,
             preds_map=preds_origin,
             model_names=selected_models,
             model_colors=model_colors,
             chart_mode=chart_mode,
-            title=f"CTR.VN Holdout Backtest ({mode_tag}) | Origin: {origin_date:%Y-%m-%d} | L=5 -> H={horizon}",
+            title=f"CTR.VN Backtest ({mode_tag}) | Origin: {origin_date:%Y-%m-%d} | L=5 -> H={horizon}",
             ma20_series=ma20_full.iloc[hist_start : origin_pos + 1] if ma20_full is not None else None,
             ma50_series=ma50_full.iloc[hist_start : origin_pos + 1] if ma50_full is not None else None,
             actual_future_df=actual_fut_df,
@@ -1101,7 +1103,7 @@ def main() -> None:
         with col_tbl1:
             st.subheader("Cửa Sổ L=5 & 4 Đặc Trưng Dừng I(0)")
             in_tbl = pd.DataFrame({
-                "Ngày": [d.strftime("%Y-%m-%d") for d in df.index[win_start : origin_pos + 1]],
+                "Ngày": [d.strftime("%Y-%m-%d") for d in bt_df.index[win_start : origin_pos + 1]],
                 "Close (VND)": np.round(win_prices, 0),
                 "log_return": np.round(feat_df["log_return"].iloc[win_start : origin_pos + 1].values, 5),
                 "intraday_spread": np.round(feat_df["intraday_spread"].iloc[win_start : origin_pos + 1].values, 5),

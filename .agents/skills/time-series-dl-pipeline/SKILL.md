@@ -49,8 +49,8 @@ Tuân thủ nghiêm ngặt lộ trình tại [docs/time_series.md](../../../docs
    - **Quy tắc bắt buộc**: CHỈ gọi `scaler.fit(train_data)` hoặc `fit_transform(train_data)`.
    - Với Validation và Test set: CHỈ gọi `scaler.transform(val_data)` và `scaler.transform(test_data)`.
 3. **Tạo cửa sổ trượt (Sliding Window Generation)**:
-   - Input: $X = [x_{t-L+1}, x_{t-L+2}, \dots, x_t] \in \mathbb{R}^{L \times F}$ (với $L = 60$ là Lookback).
-   - Target: $Y = [y_{t+1}, y_{t+2}, \dots, y_{t+k}] \in \mathbb{R}^k$ (với $k = 5$ là Horizon).
+   - Input: $X = [x_{t-L+1}, x_{t-L+2}, \dots, x_t] \in \mathbb{R}^{L \times F}$ (với $L = 5$ ngày giao dịch là Lookback cho `CTR.VN`).
+   - Target: $Y = [y_{t+1}, y_{t+2}, \dots, y_{t+H}] \in \mathbb{R}^H$ (với $H \in \{1, 5, 7\}$ là Horizon).
 4. **PyTorch Dataset & DataLoader**:
    - Viết Custom `Dataset` kế thừa `torch.utils.data.Dataset`.
    - Đảm bảo `DataLoader(train_dataset, shuffle=False)` hoặc `shuffle=True` chỉ trong nội bộ các sliding window của tập Train (đã cắt độc lập), nhưng Validation/Test DataLoader luôn có `shuffle=False`.

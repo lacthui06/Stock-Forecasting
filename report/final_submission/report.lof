@@ -16,20 +16,20 @@
 \contentsline {figure}{\numberline {15}{\ignorespaces $R^2$ heatmap across 3 Folds and Holdout Test for Expanding Window CV (TH1 Cold Start vs. TH2 Warm Start).}}{19}{figure.caption.24}%
 \contentsline {figure}{\numberline {16}{\ignorespaces $R^2$ and MAE comparison between TH1 Cold Start and TH2 Warm Start on Fixed Rolling CV.}}{19}{figure.caption.25}%
 \contentsline {figure}{\numberline {17}{\ignorespaces Final 80 Holdout Test trajectories on the Fixed Rolling CV branch.}}{19}{figure.caption.26}%
-\contentsline {figure}{\numberline {18}{\ignorespaces Best Validation configurations for LSTM and 1D-CNN compared against ARIMA(5,1,0).}}{24}{figure.caption.28}%
+\contentsline {figure}{\numberline {18}{\ignorespaces Best Validation configurations for LSTM and 1D-CNN compared against ARIMA(5,1,0).}}{23}{figure.caption.28}%
 \contentsline {figure}{\numberline {19}{\ignorespaces Fold 3 HuberLoss learning curves at $H = 1$: Expanding (top) and Fixed Rolling (bottom).}}{24}{figure.caption.29}%
-\contentsline {figure}{\numberline {20}{\ignorespaces Multi-step Fold 3 HuberLoss learning curves at $H = 5$ (left) and $H = 7$ (right).}}{25}{figure.caption.30}%
-\contentsline {figure}{\numberline {21}{\ignorespaces Terminal step $t+H$ trajectories over the final 100 Holdout sessions: $H = 5$ (left) and $H = 7$ (right).}}{27}{figure.caption.33}%
+\contentsline {figure}{\numberline {20}{\ignorespaces Multi-step Fold 3 HuberLoss learning curves at $H = 5$ (left) and $H = 7$ (right).}}{24}{figure.caption.30}%
+\contentsline {figure}{\numberline {21}{\ignorespaces Terminal step $t+H$ trajectories over the final 100 Holdout sessions: $H = 5$ (left) and $H = 7$ (right).}}{26}{figure.caption.33}%
 \contentsline {figure}{\numberline {22}{\ignorespaces Step-by-step MAE progression from $h = 1$ to $h = 7$.}}{27}{figure.caption.34}%
 \contentsline {figure}{\numberline {23}{\ignorespaces Multi-step $H = 5$ $R^2$ heatmap across Expanding and Rolling CV folds.}}{28}{figure.caption.36}%
 \contentsline {figure}{\numberline {24}{\ignorespaces Multi-step $H = 7$ $R^2$ heatmap across Expanding and Rolling CV folds.}}{28}{figure.caption.37}%
 \contentsline {figure}{\numberline {25}{\ignorespaces Aggregate MAE and step-by-step error propagation ($h = 1 \dots 7$) between Direct (solid) and Recursive (dashed).}}{35}{figure.caption.39}%
 \contentsline {figure}{\numberline {26}{\ignorespaces Comparison of P50 latency (A), training time (B), checkpoint size (C), and peak Python RAM allocation during inference (D).}}{36}{figure.caption.41}%
-\contentsline {figure}{\numberline {27}{\ignorespaces StockVision (\texttt {app.py}) overview: left configuration sidebar, market KPI strip, and the 5-session input window on Tab 1.}}{39}{figure.caption.43}%
+\contentsline {figure}{\numberline {27}{\ignorespaces StockVision (\texttt {app.py}) overview: left configuration sidebar, market KPI strip, and the 5-session input window on Tab 1.}}{38}{figure.caption.43}%
 \contentsline {figure}{\numberline {28}{\ignorespaces Tab 1 -- Interactive Plotly Candlestick chart (\texttt {Candlestick + Volume + MA20}) with 4-model forecasts and HOSE $\pm 7\%$ limits.}}{39}{figure.caption.44}%
-\contentsline {figure}{\numberline {29}{\ignorespaces Tab 1 -- Academic \textit {What-If} simulation mode allowing manual editing of the 5 input closing prices.}}{40}{figure.caption.45}%
+\contentsline {figure}{\numberline {29}{\ignorespaces Tab 1 -- Academic \textit {What-If} simulation mode allowing manual editing of the 5 input closing prices.}}{39}{figure.caption.45}%
 \contentsline {figure}{\numberline {30}{\ignorespaces Tab 1 -- Detailed $H$-step forecast table, live inference latency (\texttt {ms}), checkpoint resources, and raw OHLCV expander.}}{40}{figure.caption.46}%
 \contentsline {figure}{\numberline {31}{\ignorespaces Tab 2 -- Holdout Test backtesting with interactive Origin slider and actual out-of-sample trajectory comparison.}}{41}{figure.caption.47}%
-\contentsline {figure}{\numberline {32}{\ignorespaces Tab 2 -- $L=5$ input window with 4 $I(0)$ features, per-step Origin error table, and Holdout Test summary metrics.}}{42}{figure.caption.48}%
-\contentsline {figure}{\numberline {33}{\ignorespaces Tab 3 -- Interactive viewer for the 7 published benchmark tables on \texttt {CTR.VN} ($L=5$).}}{43}{figure.caption.49}%
+\contentsline {figure}{\numberline {32}{\ignorespaces Tab 2 -- $L=5$ input window with 4 $I(0)$ features, per-step Origin error table, and Holdout Test summary metrics.}}{41}{figure.caption.48}%
+\contentsline {figure}{\numberline {33}{\ignorespaces Tab 3 -- Interactive viewer for the 7 published benchmark tables on \texttt {CTR.VN} ($L=5$).}}{42}{figure.caption.49}%
 \contentsline {figure}{\numberline {34}{\ignorespaces Tab 3 -- Built-in catalog of 16 native-resolution EDA, $I(0)$ feature, and model evaluation plots.}}{43}{figure.caption.50}%

@@ -38,7 +38,7 @@ def clean_latex_underscores(text: str) -> str:
             continue
         subparts = PROTECTED_CMD_PATTERN.split(chunk)
         for j, sub in enumerate(subparts):
-            if sub.startswith(("\\label", "\\ref", "\\includegraphics", "\\url", "\\href")):
+            if sub.startswith(("\\label", "\\ref", "\\includegraphics", "\\url", "\\href", "\\code")):
                 subparts[j] = sub.replace("\\_", "_")
             else:
                 math_parts = MATH_ENV_PATTERN.split(sub)

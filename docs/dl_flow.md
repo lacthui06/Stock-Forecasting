@@ -25,6 +25,7 @@ graph TD
 
 ### Bước 2. Lựa chọn Hàm mục tiêu & Chỉ số Đánh giá (Loss & Metrics)
 * **What:** Định nghĩa rõ chỉ số đo lường thành công:
+  * **Regression / Time-Series Forecasting (`CTR.VN`):** `RMSE`, `MAE`, `MAPE (%)`, $R^2$ Score, `Directional Accuracy (%)`.
   * **Classification:** F1-Macro, Precision, Recall, PR-AUC (cho dữ liệu mất cân bằng), Top-1 & Top-5 Accuracy.
   * **Segmentation / Detection:** mAP (Mean Average Precision), IoU (Intersection over Union), Dice Score.
 * **Why:** Tránh ngộ nhận độ chính xác tổng thể khi các lớp dữ liệu bị lệch tỷ lệ.
@@ -74,8 +75,8 @@ graph TD
   * `shuffle=True`: Chỉ bật trên tập Train; tập Validation/Test luôn đặt `shuffle=False`.
   * `num_workers=2` hoặc `4`: Nạp dữ liệu đa tiến trình song song trên CPU trong khi GPU đang tính toán.
   * `pin_memory=True`: Khóa trang bộ nhớ RAM giúp chuyển Tensor sang GPU nhanh hơn.
-  * **Expanding Window Walk-Forward CV:** Huấn luyện trên cửa sổ mở rộng (Train 600 -> 750 -> 1020 phiên) và đánh giá trên Val 40 phiên, kết hợp kiểm định chốt hạ trên Pure Holdout Test (15% cuối cùng niêm phong).
-  * **Chiến lược học:** Đối đầu giữa TH1 (Cold Start - khởi tạo mới) và TH2 (Warm Start - kế thừa weights liên tục $W_0 \to W_1 \to W_2 \to W_3$) để đo lường khả năng thích nghi theo thời gian.
+  * **Expanding Window Walk-Forward CV:** Huấn luyện trên cửa sổ mở rộng (`CTR.VN`: Fold 1 Train `0->600`, Fold 2 Train `0->750`, Fold 3 Train `0->900` phiên) và đánh giá trên `Val 150/151 phiên`, kết hợp kiểm định chốt hạ trên Pure Holdout Test (15% cuối cùng niêm phong).
+  * **Chiến lược học:** Đối đầu giữa `TH1: Cold Start` (khởi tạo lại trọng số mỗi Fold) và `TH2: Warm Start` (kế thừa weights liên tục $W_0 \to W_1 \to W_2 \to W_3$) trên 2 nhánh `main` (Expanding Window CV) và `rolling` (Fixed Rolling Window CV).
   * `drop_last=True`: Bỏ batch cuối cùng của tập train nếu kích thước $= 1$ để tránh lỗi với `BatchNorm`.
 
 ---
@@ -108,6 +109,7 @@ graph TD
 # GIAI ĐOẠN 5: TRAINING LOOP & OPTIMIZATION (VÒNG LẶP HUẤN LUYỆN & TỐI ƯU HÓA)
 
 ### Bước 1. Lựa chọn Hàm Mất mát (Loss Function)
+* **Regression (`MSELoss`, `HuberLoss`):** Cho bài toán hồi quy chuỗi thời gian (`CTR.VN`). `HuberLoss(delta=1.0)` giúp chống nhiễu ngoại lệ biên độ lớn.
 * **Cross-Entropy Loss (`nn.CrossEntropyLoss`):** Cho phân loại nhiều lớp tiêu chuẩn.
 * **BCEWithLogitsLoss (`nn.BCEWithLogitsLoss`):** Cho phân loại nhị phân hoặc đa nhãn (Multi-label).
 * **Focal Loss:** Giảm trọng số các mẫu dễ, tập trung vào mẫu khó; vũ khí số 1 cho dữ liệu mất cân bằng trầm trọng.
@@ -125,7 +127,7 @@ graph TD
 * **Gradient Clipping:** Cắt tỉa chuẩn đạo hàm (`clip_grad_norm_`) để ngăn hiện tượng bùng nổ đạo hàm (Exploding Gradients).
 
 ### Bước 4. Quản lý Trọng số & Dừng Sớm (Checkpointing & Early Stopping)
-* **Model Checkpointing:** Theo dõi chỉ số trên tập Validation (`val_loss` hoặc `val_f1`). Chỉ lưu đè file `best_model.pt` khi đạt kỷ lục mới.
+* **Model Checkpointing:** Theo dõi chỉ số trên tập Validation (`val_loss` hoặc `val_r2` cho hồi quy; `val_f1` cho phân loại). Chỉ lưu đè file `best_model.pt` khi đạt kỷ lục mới.
 * **Early Stopping:** Nếu sau $Patience$ epoch (ví dụ 5 epoch) mà `val_loss` không cải thiện thì tự động ngắt huấn luyện, sau đó nạp lại trọng số tốt nhất đã lưu.
 
 ---
@@ -135,7 +137,7 @@ graph TD
 ### Bước 1. Đánh giá Độc lập trên Test Set (Strict Test Evaluation)
 * Đặt mô hình ở chế độ suy luận: `model.eval()`.
 * Tắt tính toán đạo hàm: `with torch.inference_mode():`.
-* Tính toán Ma trận nhầm lẫn (Confusion Matrix), F1-Score từng lớp và ROC-AUC.
+* Tính toán bộ chỉ số đánh giá hồi quy chuẩn (`RMSE`, `MAE`, `MAPE (%)`, $R^2$ Score, `Directional Accuracy (%)`) và trực quan hóa bắt buộc (`Actual vs Predicted Multi-step curves`, `Residual Error Distribution`, `Performance Heatmap R2` theo Fold và TH1/TH2) sau khi nghịch đảo chuẩn hóa (`inverse_transform`) về đơn vị VND. (Với bài toán phân loại: Confusion Matrix, F1-Score, ROC-AUC).
 
 ### Bước 2. Phân tích Lỗi theo Lát cắt (Slice-based Error Analysis)
 * Lọc ra các mẫu dự đoán sai nghiêm trọng nhất (mô hình tự tin $99\%$ nhưng đoán sai nhãn).

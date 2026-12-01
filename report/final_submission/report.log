@@ -1,4 +1,4 @@
-This is XeTeX, Version 3.141592653-2.6-0.999997 (MiKTeX 25.12) (preloaded format=xelatex 2026.7.13)  30 NOV 2026 11:44
+This is XeTeX, Version 3.141592653-2.6-0.999997 (MiKTeX 25.12) (preloaded format=xelatex 2026.7.13)  1 DEC 2026 00:43
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -1213,8 +1213,15 @@ File: ../../outputs/published/plots/ctr_feat_dynamics_4metrics.png Graphic file
 <../../outputs/published/plots/ctr_feat_dynamics_4metrics.png>
  [9]
 
-LaTeX Font Warning: Font shape `TU/cmuntt.otf(0)/b/n' undefined
+LaTeX Font Warning: Font shape `TU/cmuntt.otf(0)/m/it' undefined
 (Font)              using `TU/cmuntt.otf(0)/m/n' instead on input line 471.
+
+
+Underfull \hbox (badness 1117) in paragraph at lines 471--472
+[]\TU/cmunrm.otf(0)/m/it/12 LSTM & 1D-CNN (Official \TU/cmuntt.otf(0)/m/n/12 1F
+ log_return \TU/cmunrm.otf(0)/m/it/12 branch): \TU/cmunrm.otf(0)/m/n/12 Extract
+s 4 consecutive
+ []
 
 File: ../../outputs/published/eda/eda_sliding_window_diagram.png Graphic file (
 type bmp)
@@ -1236,7 +1243,21 @@ Overfull \hbox (3.7118pt too wide) in paragraph at lines 531--531
  []|[]| 
  []
 
-[11] [12]
+[11]
+Underfull \hbox (badness 1735) in paragraph at lines 539--540
+[]\TU/cmunrm.otf(0)/m/it/12 LSTMForecaster: \TU/cmunrm.otf(0)/m/n/12 Two-layer 
+recurrent network (\TU/cmuntt.otf(0)/m/n/12 hidden_dim=32\TU/cmunrm.otf(0)/m/n/
+12 , \TU/cmuntt.otf(0)/m/n/12 dropout=0.1\TU/cmunrm.otf(0)/m/n/12 )
+ []
+
+[12]
+Underfull \hbox (badness 2717) in paragraph at lines 545--546
+[]\TU/cmunrm.otf(0)/m/it/12 CNN1DForecaster: \TU/cmunrm.otf(0)/m/n/12 Transpose
+s inputs to $\OT1/cmr/m/n/12 (\OML/cmm/m/it/12 B; \OT1/cmr/m/n/12 1\OML/cmm/m/i
+t/12 ; \OT1/cmr/m/n/12 4)$ \TU/cmunrm.otf(0)/m/n/12 through two local feature
+ []
+
+
 Underfull \hbox (badness 10000) in paragraph at lines 545--546
 \TU/cmunrm.otf(0)/m/n/12 and \TU/cmuntt.otf(0)/m/n/12 Conv1d(32, 16, k=3, pad=1
 ) $\OMS/cmsy/m/n/12 !$ \TU/cmuntt.otf(0)/m/n/12 BatchNorm1d $\OMS/cmsy/m/n/12 !
@@ -1299,7 +1320,7 @@ Package hyperref Warning: Token not allowed in a PDF string (Unicode):
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
 (hyperref)                removing `math shift' on input line 806.
 
-[22]
+
 Underfull \hbox (badness 10000) in paragraph at lines 808--808
 |[]\TU/cmunrm.otf(0)/b/n/14.4 Validation Hyperparameter Audit and Multi-Step
  []
@@ -1312,10 +1333,11 @@ Package hyperref Warning: Token not allowed in a PDF string (Unicode):
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
 (hyperref)                removing `math shift' on input line 808.
 
+[22]
 File: ../../outputs/published/plots/ctr_val_hyperparam_audit.png Graphic file (
 type bmp)
 <../../outputs/published/plots/ctr_val_hyperparam_audit.png>
-[23]
+ [23]
 File: ../../outputs/published/plots/h1_learning_curves.png Graphic file (type b
 mp)
 <../../outputs/published/plots/h1_learning_curves.png>
@@ -1351,10 +1373,10 @@ Package hyperref Warning: Token not allowed in a PDF string (Unicode):
 File: ../../outputs/published/plots/multistep_h5_vs_h7_trajectories.png Graphic
  file (type bmp)
 <../../outputs/published/plots/multistep_h5_vs_h7_trajectories.png>
- [26]
 File: ../../outputs/published/plots/multistep_error_progression_by_step.png Gra
 phic file (type bmp)
 <../../outputs/published/plots/multistep_error_progression_by_step.png>
+ [26]
 File: ../../outputs/published/plots/h5_cv_heatmap_summary.png Graphic file (typ
 e bmp)
 <../../outputs/published/plots/h5_cv_heatmap_summary.png>
@@ -1386,72 +1408,62 @@ Underfull \hbox (badness 7814) in paragraph at lines 1137--1137
  []
 
 [35]
-Overfull \hbox (1.29453pt too wide) in paragraph at lines 1168--1168
- []|[]|
- []
-
-
-Overfull \hbox (8.79843pt too wide) in paragraph at lines 1168--1168
- []|[]|
- []
-
-
-Overfull \hbox (15.14197pt too wide) in paragraph at lines 1168--1168
- []|[]|
- []
-
 File: ../../outputs/published/plots/ctr_runtime_resource_benchmark.png Graphic 
 file (type bmp)
 <../../outputs/published/plots/ctr_runtime_resource_benchmark.png>
-[36]
-Underfull \hbox (badness 3240) in paragraph at lines 1200--1200
-|[]\TU/cmunrm.otf(0)/b/n/14.4 Streamlit Web Application (\TU/cmuntt.otf(0)/b/n/
+ [36]
+
+LaTeX Font Warning: Font shape `TU/cmuntt.otf(0)/b/n' undefined
+(Font)              using `TU/cmuntt.otf(0)/m/n' instead on input line 1201.
+
+
+Underfull \hbox (badness 3240) in paragraph at lines 1201--1201
+|[]\TU/cmunrm.otf(0)/b/n/14.4 Streamlit Web Application (\TU/cmuntt.otf(0)/m/n/
 14.4 app.py\TU/cmunrm.otf(0)/b/n/14.4 ), User Guide, and
  []
 
 [37]
 File: figures/app_tab1_overview.png Graphic file (type bmp)
 <figures/app_tab1_overview.png>
- [38]
 File: figures/app_tab1_forecast_chart.png Graphic file (type bmp)
 <figures/app_tab1_forecast_chart.png>
+ [38]
 File: figures/app_tab1_whatif.png Graphic file (type bmp)
 <figures/app_tab1_whatif.png>
- [39]
 File: figures/app_tab1_tables.png Graphic file (type bmp)
 <figures/app_tab1_tables.png>
- [40]
+ [39]
 File: figures/app_tab2_backtest_chart.png Graphic file (type bmp)
 <figures/app_tab2_backtest_chart.png>
+ [40]
 File: figures/app_tab2_backtest_tables.png Graphic file (type bmp)
 <figures/app_tab2_backtest_tables.png>
  [41]
 File: figures/app_tab3_tables.png Graphic file (type bmp)
 <figures/app_tab3_tables.png>
- [42]
 File: figures/app_tab3_eda_plots.png Graphic file (type bmp)
 <figures/app_tab3_eda_plots.png>
- [43] [44]
-Underfull \hbox (badness 1009) in paragraph at lines 1306--1307
+ [42] [43]
+Underfull \hbox (badness 1009) in paragraph at lines 1307--1308
 \TU/cmunrm.otf(0)/m/n/12 before testing on a fresh Holdout set, and incorporati
 ng lagged macroeconomic or
  []
 
-[45]
-Underfull \hbox (badness 1308) in paragraph at lines 1320--1321
+[44]
+Underfull \hbox (badness 1308) in paragraph at lines 1321--1322
 []\TU/cmunrm.otf(0)/m/n/12 S. Bai, J. Z. Kolter, and V. Koltun, “An Empirical E
 valuation of Generic
  []
 
-[46]
-Underfull \hbox (badness 3460) in paragraph at lines 1334--1335
-[]\TU/cmunrm.otf(0)/m/n/12 To reproduce all \TU/cmuntt.otf(0)/b/n/12 CTR.VN \TU
-/cmunrm.otf(0)/m/n/12 experiments for both single-step ($\OML/cmm/m/it/12 H \OT
-1/cmr/m/n/12 = 1$\TU/cmunrm.otf(0)/m/n/12 ) and
+[45]
+Underfull \hbox (badness 3460) in paragraph at lines 1335--1336
+[]\TU/cmunrm.otf(0)/m/n/12 To reproduce all \TU/cmuntt.otf(0)/m/it/12 CTR.VN \T
+U/cmunrm.otf(0)/m/n/12 experiments for both single-step ($\OML/cmm/m/it/12 H \O
+T1/cmr/m/n/12 = 1$\TU/cmunrm.otf(0)/m/n/12 ) and
  []
 
 
-Underfull \hbox (badness 1571) in paragraph at lines 1334--1335
+Underfull \hbox (badness 1571) in paragraph at lines 1335--1336
 \TU/cmunrm.otf(0)/m/n/12 multi-step ($\OML/cmm/m/it/12 H \OMS/cmsy/m/n/12 2 f\O
 T1/cmr/m/n/12 5\OML/cmm/m/it/12 ; \OT1/cmr/m/n/12 7\OMS/cmsy/m/n/12 g$\TU/cmunr
 m.otf(0)/m/n/12 ) horizons in StockVision, use the locked configuration in
@@ -1461,40 +1473,34 @@ m.otf(0)/m/n/12 ) horizons in StockVision, use the locked configuration in
 File: lstlang1.sty 2025/11/14 1.11b listings language file
 )
 Package hyperref Info: bookmark level for unknown lstlisting defaults to 0 on i
-nput line 1336.
+nput line 1337.
 
-Underfull \hbox (badness 10000) in paragraph at lines 1366--1367
+Underfull \hbox (badness 10000) in paragraph at lines 1367--1368
 []\TU/cmunrm.otf(0)/m/n/12 Reproduce single-step, multi-step, ablation, and res
 ource benchmarks:
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 1366--1367
-\TU/cmunrm.otf(0)/m/n/12 run scripts under \TU/cmuntt.otf(0)/b/n/12 scripts/ \T
-U/cmunrm.otf(0)/m/n/12 (\TU/cmuntt.otf(0)/b/n/12 run_pure_h1_experiments.py\TU/
-cmunrm.otf(0)/m/n/12 ,
+Underfull \hbox (badness 10000) in paragraph at lines 1367--1368
+\TU/cmunrm.otf(0)/m/n/12 run scripts under \TU/cmuntt.otf(0)/m/it/12 scripts/ \
+TU/cmunrm.otf(0)/m/n/12 (\TU/cmuntt.otf(0)/m/it/12 run_pure_h1_experiments.py\T
+U/cmunrm.otf(0)/m/n/12 ,
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 1366--1367
-\TU/cmuntt.otf(0)/b/n/12 run_pure_multistep_experiments.py\TU/cmunrm.otf(0)/m/n
-/12 , \TU/cmuntt.otf(0)/b/n/12 run_recursive_vs_direct.py\TU/cmunrm.otf(0)/m/n/
-12 ,
+Underfull \hbox (badness 10000) in paragraph at lines 1367--1368
+\TU/cmuntt.otf(0)/m/it/12 run_pure_multistep_experiments.py\TU/cmunrm.otf(0)/m/
+n/12 , \TU/cmuntt.otf(0)/m/it/12 run_recursive_vs_direct.py\TU/cmunrm.otf(0)/m/
+n/12 ,
  []
 
-[47]
-Underfull \hbox (badness 10000) in paragraph at lines 1368--1369
+[46]
+Underfull \hbox (badness 10000) in paragraph at lines 1369--1370
 []\TU/cmunrm.otf(0)/m/n/12 Generate LaTeX source and compile PDF via XeLaTeX: \
-TU/cmuntt.otf(0)/b/n/12 python
+TU/cmuntt.otf(0)/m/it/12 python
  []
 
-
-Underfull \hbox (badness 3128) in paragraph at lines 1373--1373
-[]\TU/cmunrm.otf(0)/b/n/12 Table 21: |Catalog of published CSV and JSON source 
-artifacts in
- []
-
-[48] (report.aux)
+[47] (report.aux)
  ***********
 LaTeX2e <2025-11-01>
 L3 programming layer <2025-12-24>
@@ -1511,12 +1517,12 @@ Package rerunfilecheck Info: File `report.out' has not changed.
 (rerunfilecheck)             Checksum: B8F86913678DCAA0885113F351C621BB;9232.
  ) 
 Here is how much of TeX's memory you used:
- 28516 strings out of 402987
- 569235 string characters out of 5448317
- 1268190 words of memory out of 5000000
+ 28514 strings out of 402987
+ 569115 string characters out of 5448317
+ 1268245 words of memory out of 5000000
  56752 multiletter control sequences out of 15000+600000
- 644174 words of font info for 152 fonts, out of 8000000 for 9000
+ 644158 words of font info for 150 fonts, out of 8000000 for 9000
  1348 hyphenation exceptions out of 8191
- 84i,17n,94p,974b,1193s stack positions out of 10000i,1000n,20000p,200000b,200000s
+ 84i,16n,94p,974b,1193s stack positions out of 10000i,1000n,20000p,200000b,200000s
 
-Output written on report.pdf (59 pages).
+Output written on report.pdf (58 pages).
